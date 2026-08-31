@@ -27,7 +27,7 @@ function ri(min: number, max: number) {
   return Math.floor(rnd() * (max - min + 1)) + min;
 }
 function pick<T>(arr: T[]): T {
-  return arr[Math.floor(rnd() * arr.length)];
+  return arr[Math.floor(rnd() * arr.length)]!;
 }
 
 const FIRST = [
@@ -63,8 +63,8 @@ const COMBOS = [
 ];
 
 export function computeElo(p: Player): number {
-  const s = SKILL_KEYS.reduce((a, k) => a + p.skills[k], 0) / SKILL_KEYS.length;
-  const pc = PIECE_KEYS.reduce((a, k) => a + p.pieces[k], 0) / PIECE_KEYS.length;
+  const s = SKILL_KEYS.reduce((a, k) => a + p.skills[k]!, 0) / SKILL_KEYS.length;
+  const pc = PIECE_KEYS.reduce((a, k) => a + p.pieces[k]!, 0) / PIECE_KEYS.length;
   return Math.round(1100 + (s * 0.72 + pc * 0.28) * 13.5);
 }
 
@@ -103,7 +103,7 @@ function makePlayer(level: number): Player {
 }
 
 function makeTeam(idx: number, level: number, isUser: boolean, name?: string): Team {
-  const [cname, short, city] = CLUBS[idx];
+  const [cname, short, city] = CLUBS[idx]!;
   const players = Array.from({ length: 7 }, () => makePlayer(level + ri(-4, 4)));
   players.sort((a, b) => b.elo - a.elo);
   return {
@@ -124,8 +124,8 @@ export function makeFixtures(teams: Team[]): Fixture[] {
   const arr = [...ids];
   for (let r = 0; r < n - 1; r++) {
     for (let i = 0; i < n / 2; i++) {
-      const home = arr[i];
-      const away = arr[n - 1 - i];
+      const home = arr[i]!;
+      const away = arr[n - 1 - i]!;
       rounds.push(r % 2 === 0 ? { round: r + 1, homeId: home, awayId: away } : { round: r + 1, homeId: away, awayId: home });
     }
     arr.splice(1, 0, arr.pop()!);
@@ -138,7 +138,7 @@ export function makeFixtures(teams: Team[]): Fixture[] {
 export function newGame(clubName: string, managerName: string): GameState {
   setSeed(Date.now() % 100000);
   const teams = CLUBS.map((_, i) => makeTeam(i, 58 + ri(-6, 10), i === 0, i === 0 ? clubName : undefined));
-  const user = teams[0];
+  const user = teams[0]!;
   const training: Record<string, TrainingKey> = {};
   teams.forEach((t) => t.players.forEach((p) => (training[p.id] = "medioJuego")));
   return {
@@ -165,14 +165,14 @@ function strength(p: Player) {
     s.posicional * 0.12 +
     s.tactica * 0.14 +
     s.problemista * 0.08;
-  const pieceAvg = PIECE_KEYS.reduce((a, k) => a + p.pieces[k], 0) / PIECE_KEYS.length;
+  const pieceAvg = PIECE_KEYS.reduce((a, k) => a + p.pieces[k]!, 0) / PIECE_KEYS.length;
   const stamina = (s.resistencia - 50) * 0.12 - p.fatigue * 0.25;
   const formMod = (p.form - 60) * 0.12 + (p.morale - 60) * 0.06;
   return core * 0.75 + pieceAvg * 0.25 + stamina + formMod;
 }
 
 function bestPiece(p: Player) {
-  return PIECE_KEYS.reduce((a, k) => (p.pieces[k] > p.pieces[a] ? k : a), PIECE_KEYS[0]);
+  return PIECE_KEYS.reduce((a, k) => (p.pieces[k] > p.pieces[a] ? k : a), PIECE_KEYS[0]!);
 }
 
 function narrate(w: Player, l: Player | null, draw: boolean) {
@@ -218,16 +218,16 @@ export function playRound(state: GameState): GameState {
     const aLine = away.isUser
       ? s.lineup.map((id) => away.players.find((p) => p.id === id)!).filter(Boolean)
       : aiLineup(away);
-    while (hLine.length < BOARDS) hLine.push(aiLineup(home)[hLine.length]);
-    while (aLine.length < BOARDS) aLine.push(aiLineup(away)[aLine.length]);
+    while (hLine.length < BOARDS) hLine.push(aiLineup(home)[hLine.length]!);
+    while (aLine.length < BOARDS) aLine.push(aiLineup(away)[aLine.length]!);
 
-    const boards = [];
+    const boards: MatchResult["boards"] = [];
     let hs = 0;
     for (let b = 0; b < BOARDS; b++) {
-      const res = simulateBoard(hLine[b], aLine[b], b + 1);
+      const res = simulateBoard(hLine[b]!, aLine[b]!, b + 1);
       hs += res.score;
       boards.push(res);
-      [hLine[b], aLine[b]].forEach((p, i) => {
+      [hLine[b]!, aLine[b]!].forEach((p, i) => {
         p.played += 1;
         p.points += i === 0 ? res.score : 1 - res.score;
         p.fatigue = Math.min(100, p.fatigue + 12 + Math.max(0, 60 - p.skills.resistencia) * 0.2);

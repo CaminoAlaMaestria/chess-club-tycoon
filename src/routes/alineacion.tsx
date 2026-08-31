@@ -32,7 +32,7 @@ function Lineup() {
   const setBoard = (index: number, id: string) => {
     const next = [...lineup];
     const existing = next.indexOf(id);
-    if (existing >= 0) next[existing] = next[index];
+    if (existing >= 0) next[existing] = next[index] ?? id;
     next[index] = id;
     setLineup(next);
   };
@@ -84,7 +84,7 @@ function Lineup() {
               </select>
               {player ? (
                 <p className="mt-2 text-xs text-muted-foreground">
-                  Mejor pieza: {PIECE_LABEL[bestPiece(player)]} · {player.combo}
+                  Mejor pieza: {PIECE_LABEL[bestPiece(player)] ?? ""} · {player.combo}
                 </p>
               ) : null}
             </div>

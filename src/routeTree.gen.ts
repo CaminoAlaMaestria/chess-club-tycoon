@@ -10,33 +10,74 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AlineacionRouteImport } from './routes/alineacion'
+import { Route as EntrenamientoRouteImport } from './routes/entrenamiento'
+import { Route as LigaRouteImport } from './routes/liga'
+import { Route as PlantillaRouteImport } from './routes/plantilla'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AlineacionRoute = AlineacionRouteImport.update({
+  id: '/alineacion',
+  path: '/alineacion',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EntrenamientoRoute = EntrenamientoRouteImport.update({
+  id: '/entrenamiento',
+  path: '/entrenamiento',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LigaRoute = LigaRouteImport.update({
+  id: '/liga',
+  path: '/liga',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlantillaRoute = PlantillaRouteImport.update({
+  id: '/plantilla',
+  path: '/plantilla',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/alineacion': typeof AlineacionRoute
+  '/entrenamiento': typeof EntrenamientoRoute
+  '/liga': typeof LigaRoute
+  '/plantilla': typeof PlantillaRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/alineacion': typeof AlineacionRoute
+  '/entrenamiento': typeof EntrenamientoRoute
+  '/liga': typeof LigaRoute
+  '/plantilla': typeof PlantillaRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/alineacion': typeof AlineacionRoute
+  '/entrenamiento': typeof EntrenamientoRoute
+  '/liga': typeof LigaRoute
+  '/plantilla': typeof PlantillaRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/alineacion' | '/entrenamiento' | '/liga' | '/plantilla'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/alineacion' | '/entrenamiento' | '/liga' | '/plantilla'
+  id:
+    '__root__' | '/' | '/alineacion' | '/entrenamiento' | '/liga' | '/plantilla'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AlineacionRoute: typeof AlineacionRoute
+  EntrenamientoRoute: typeof EntrenamientoRoute
+  LigaRoute: typeof LigaRoute
+  PlantillaRoute: typeof PlantillaRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +89,43 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/alineacion': {
+      id: '/alineacion'
+      path: '/alineacion'
+      fullPath: '/alineacion'
+      preLoaderRoute: typeof AlineacionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/entrenamiento': {
+      id: '/entrenamiento'
+      path: '/entrenamiento'
+      fullPath: '/entrenamiento'
+      preLoaderRoute: typeof EntrenamientoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/liga': {
+      id: '/liga'
+      path: '/liga'
+      fullPath: '/liga'
+      preLoaderRoute: typeof LigaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/plantilla': {
+      id: '/plantilla'
+      path: '/plantilla'
+      fullPath: '/plantilla'
+      preLoaderRoute: typeof PlantillaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AlineacionRoute: AlineacionRoute,
+  EntrenamientoRoute: EntrenamientoRoute,
+  LigaRoute: LigaRoute,
+  PlantillaRoute: PlantillaRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

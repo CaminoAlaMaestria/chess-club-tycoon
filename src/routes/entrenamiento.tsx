@@ -1,0 +1,86 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { GameLayout } from "@/components/game/Layout";
+import { useGame, useUserTeam } from "@/game/store";
+import { PIECE_KEYS, PIECE_LABEL, SKILL_KEYS, SKILL_LABEL, type TrainingKey } from "@/game/types";
+
+export const Route = createFileRoute("/entrenamiento")({
+  head: () => ({
+    meta: [
+      { title: "Entrenamientos — Interclubs Manager 26" },
+      {
+        name: "description",
+        content: "Asigna un plan de entrenamiento semanal a cada jugador: táctica, finales, problemas o control de piezas.",
+      },
+      { property: "og:title", content: "Entrenamientos — Interclubs Manager 26" },
+      { property: "og:description", content: "Planes semanales por rasgo para hacer crecer a tus ajedrecistas." },
+    ],
+  }),
+  component: () => (
+    <GameLayout>
+      <Training />
+    </GameLayout>
+  ),
+});
+
+function Training() {
+  const { state, setTraining } = useGame();
+  const team = useUserTeam();
+  if (!state || !team) return null;
+
+  return (
+    <div>
+      <h1 className="text-4xl leading-none">Entrenamiento</h1>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Cada jornada disputada aplica una sesión. La mejora depende del potencial restante del jugador.
+      </p>
+
+      <div className="panel mt-6 overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="text-left text-[10px] uppercase tracking-widest text-muted-foreground">
+            <tr className="border-b border-border">
+              <th className="px-4 py-3">Jugador</th>
+              <th className="px-4 py-3">Elo</th>
+              <th className="px-4 py-3">Pot.</th>
+              <th className="px-4 py-3">Fatiga</th>
+              <th className="px-4 py-3">Plan semanal</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[...team.players]
+              .sort((a, b) => b.elo - a.elo)
+              .map((p) => (
+                <tr key={p.id} className="border-b border-border/60 last:border-0">
+                  <td className="px-4 py-3">{p.name}</td>
+                  <td className="px-4 py-3 tabular-nums text-primary">{p.elo}</td>
+                  <td className="px-4 py-3 tabular-nums text-muted-foreground">{p.potential}</td>
+                  <td className="px-4 py-3 tabular-nums text-muted-foreground">{Math.round(p.fatigue)}</td>
+                  <td className="px-4 py-3">
+                    <select
+                      value={state.training[p.id] ?? "medioJuego"}
+                      onChange={(e) => setTraining(p.id, e.target.value as TrainingKey)}
+                      className="rounded-md border border-input bg-background px-2 py-1.5 text-sm outline-none focus:border-primary"
+                    >
+                      <optgroup label="Rasgos">
+                        {SKILL_KEYS.map((k) => (
+                          <option key={k} value={k}>
+                            {SKILL_LABEL[k]}
+                          </option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="Control de piezas">
+                        {PIECE_KEYS.map((k) => (
+                          <option key={k} value={k}>
+                            {PIECE_LABEL[k]}
+                          </option>
+                        ))}
+                      </optgroup>
+                    </select>
+                  </td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

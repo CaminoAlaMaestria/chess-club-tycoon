@@ -1,0 +1,107 @@
+export type PieceKey = "peones" | "caballos" | "alfiles" | "torres" | "dama" | "rey";
+
+export const PIECE_KEYS: PieceKey[] = ["peones", "caballos", "alfiles", "torres", "dama", "rey"];
+
+export const PIECE_LABEL: Record<PieceKey, string> = {
+  peones: "Peones",
+  caballos: "Caballos",
+  alfiles: "Alfiles",
+  torres: "Torres",
+  dama: "Dama",
+  rey: "Rey",
+};
+
+export type SkillKey =
+  | "aperturas"
+  | "medioJuego"
+  | "finales"
+  | "calculo"
+  | "posicional"
+  | "tactica"
+  | "problemista"
+  | "resistencia";
+
+export const SKILL_KEYS: SkillKey[] = [
+  "aperturas",
+  "medioJuego",
+  "finales",
+  "calculo",
+  "posicional",
+  "tactica",
+  "problemista",
+  "resistencia",
+];
+
+export const SKILL_LABEL: Record<SkillKey, string> = {
+  aperturas: "Dominio de aperturas",
+  medioJuego: "Medio juego",
+  finales: "Finales",
+  calculo: "Gran calculador",
+  posicional: "Posicional",
+  tactica: "Táctico",
+  problemista: "Problemista",
+  resistencia: "Resistencia (partidas lentas)",
+};
+
+export type Player = {
+  id: string;
+  name: string;
+  country: string;
+  age: number;
+  skills: Record<SkillKey, number>;
+  pieces: Record<PieceKey, number>;
+  combo: string;
+  potential: number;
+  form: number;
+  fatigue: number;
+  morale: number;
+  salary: number;
+  elo: number;
+  contractYears: number;
+  played: number;
+  points: number;
+};
+
+export type Team = {
+  id: string;
+  name: string;
+  short: string;
+  city: string;
+  isUser: boolean;
+  players: Player[];
+  budget: number;
+};
+
+export type BoardResult = {
+  board: number;
+  homePlayer: string;
+  awayPlayer: string;
+  score: number; // 1 / 0.5 / 0 for home
+  story: string;
+};
+
+export type MatchResult = {
+  round: number;
+  homeId: string;
+  awayId: string;
+  homeScore: number;
+  awayScore: number;
+  boards: BoardResult[];
+};
+
+export type Fixture = { round: number; homeId: string; awayId: string };
+
+export type TrainingKey = SkillKey | PieceKey;
+
+export type GameState = {
+  clubName: string;
+  managerName: string;
+  season: number;
+  round: number;
+  teams: Team[];
+  fixtures: Fixture[];
+  results: MatchResult[];
+  training: Record<string, TrainingKey>;
+  lineup: string[];
+  news: string[];
+};

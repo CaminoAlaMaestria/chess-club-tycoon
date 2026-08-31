@@ -1,0 +1,307 @@
+import {
+  PIECE_KEYS,
+  SKILL_KEYS,
+  SKILL_LABEL,
+  PIECE_LABEL,
+  type Fixture,
+  type GameState,
+  type MatchResult,
+  type PieceKey,
+  type Player,
+  type SkillKey,
+  type Team,
+  type TrainingKey,
+} from "./types";
+
+export const BOARDS = 4;
+
+let seed = 20261;
+function rnd() {
+  seed = (seed * 1664525 + 1013904223) % 4294967296;
+  return seed / 4294967296;
+}
+export function setSeed(s: number) {
+  seed = s % 4294967296;
+}
+function ri(min: number, max: number) {
+  return Math.floor(rnd() * (max - min + 1)) + min;
+}
+function pick<T>(arr: T[]): T {
+  return arr[Math.floor(rnd() * arr.length)]!;
+}
+
+const FIRST = [
+  "Iván","Marc","Leire","Pau","Sofía","Diego","Nuria","Hugo","Aitor","Clara","Álvaro","Irene",
+  "Ruslan","Anya","Petar","Milena","Kasper","Nadia","Tomas","Elin","Youssef","Karim","Jonas","Lucía",
+];
+const LAST = [
+  "Serrano","Vidal","Ortega","Bermejo","Kovalenko","Petrosyan","Nielsen","Almeida","Ferrer","Ruano",
+  "Mladenov","Halvorsen","Baptista","Molnar","Ricci","Duarte","Sanz","Ibáñez","Novak","Karlsson",
+];
+const COUNTRIES = ["ESP", "ESP", "ESP", "UKR", "ARM", "DEN", "POR", "BUL", "ITA", "SWE", "MAR", "HUN"];
+
+const CLUBS: Array<[string, string, string]> = [
+  ["Torre de Marfil", "TDM", "Madrid"],
+  ["Escacs Sant Martí", "ESM", "Barcelona"],
+  ["Gambito de Sevilla", "GDS", "Sevilla"],
+  ["Peón Pasado CD", "PPC", "Valencia"],
+  ["Enroque Largo", "ENL", "Bilbao"],
+  ["Zugzwang Club", "ZUG", "Zaragoza"],
+  ["Jaque Mate 64", "JM64", "Málaga"],
+  ["Alfil Negro", "ALN", "A Coruña"],
+];
+
+const COMBOS = [
+  "Dama + Caballo mortífero",
+  "Pareja de alfiles",
+  "Torres dobladas en columna abierta",
+  "Caballo de puesto avanzado",
+  "Finales de torre y peones",
+  "Ataque al rey con torre y alfil",
+  "Dama y torre en séptima",
+  "Estructura de peones y rey activo",
+];
+
+export function computeElo(p: Player): number {
+  const s = SKILL_KEYS.reduce((a, k) => a + p.skills[k]!, 0) / SKILL_KEYS.length;
+  const pc = PIECE_KEYS.reduce((a, k) => a + p.pieces[k]!, 0) / PIECE_KEYS.length;
+  return Math.round(1100 + (s * 0.72 + pc * 0.28) * 13.5);
+}
+
+function makePlayer(level: number): Player {
+  const base = level;
+  const skills = {} as Record<SkillKey, number>;
+  SKILL_KEYS.forEach((k) => {
+    skills[k] = Math.max(10, Math.min(99, base + ri(-14, 14)));
+  });
+  const pieces = {} as Record<PieceKey, number>;
+  PIECE_KEYS.forEach((k) => {
+    pieces[k] = Math.max(10, Math.min(99, base + ri(-16, 16)));
+  });
+  const age = ri(16, 42);
+  const p: Player = {
+    id: Math.random().toString(36).slice(2, 10),
+    name: `${pick(FIRST)} ${pick(LAST)}`,
+    country: pick(COUNTRIES),
+    age,
+    skills,
+    pieces,
+    combo: pick(COMBOS),
+    potential: Math.min(99, base + (age < 22 ? ri(8, 20) : ri(0, 6))),
+    form: ri(45, 80),
+    fatigue: ri(0, 15),
+    morale: ri(55, 85),
+    salary: 0,
+    elo: 0,
+    contractYears: ri(1, 4),
+    played: 0,
+    points: 0,
+  };
+  p.elo = computeElo(p);
+  p.salary = Math.round((p.elo - 1000) * 9);
+  return p;
+}
+
+function makeTeam(idx: number, level: number, isUser: boolean, name?: string): Team {
+  const [cname, short, city] = CLUBS[idx]!;
+  const players = Array.from({ length: 7 }, () => makePlayer(level + ri(-4, 4)));
+  players.sort((a, b) => b.elo - a.elo);
+  return {
+    id: `t${idx}`,
+    name: name ?? cname,
+    short,
+    city,
+    isUser,
+    players,
+    budget: isUser ? 120000 : 100000,
+  };
+}
+
+export function makeFixtures(teams: Team[]): Fixture[] {
+  const ids = teams.map((t) => t.id);
+  const n = ids.length;
+  const rounds: Fixture[] = [];
+  const arr = [...ids];
+  for (let r = 0; r < n - 1; r++) {
+    for (let i = 0; i < n / 2; i++) {
+      const home = arr[i]!;
+      const away = arr[n - 1 - i]!;
+      rounds.push(r % 2 === 0 ? { round: r + 1, homeId: home, awayId: away } : { round: r + 1, homeId: away, awayId: home });
+    }
+    arr.splice(1, 0, arr.pop()!);
+  }
+  // vuelta
+  const second = rounds.map((f) => ({ round: f.round + (n - 1), homeId: f.awayId, awayId: f.homeId }));
+  return [...rounds, ...second];
+}
+
+export function newGame(clubName: string, managerName: string): GameState {
+  setSeed(Date.now() % 100000);
+  const teams = CLUBS.map((_, i) => makeTeam(i, 58 + ri(-6, 10), i === 0, i === 0 ? clubName : undefined));
+  const user = teams[0]!;
+  const training: Record<string, TrainingKey> = {};
+  teams.forEach((t) => t.players.forEach((p) => (training[p.id] = "medioJuego")));
+  return {
+    clubName,
+    managerName,
+    season: 2026,
+    round: 1,
+    teams,
+    fixtures: makeFixtures(teams),
+    results: [],
+    training,
+    lineup: user.players.slice(0, BOARDS).map((p) => p.id),
+    news: [`${managerName} toma las riendas de ${clubName}. Comienza la Interclubs 2026.`],
+  };
+}
+
+function strength(p: Player) {
+  const s = p.skills;
+  const core =
+    s.aperturas * 0.16 +
+    s.medioJuego * 0.2 +
+    s.finales * 0.16 +
+    s.calculo * 0.14 +
+    s.posicional * 0.12 +
+    s.tactica * 0.14 +
+    s.problemista * 0.08;
+  const pieceAvg = PIECE_KEYS.reduce((a, k) => a + p.pieces[k]!, 0) / PIECE_KEYS.length;
+  const stamina = (s.resistencia - 50) * 0.12 - p.fatigue * 0.25;
+  const formMod = (p.form - 60) * 0.12 + (p.morale - 60) * 0.06;
+  return core * 0.75 + pieceAvg * 0.25 + stamina + formMod;
+}
+
+function bestPiece(p: Player) {
+  return PIECE_KEYS.reduce((a, k) => (p.pieces[k] > p.pieces[a] ? k : a), PIECE_KEYS[0]!);
+}
+
+function narrate(w: Player, l: Player | null, draw: boolean) {
+  if (draw) return `Tablas tras una larga maniobra en un final de ${PIECE_LABEL[bestPiece(w)].toLowerCase()}.`;
+  return `${w.name} impone su juego con ${PIECE_LABEL[bestPiece(w)].toLowerCase()} y tumba a ${l!.name}.`;
+}
+
+export function simulateBoard(home: Player, away: Player, board: number) {
+  const diff = strength(home) - strength(away) + 2; // ventaja de blancas/local
+  const pHome = 1 / (1 + Math.pow(10, -diff / 14));
+  const drawChance = 0.28 - Math.abs(diff) * 0.008;
+  const r = rnd();
+  let score: number;
+  let story: string;
+  if (r < drawChance) {
+    score = 0.5;
+    story = narrate(home, away, true);
+  } else if (r < drawChance + (1 - drawChance) * pHome) {
+    score = 1;
+    story = narrate(home, away, false);
+  } else {
+    score = 0;
+    story = narrate(away, home, false);
+  }
+  return { board, homePlayer: home.name, awayPlayer: away.name, score, story };
+}
+
+function aiLineup(t: Team) {
+  return [...t.players].sort((a, b) => strength(b) - strength(a)).slice(0, BOARDS);
+}
+
+export function playRound(state: GameState): GameState {
+  const s: GameState = structuredClone(state);
+  const fixtures = s.fixtures.filter((f) => f.round === s.round);
+  const byId = new Map(s.teams.map((t) => [t.id, t]));
+
+  fixtures.forEach((f) => {
+    const home = byId.get(f.homeId)!;
+    const away = byId.get(f.awayId)!;
+    const hLine = home.isUser
+      ? s.lineup.map((id) => home.players.find((p) => p.id === id)!).filter(Boolean)
+      : aiLineup(home);
+    const aLine = away.isUser
+      ? s.lineup.map((id) => away.players.find((p) => p.id === id)!).filter(Boolean)
+      : aiLineup(away);
+    while (hLine.length < BOARDS) hLine.push(aiLineup(home)[hLine.length]!);
+    while (aLine.length < BOARDS) aLine.push(aiLineup(away)[aLine.length]!);
+
+    const boards: MatchResult["boards"] = [];
+    let hs = 0;
+    for (let b = 0; b < BOARDS; b++) {
+      const res = simulateBoard(hLine[b]!, aLine[b]!, b + 1);
+      hs += res.score;
+      boards.push(res);
+      [hLine[b]!, aLine[b]!].forEach((p, i) => {
+        p.played += 1;
+        p.points += i === 0 ? res.score : 1 - res.score;
+        p.fatigue = Math.min(100, p.fatigue + 12 + Math.max(0, 60 - p.skills.resistencia) * 0.2);
+        const sc = i === 0 ? res.score : 1 - res.score;
+        p.form = Math.max(20, Math.min(99, p.form + (sc - 0.5) * 14));
+        p.morale = Math.max(20, Math.min(99, p.morale + (sc - 0.5) * 10));
+      });
+    }
+    s.results.push({ round: s.round, homeId: home.id, awayId: away.id, homeScore: hs, awayScore: BOARDS - hs, boards });
+  });
+
+  // entrenamiento semanal + descanso
+  s.teams.forEach((t) => {
+    t.players.forEach((p) => {
+      p.fatigue = Math.max(0, p.fatigue - 8);
+      const key = s.training[p.id];
+      if (!key) return;
+      const isSkill = (SKILL_KEYS as string[]).includes(key);
+      const cur = isSkill ? p.skills[key as SkillKey] : p.pieces[key as PieceKey];
+      const room = p.potential - cur;
+      const gain = room > 0 && rnd() < 0.55 ? Math.min(2, Math.max(1, Math.round(room / 12))) : 0;
+      if (gain) {
+        if (isSkill) p.skills[key as SkillKey] = Math.min(99, cur + gain);
+        else p.pieces[key as PieceKey] = Math.min(99, cur + gain);
+        if (t.isUser) {
+          const label = isSkill ? SKILL_LABEL[key as SkillKey] : PIECE_LABEL[key as PieceKey];
+          s.news.unshift(`${p.name} mejora +${gain} en ${label}.`);
+        }
+      }
+      p.elo = computeElo(p);
+    });
+  });
+
+  const userTeam = s.teams.find((t) => t.isUser)!;
+  const res = s.results.filter((r) => r.round === s.round).find((r) => r.homeId === userTeam.id || r.awayId === userTeam.id);
+  if (res) {
+    const isHome = res.homeId === userTeam.id;
+    const mine = isHome ? res.homeScore : res.awayScore;
+    const theirs = isHome ? res.awayScore : res.homeScore;
+    const rival = s.teams.find((t) => t.id === (isHome ? res.awayId : res.homeId))!;
+    s.news.unshift(
+      `Jornada ${s.round}: ${userTeam.name} ${mine} - ${theirs} ${rival.name} (${mine > theirs ? "victoria" : mine === theirs ? "empate" : "derrota"}).`,
+    );
+  }
+  s.news = s.news.slice(0, 25);
+  s.round += 1;
+  return s;
+}
+
+export type TableRow = {
+  team: Team;
+  played: number;
+  won: number;
+  drawn: number;
+  lost: number;
+  pts: number;
+  gf: number;
+  ga: number;
+};
+
+export function standings(state: GameState): TableRow[] {
+  const rows = new Map<string, TableRow>();
+  state.teams.forEach((t) => rows.set(t.id, { team: t, played: 0, won: 0, drawn: 0, lost: 0, pts: 0, gf: 0, ga: 0 }));
+  state.results.forEach((r) => {
+    const h = rows.get(r.homeId)!;
+    const a = rows.get(r.awayId)!;
+    h.played++; a.played++;
+    h.gf += r.homeScore; h.ga += r.awayScore;
+    a.gf += r.awayScore; a.ga += r.homeScore;
+    if (r.homeScore > r.awayScore) { h.won++; a.lost++; h.pts += 3; }
+    else if (r.homeScore < r.awayScore) { a.won++; h.lost++; a.pts += 3; }
+    else { h.drawn++; a.drawn++; h.pts++; a.pts++; }
+  });
+  return [...rows.values()].sort((x, y) => y.pts - x.pts || y.gf - y.ga - (x.gf - x.ga) || y.gf - x.gf);
+}
+
+export { strength, bestPiece };

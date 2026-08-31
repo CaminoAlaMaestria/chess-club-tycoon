@@ -1,0 +1,109 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { GameLayout } from "@/components/game/Layout";
+import { useGame, useUserTeam } from "@/game/store";
+import { BOARDS, bestPiece, strength } from "@/game/engine";
+import { PIECE_LABEL } from "@/game/types";
+
+export const Route = createFileRoute("/alineacion")({
+  head: () => ({
+    meta: [
+      { title: "Alineación a 4 tableros — Interclubs Manager 26" },
+      {
+        name: "description",
+        content: "Elige quién juega cada tablero según forma, fatiga y especialidad antes del match interclubs.",
+      },
+      { property: "og:title", content: "Alineación — Interclubs Manager 26" },
+      { property: "og:description", content: "Ordena tus tableros y decide quién descansa esta jornada." },
+    ],
+  }),
+  component: () => (
+    <GameLayout>
+      <Lineup />
+    </GameLayout>
+  ),
+});
+
+function Lineup() {
+  const { state, setLineup } = useGame();
+  const team = useUserTeam();
+  if (!state || !team) return null;
+
+  const lineup = state.lineup.filter((id) => team.players.some((p) => p.id === id));
+  const setBoard = (index: number, id: string) => {
+    const next = [...lineup];
+    const existing = next.indexOf(id);
+    if (existing >= 0) next[existing] = next[index];
+    next[index] = id;
+    setLineup(next);
+  };
+
+  const autoFill = () =>
+    setLineup(
+      [...team.players]
+        .sort((a, b) => strength(b) - strength(a))
+        .slice(0, BOARDS)
+        .map((p) => p.id),
+    );
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-4xl leading-none">Alineación</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Cuatro tableros. El tablero 1 se enfrenta al mejor del rival.</p>
+        </div>
+        <button onClick={autoFill} className="rounded-md border border-border px-3 py-2 text-sm hover:bg-secondary">
+          Alineación automática
+        </button>
+      </div>
+
+      <div className="mt-6 grid gap-4 md:grid-cols-2">
+        {Array.from({ length: BOARDS }).map((_, i) => {
+          const player = team.players.find((p) => p.id === lineup[i]);
+          return (
+            <div key={i} className="panel p-4">
+              <div className="flex items-center justify-between">
+                <span className="font-display text-2xl text-primary">TABLERO {i + 1}</span>
+                {player ? (
+                  <span className="text-xs text-muted-foreground">
+                    Fatiga {Math.round(player.fatigue)} · Forma {Math.round(player.form)}
+                  </span>
+                ) : null}
+              </div>
+              <select
+                value={lineup[i] ?? ""}
+                onChange={(e) => setBoard(i, e.target.value)}
+                className="mt-3 w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+              >
+                <option value="">— Elegir jugador —</option>
+                {team.players.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({p.elo})
+                  </option>
+                ))}
+              </select>
+              {player ? (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Mejor pieza: {PIECE_LABEL[bestPiece(player)]} · {player.combo}
+                </p>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="panel mt-6 p-4">
+        <h2 className="text-2xl">Suplentes</h2>
+        <ul className="mt-2 grid gap-1 text-sm text-muted-foreground sm:grid-cols-2">
+          {team.players
+            .filter((p) => !lineup.includes(p.id))
+            .map((p) => (
+              <li key={p.id}>
+                {p.name} · Elo {p.elo} · fatiga {Math.round(p.fatigue)}
+              </li>
+            ))}
+        </ul>
+      </div>
+    </div>
+  );
+}

@@ -1,24 +1,125 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { GameLayout } from "@/components/game/Layout";
+import { useGame, useUserTeam } from "@/game/store";
+import { standings } from "@/game/engine";
 
-// No head() here: the home route inherits title/description/og/twitter from
-// __root.tsx, and ships no og:image so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "Interclubs Manager 26 — Manager de clubes de ajedrez" },
+      {
+        name: "description",
+        content:
+          "Dirige tu club de ajedrez: entrena aperturas, finales, táctica y control de piezas, y gana la liga interclubs a cuatro tableros.",
+      },
+      { property: "og:title", content: "Interclubs Manager 26" },
+      {
+        property: "og:description",
+        content: "Manager de clubes de ajedrez: plantilla, entrenamientos por rasgo y liga a cuatro tableros.",
+      },
+    ],
+  }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
 function Index() {
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <GameLayout>
+      <Office />
+    </GameLayout>
+  );
+}
+
+function Office() {
+  const { state, next } = useGame();
+  const team = useUserTeam();
+  if (!state || !team) return null;
+
+  const table = standings(state);
+  const pos = table.findIndex((r) => r.team.id === team.id) + 1;
+  const nextFixture = state.fixtures.find(
+    (f) => f.round === state.round && (f.homeId === team.id || f.awayId === team.id),
+  );
+  const rival = nextFixture
+    ? state.teams.find((t) => t.id === (nextFixture.homeId === team.id ? nextFixture.awayId : nextFixture.homeId))
+    : null;
+  const last = [...state.results].reverse().find((r) => r.homeId === team.id || r.awayId === team.id);
+  const avgElo = Math.round(team.players.reduce((a, p) => a + p.elo, 0) / team.players.length);
+  const seasonOver = state.round > 14;
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-3">
+      <section className="panel p-6 lg:col-span-2">
+        <h1 className="text-4xl leading-none">Oficina del club</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {team.name} · {team.city} · Manager {state.managerName}
+        </p>
+
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {[
+            ["Posición", pos ? `${pos}º` : "—"],
+            ["Elo medio", String(avgElo)],
+            ["Jugadores", String(team.players.length)],
+            ["Presupuesto", `${(team.budget / 1000).toFixed(0)}k €`],
+          ].map(([k, v]) => (
+            <div key={k} className="rounded-lg border border-border bg-background/40 p-3">
+              <div className="font-display text-2xl text-primary">{v}</div>
+              <div className="text-[10px] uppercase tracking-widest text-muted-foreground">{k}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-6 rounded-lg border border-border p-4">
+          <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
+            {seasonOver ? "Temporada finalizada" : `Jornada ${state.round}`}
+          </p>
+          <p className="mt-1 text-lg">
+            {seasonOver ? `${team.name} termina ${pos}º de la Interclubs 2026.` : `${team.name} vs ${rival?.name}`}
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              disabled={seasonOver}
+              onClick={next}
+              className="rounded-md bg-primary px-4 py-2 font-display text-lg tracking-wide text-primary-foreground disabled:opacity-40"
+            >
+              JUGAR JORNADA
+            </button>
+            <Link to="/alineacion" className="rounded-md border border-border px-4 py-2 text-sm hover:bg-secondary">
+              Preparar alineación
+            </Link>
+          </div>
+        </div>
+
+        {last ? (
+          <div className="mt-6">
+            <h2 className="text-2xl">Último encuentro</h2>
+            <p className="text-sm text-muted-foreground">
+              Jornada {last.round}: {state.teams.find((t) => t.id === last.homeId)!.name} {last.homeScore} -{" "}
+              {last.awayScore} {state.teams.find((t) => t.id === last.awayId)!.name}
+            </p>
+            <ul className="mt-3 space-y-2">
+              {last.boards.map((b) => (
+                <li key={b.board} className="rounded-md border border-border bg-background/40 p-3 text-sm">
+                  <span className="mr-2 font-display text-primary">T{b.board}</span>
+                  {b.homePlayer} {b.score === 1 ? "1-0" : b.score === 0.5 ? "½-½" : "0-1"} {b.awayPlayer}
+                  <p className="mt-1 text-xs text-muted-foreground">{b.story}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </section>
+
+      <aside className="panel p-6">
+        <h2 className="text-2xl">Sala de prensa</h2>
+        <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+          {state.news.map((n, i) => (
+            <li key={i} className="border-l-2 border-accent pl-3">
+              {n}
+            </li>
+          ))}
+        </ul>
+      </aside>
     </div>
   );
 }

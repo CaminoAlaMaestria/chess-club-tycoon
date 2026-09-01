@@ -51,65 +51,67 @@ export function GameProvider({ children }: { children: ReactNode }) {
   );
   const setLineup = useCallback((ids: string[]) => setState((s) => (s ? { ...s, lineup: ids } : s)), []);
 
-  const signPlayer = useCallback((playerId: string) => {
-    let result = { ok: false, message: "No se pudo completar el fichaje." };
-    setState((s) => {
-      if (!s) return s;
-      const club = s.teams.find((t) => t.isUser);
-      const player = s.market.find((p) => p.id === playerId);
-      if (!club || !player) return s;
+  const signPlayer = useCallback(
+    (playerId: string) => {
+      if (!state) return { ok: false, message: "No hay partida en curso." };
+      const club = state.teams.find((t) => t.isUser);
+      const player = state.market.find((p) => p.id === playerId);
+      if (!club || !player) return { ok: false, message: "Ese jugador ya no está disponible." };
       const price = playerValue(player);
-      if (club.players.length >= MAX_SQUAD) {
-        result = { ok: false, message: `La plantilla está llena (máx. ${MAX_SQUAD}).` };
-        return s;
-      }
-      if (club.budget < price) {
-        result = { ok: false, message: "Presupuesto insuficiente para este fichaje." };
-        return s;
-      }
-      result = { ok: true, message: `${player.name} firma por ${price.toLocaleString("es-ES")} €.` };
-      const teams = s.teams.map((t) =>
-        t.isUser ? { ...t, budget: t.budget - price, players: [...t.players, player] } : t,
-      );
-      return {
-        ...s,
-        teams,
-        market: s.market.filter((p) => p.id !== playerId),
-        training: { ...s.training, [player.id]: "medioJuego" as const },
-        news: [`Fichaje: ${player.name} (Elo ${player.elo}) llega por ${price.toLocaleString("es-ES")} €.`, ...s.news].slice(0, 25),
-      };
-    });
-    return result;
-  }, []);
+      if (club.players.length >= MAX_SQUAD)
+        return { ok: false, message: `La plantilla está llena (máx. ${MAX_SQUAD}).` };
+      if (club.budget < price) return { ok: false, message: "Presupuesto insuficiente para este fichaje." };
 
-  const sellPlayer = useCallback((playerId: string) => {
-    let result = { ok: false, message: "No se pudo completar la venta." };
-    setState((s) => {
-      if (!s) return s;
-      const club = s.teams.find((t) => t.isUser);
-      const player = club?.players.find((p) => p.id === playerId);
-      if (!club || !player) return s;
-      if (club.players.length <= MIN_SQUAD) {
-        result = { ok: false, message: `Necesitas al menos ${MIN_SQUAD} jugadores en plantilla.` };
-        return s;
-      }
-      const fee = Math.round(playerValue(player) * 0.7);
-      result = { ok: true, message: `${player.name} vendido por ${fee.toLocaleString("es-ES")} €.` };
-      const teams = s.teams.map((t) =>
-        t.isUser
-          ? { ...t, budget: t.budget + fee, players: t.players.filter((p) => p.id !== playerId) }
-          : t,
+      setState((s) =>
+        s
+          ? {
+              ...s,
+              teams: s.teams.map((t) =>
+                t.isUser ? { ...t, budget: t.budget - price, players: [...t.players, player] } : t,
+              ),
+              market: s.market.filter((p) => p.id !== playerId),
+              training: { ...s.training, [player.id]: "medioJuego" as const },
+              news: [
+                `Fichaje: ${player.name} (Elo ${player.elo}) llega por ${price.toLocaleString("es-ES")} €.`,
+                ...s.news,
+              ].slice(0, 25),
+            }
+          : s,
       );
-      return {
-        ...s,
-        teams,
-        lineup: s.lineup.filter((id) => id !== playerId),
-        market: [player, ...s.market].slice(0, 12),
-        news: [`Venta: ${player.name} deja el club por ${fee.toLocaleString("es-ES")} €.`, ...s.news].slice(0, 25),
-      };
-    });
-    return result;
-  }, []);
+      return { ok: true, message: `${player.name} firma por ${price.toLocaleString("es-ES")} €.` };
+    },
+    [state],
+  );
+
+  const sellPlayer = useCallback(
+    (playerId: string) => {
+      if (!state) return { ok: false, message: "No hay partida en curso." };
+      const club = state.teams.find((t) => t.isUser);
+      const player = club?.players.find((p) => p.id === playerId);
+      if (!club || !player) return { ok: false, message: "Ese jugador ya no está en tu plantilla." };
+      if (club.players.length <= MIN_SQUAD)
+        return { ok: false, message: `Necesitas al menos ${MIN_SQUAD} jugadores en plantilla.` };
+      const fee = Math.round(playerValue(player) * 0.7);
+
+      setState((s) =>
+        s
+          ? {
+              ...s,
+              teams: s.teams.map((t) =>
+                t.isUser
+                  ? { ...t, budget: t.budget + fee, players: t.players.filter((p) => p.id !== playerId) }
+                  : t,
+              ),
+              lineup: s.lineup.filter((id) => id !== playerId),
+              market: [player, ...s.market].slice(0, 12),
+              news: [`Venta: ${player.name} deja el club por ${fee.toLocaleString("es-ES")} €.`, ...s.news].slice(0, 25),
+            }
+          : s,
+      );
+      return { ok: true, message: `${player.name} vendido por ${fee.toLocaleString("es-ES")} €.` };
+    },
+    [state],
+  );
 
   const value = useMemo(
     () => ({ state, start, reset, next, setTraining, setLineup, signPlayer, sellPlayer }),

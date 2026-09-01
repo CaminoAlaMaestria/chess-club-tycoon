@@ -103,5 +103,6 @@ export type GameState = {
   results: MatchResult[];
   training: Record<string, TrainingKey>;
   lineup: string[];
+  market: Player[];
   news: string[];
 };

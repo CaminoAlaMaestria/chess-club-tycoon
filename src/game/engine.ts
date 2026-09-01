@@ -151,6 +151,7 @@ export function newGame(clubName: string, managerName: string): GameState {
     results: [],
     training,
     lineup: user.players.slice(0, BOARDS).map((p) => p.id),
+    market: makeFreeAgents(8, 56),
     news: [`${managerName} toma las riendas de ${clubName}. Comienza la Interclubs 2026.`],
   };
 }

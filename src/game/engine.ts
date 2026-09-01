@@ -181,9 +181,9 @@ function narrate(w: Player, l: Player | null, draw: boolean) {
 }
 
 export function simulateBoard(home: Player, away: Player, board: number) {
-  const diff = strength(home) - strength(away) + 2; // ventaja de blancas/local
-  const pHome = 1 / (1 + Math.pow(10, -diff / 14));
-  const drawChance = 0.28 - Math.abs(diff) * 0.008;
+  const diff = strength(home) - strength(away) + 1.5; // ventaja de blancas/local
+  const pHome = 1 / (1 + Math.pow(10, -diff / 22));
+  const drawChance = Math.max(0.1, 0.34 - Math.abs(diff) * 0.008);
   const r = rnd();
   let score: number;
   let story: string;

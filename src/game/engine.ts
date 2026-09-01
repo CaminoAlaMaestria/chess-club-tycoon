@@ -135,6 +135,20 @@ export function makeFixtures(teams: Team[]): Fixture[] {
   return [...rounds, ...second];
 }
 
+export function makeFreeAgents(count: number, level: number): Player[] {
+  return Array.from({ length: count }, () => makePlayer(level + ri(-10, 12))).sort((a, b) => b.elo - a.elo);
+}
+
+/** Precio de traspaso de un jugador libre, en euros. */
+export function playerValue(p: Player): number {
+  const ageMod = p.age < 23 ? 1.25 : p.age > 36 ? 0.65 : 1;
+  const potMod = 1 + Math.max(0, p.potential - p.elo / 25) * 0.01;
+  return Math.max(4000, Math.round(((p.elo - 1250) * 58 * ageMod * potMod) / 500) * 500);
+}
+
+export const MIN_SQUAD = 5;
+export const MAX_SQUAD = 10;
+
 export function newGame(clubName: string, managerName: string): GameState {
   setSeed(Date.now() % 100000);
   const teams = CLUBS.map((_, i) => makeTeam(i, 58 + ri(-6, 10), i === 0, i === 0 ? clubName : undefined));
@@ -151,6 +165,7 @@ export function newGame(clubName: string, managerName: string): GameState {
     results: [],
     training,
     lineup: user.players.slice(0, BOARDS).map((p) => p.id),
+    market: makeFreeAgents(8, 56),
     news: [`${managerName} toma las riendas de ${clubName}. Comienza la Interclubs 2026.`],
   };
 }
@@ -260,6 +275,16 @@ export function playRound(state: GameState): GameState {
       p.elo = computeElo(p);
     });
   });
+
+  // nóminas del club del usuario y refresco del mercado
+  const club = s.teams.find((t) => t.isUser)!;
+  const wages = Math.round(club.players.reduce((a, p) => a + p.salary, 0) / 14);
+  club.budget -= wages;
+  s.news.unshift(`Nóminas de la jornada: -${wages.toLocaleString("es-ES")} €.`);
+  if (club.budget < 0) s.news.unshift("¡Cuidado! El club está en números rojos.");
+  s.market = [...s.market.filter(() => rnd() > 0.2), ...makeFreeAgents(rnd() < 0.6 ? 1 : 2, 56)]
+    .sort((a, b) => b.elo - a.elo)
+    .slice(0, 12);
 
   const userTeam = s.teams.find((t) => t.isUser)!;
   const res = s.results.filter((r) => r.round === s.round).find((r) => r.homeId === userTeam.id || r.awayId === userTeam.id);

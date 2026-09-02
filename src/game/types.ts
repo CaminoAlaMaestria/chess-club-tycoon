@@ -94,6 +94,36 @@ export type Fixture = { round: number; homeId: string; awayId: string };
 
 export type TrainingKey = SkillKey | PieceKey;
 
+export type ObjectiveType = "gain" | "avg" | "assign";
+
+export type CampaignObjective = {
+  id: string;
+  type: ObjectiveType;
+  key: TrainingKey;
+  target: number;
+  reward: number;
+  title: string;
+  detail: string;
+  done: boolean;
+  result: number;
+};
+
+export type CampaignWeek = {
+  week: number;
+  objectives: CampaignObjective[];
+  earned: number;
+};
+
+export type Campaign = {
+  week: number;
+  objectives: CampaignObjective[];
+  history: CampaignWeek[];
+  totalEarned: number;
+  completed: number;
+  streak: number;
+  bestStreak: number;
+};
+
 export type GameState = {
   clubName: string;
   managerName: string;
@@ -107,5 +137,6 @@ export type GameState = {
   market: Player[];
   youthFixtures: Fixture[];
   youthResults: MatchResult[];
+  campaign: Campaign;
   news: string[];
 };

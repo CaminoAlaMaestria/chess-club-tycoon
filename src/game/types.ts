@@ -69,6 +69,7 @@ export type Team = {
   city: string;
   isUser: boolean;
   players: Player[];
+  youth: Player[];
   budget: number;
 };
 
@@ -104,5 +105,7 @@ export type GameState = {
   training: Record<string, TrainingKey>;
   lineup: string[];
   market: Player[];
+  youthFixtures: Fixture[];
+  youthResults: MatchResult[];
   news: string[];
 };

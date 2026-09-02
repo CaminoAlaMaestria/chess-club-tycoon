@@ -9,7 +9,9 @@ const NAV = [
   { to: "/entrenamiento", label: "Entrenamiento" },
   { to: "/alineacion", label: "Alineación" },
   { to: "/mercado", label: "Mercado" },
+  { to: "/cantera", label: "Cantera" },
   { to: "/liga", label: "Liga" },
+  { to: "/liga-cantera", label: "Liga cantera" },
 ] as const;
 
 export function GameLayout({ children }: { children: ReactNode }) {

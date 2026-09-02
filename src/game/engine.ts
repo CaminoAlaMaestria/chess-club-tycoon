@@ -113,6 +113,7 @@ function makeTeam(idx: number, level: number, isUser: boolean, name?: string): T
     city,
     isUser,
     players,
+    youth: makeYouth(6, 46),
     budget: isUser ? 120000 : 100000,
   };
 }
@@ -135,6 +136,31 @@ export function makeFixtures(teams: Team[]): Fixture[] {
   return [...rounds, ...second];
 }
 
+export const YOUTH_BOARDS = 3;
+export const MAX_YOUTH = 10;
+export const SCOUT_COST = 9000;
+
+/** Jugador de cantera: joven, flojo hoy, con techo alto. */
+export function makeYouthPlayer(level: number): Player {
+  const p = makePlayer(Math.max(20, level));
+  p.age = ri(12, 19);
+  const raw = Math.max(18, Math.min(70, level - (19 - p.age) * 3 + ri(-6, 6)));
+  SKILL_KEYS.forEach((k) => (p.skills[k] = Math.max(12, Math.min(90, raw + ri(-10, 10)))));
+  PIECE_KEYS.forEach((k) => (p.pieces[k] = Math.max(12, Math.min(90, raw + ri(-12, 12)))));
+  p.elo = computeElo(p);
+  p.potential = Math.min(99, raw + ri(14, 34));
+  p.salary = Math.round((p.elo - 900) * 2);
+  p.form = ri(45, 75);
+  p.fatigue = 0;
+  p.played = 0;
+  p.points = 0;
+  return p;
+}
+
+export function makeYouth(count: number, level: number): Player[] {
+  return Array.from({ length: count }, () => makeYouthPlayer(level)).sort((a, b) => b.potential - a.potential);
+}
+
 export function makeFreeAgents(count: number, level: number): Player[] {
   return Array.from({ length: count }, () => makePlayer(level + ri(-10, 12))).sort((a, b) => b.elo - a.elo);
 }
@@ -154,7 +180,7 @@ export function newGame(clubName: string, managerName: string): GameState {
   const teams = CLUBS.map((_, i) => makeTeam(i, 58 + ri(-6, 10), i === 0, i === 0 ? clubName : undefined));
   const user = teams[0]!;
   const training: Record<string, TrainingKey> = {};
-  teams.forEach((t) => t.players.forEach((p) => (training[p.id] = "medioJuego")));
+  teams.forEach((t) => [...t.players, ...t.youth].forEach((p) => (training[p.id] = "medioJuego")));
   return {
     clubName,
     managerName,
@@ -166,6 +192,8 @@ export function newGame(clubName: string, managerName: string): GameState {
     training,
     lineup: user.players.slice(0, BOARDS).map((p) => p.id),
     market: makeFreeAgents(8, 56),
+    youthFixtures: makeFixtures(teams),
+    youthResults: [],
     news: [`${managerName} toma las riendas de ${clubName}. Comienza la Interclubs 2026.`],
   };
 }
@@ -254,16 +282,51 @@ export function playRound(state: GameState): GameState {
     s.results.push({ round: s.round, homeId: home.id, awayId: away.id, homeScore: hs, awayScore: BOARDS - hs, boards });
   });
 
+  // liga de canteras (alineaciones automáticas por fuerza)
+  s.youthFixtures
+    .filter((f) => f.round === s.round)
+    .forEach((f) => {
+      const home = byId.get(f.homeId)!;
+      const away = byId.get(f.awayId)!;
+      const hLine = [...home.youth].sort((a, b) => strength(b) - strength(a)).slice(0, YOUTH_BOARDS);
+      const aLine = [...away.youth].sort((a, b) => strength(b) - strength(a)).slice(0, YOUTH_BOARDS);
+      if (hLine.length < YOUTH_BOARDS || aLine.length < YOUTH_BOARDS) return;
+      const boards: MatchResult["boards"] = [];
+      let hs = 0;
+      for (let b = 0; b < YOUTH_BOARDS; b++) {
+        const res = simulateBoard(hLine[b]!, aLine[b]!, b + 1);
+        hs += res.score;
+        boards.push(res);
+        [hLine[b]!, aLine[b]!].forEach((p, i) => {
+          p.played += 1;
+          p.points += i === 0 ? res.score : 1 - res.score;
+          const sc = i === 0 ? res.score : 1 - res.score;
+          p.form = Math.max(20, Math.min(99, p.form + (sc - 0.5) * 12));
+          p.morale = Math.max(20, Math.min(99, p.morale + (sc - 0.5) * 8));
+        });
+      }
+      s.youthResults.push({
+        round: s.round,
+        homeId: home.id,
+        awayId: away.id,
+        homeScore: hs,
+        awayScore: YOUTH_BOARDS - hs,
+        boards,
+      });
+    });
+
   // entrenamiento semanal + descanso
   s.teams.forEach((t) => {
-    t.players.forEach((p) => {
+    [...t.players, ...t.youth].forEach((p) => {
+      const isYouth = t.youth.includes(p);
       p.fatigue = Math.max(0, p.fatigue - 8);
       const key = s.training[p.id];
       if (!key) return;
       const isSkill = (SKILL_KEYS as string[]).includes(key);
       const cur = isSkill ? p.skills[key as SkillKey] : p.pieces[key as PieceKey];
       const room = p.potential - cur;
-      const gain = room > 0 && rnd() < 0.55 ? Math.min(2, Math.max(1, Math.round(room / 12))) : 0;
+      const chance = isYouth ? 0.8 : 0.55;
+      const gain = room > 0 && rnd() < chance ? Math.min(3, Math.max(1, Math.round(room / (isYouth ? 8 : 12)))) : 0;
       if (gain) {
         if (isSkill) p.skills[key as SkillKey] = Math.min(99, cur + gain);
         else p.pieces[key as PieceKey] = Math.min(99, cur + gain);
@@ -313,10 +376,11 @@ export type TableRow = {
   ga: number;
 };
 
-export function standings(state: GameState): TableRow[] {
+export function standings(state: GameState, competition: "senior" | "youth" = "senior"): TableRow[] {
   const rows = new Map<string, TableRow>();
   state.teams.forEach((t) => rows.set(t.id, { team: t, played: 0, won: 0, drawn: 0, lost: 0, pts: 0, gf: 0, ga: 0 }));
-  state.results.forEach((r) => {
+  const source = competition === "youth" ? state.youthResults : state.results;
+  source.forEach((r) => {
     const h = rows.get(r.homeId)!;
     const a = rows.get(r.awayId)!;
     h.played++; a.played++;

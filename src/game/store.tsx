@@ -1,5 +1,17 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { MAX_SQUAD, MIN_SQUAD, makeFreeAgents, newGame, playRound, playerValue } from "./engine";
+import {
+  MAX_SQUAD,
+  MAX_YOUTH,
+  MIN_SQUAD,
+  SCOUT_COST,
+  makeFixtures,
+  makeFreeAgents,
+  makeYouth,
+  makeYouthPlayer,
+  newGame,
+  playRound,
+  playerValue,
+} from "./engine";
 import type { GameState, TrainingKey } from "./types";
 
 const KEY = "interclubs-manager-26";
@@ -13,6 +25,8 @@ type Ctx = {
   setLineup: (ids: string[]) => void;
   signPlayer: (playerId: string) => { ok: boolean; message: string };
   sellPlayer: (playerId: string) => { ok: boolean; message: string };
+  promoteYouth: (playerId: string) => { ok: boolean; message: string };
+  scoutYouth: () => { ok: boolean; message: string };
 };
 
 const GameContext = createContext<Ctx | null>(null);
@@ -27,6 +41,17 @@ export function GameProvider({ children }: { children: ReactNode }) {
         const loaded = JSON.parse(raw) as GameState;
         // partidas guardadas antes del mercado de fichajes
         if (!loaded.market) loaded.market = makeFreeAgents(8, 56);
+        // partidas guardadas antes de la cantera
+        if (loaded.teams.some((t) => !t.youth)) {
+          loaded.teams.forEach((t) => {
+            if (!t.youth) t.youth = makeYouth(6, 46);
+            t.youth.forEach((p) => {
+              if (!loaded.training[p.id]) loaded.training[p.id] = "medioJuego";
+            });
+          });
+        }
+        if (!loaded.youthFixtures) loaded.youthFixtures = makeFixtures(loaded.teams);
+        if (!loaded.youthResults) loaded.youthResults = [];
         setState(loaded);
       }
     } catch {
@@ -113,9 +138,67 @@ export function GameProvider({ children }: { children: ReactNode }) {
     [state],
   );
 
+  const promoteYouth = useCallback(
+    (playerId: string) => {
+      if (!state) return { ok: false, message: "No hay partida en curso." };
+      const club = state.teams.find((t) => t.isUser);
+      const player = club?.youth.find((p) => p.id === playerId);
+      if (!club || !player) return { ok: false, message: "Ese canterano ya no está en la academia." };
+      if (club.players.length >= MAX_SQUAD)
+        return { ok: false, message: `La plantilla está llena (máx. ${MAX_SQUAD}).` };
+      if (player.age < 16) return { ok: false, message: `${player.name} aún es muy joven (mínimo 16 años).` };
+
+      setState((s) =>
+        s
+          ? {
+              ...s,
+              teams: s.teams.map((t) =>
+                t.isUser
+                  ? {
+                      ...t,
+                      players: [...t.players, { ...player, salary: Math.round((player.elo - 1000) * 6) }],
+                      youth: t.youth.filter((p) => p.id !== playerId),
+                    }
+                  : t,
+              ),
+              news: [
+                `Cantera: ${player.name} (${player.age} años, Elo ${player.elo}) sube al primer equipo.`,
+                ...s.news,
+              ].slice(0, 25),
+            }
+          : s,
+      );
+      return { ok: true, message: `${player.name} promociona al primer equipo.` };
+    },
+    [state],
+  );
+
+  const scoutYouth = useCallback(() => {
+    if (!state) return { ok: false, message: "No hay partida en curso." };
+    const club = state.teams.find((t) => t.isUser);
+    if (!club) return { ok: false, message: "No hay club." };
+    if (club.youth.length >= MAX_YOUTH) return { ok: false, message: `La cantera está llena (máx. ${MAX_YOUTH}).` };
+    if (club.budget < SCOUT_COST) return { ok: false, message: "Presupuesto insuficiente para captar." };
+    const kid = makeYouthPlayer(46);
+
+    setState((s) =>
+      s
+        ? {
+            ...s,
+            teams: s.teams.map((t) =>
+              t.isUser ? { ...t, budget: t.budget - SCOUT_COST, youth: [...t.youth, kid] } : t,
+            ),
+            training: { ...s.training, [kid.id]: "medioJuego" as const },
+            news: [`Captación: ${kid.name} (${kid.age} años, techo ${kid.potential}) entra en la cantera.`, ...s.news].slice(0, 25),
+          }
+        : s,
+    );
+    return { ok: true, message: `${kid.name} se incorpora a la cantera.` };
+  }, [state]);
+
   const value = useMemo(
-    () => ({ state, start, reset, next, setTraining, setLineup, signPlayer, sellPlayer }),
-    [state, start, reset, next, setTraining, setLineup, signPlayer, sellPlayer],
+    () => ({ state, start, reset, next, setTraining, setLineup, signPlayer, sellPlayer, promoteYouth, scoutYouth }),
+    [state, start, reset, next, setTraining, setLineup, signPlayer, sellPlayer, promoteYouth, scoutYouth],
   );
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
 }

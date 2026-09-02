@@ -9,6 +9,8 @@ import {
   type PieceKey,
   type Player,
   type SkillKey,
+  type Campaign,
+  type CampaignObjective,
   type Team,
   type TrainingKey,
 } from "./types";
@@ -175,6 +177,98 @@ export function playerValue(p: Player): number {
 export const MIN_SQUAD = 5;
 export const MAX_SQUAD = 10;
 
+export const TRAINING_KEYS: TrainingKey[] = [...SKILL_KEYS, ...PIECE_KEYS];
+
+export function trainingLabel(key: TrainingKey): string {
+  return (SKILL_KEYS as string[]).includes(key)
+    ? SKILL_LABEL[key as SkillKey]
+    : PIECE_LABEL[key as PieceKey];
+}
+
+export function traitValue(p: Player, key: TrainingKey): number {
+  return (SKILL_KEYS as string[]).includes(key) ? p.skills[key as SkillKey]! : p.pieces[key as PieceKey]!;
+}
+
+export function traitAverage(players: Player[], key: TrainingKey): number {
+  if (players.length === 0) return 0;
+  return Math.round(players.reduce((a, p) => a + traitValue(p, key), 0) / players.length);
+}
+
+/** Objetivos semanales de la campaña de entrenamientos. */
+export function makeObjectives(week: number, team: Team): CampaignObjective[] {
+  const pool = [...TRAINING_KEYS].sort(() => rnd() - 0.5).slice(0, 3);
+  const squad = [...team.players, ...team.youth];
+  return pool.map((key, i) => {
+    const label = trainingLabel(key);
+    const type: CampaignObjective["type"] = i === 0 ? "gain" : i === 1 ? "assign" : "avg";
+    if (type === "gain") {
+      const target = 2 + Math.floor(week / 4);
+      return {
+        id: `w${week}-${key}-gain`,
+        type,
+        key,
+        target,
+        reward: 6000 + target * 1500,
+        title: `Progreso en ${label}`,
+        detail: `Suma +${target} puntos de mejora en ${label} entre todo el club durante la jornada.`,
+        done: false,
+        result: 0,
+      };
+    }
+    if (type === "assign") {
+      const target = Math.max(2, Math.min(4, Math.round(squad.length / 3)));
+      return {
+        id: `w${week}-${key}-assign`,
+        type,
+        key,
+        target,
+        reward: 4000,
+        title: `Bloque de ${label}`,
+        detail: `Ten al menos ${target} jugadores entrenando ${label} al jugar la jornada.`,
+        done: false,
+        result: 0,
+      };
+    }
+    const target = Math.min(96, traitAverage(team.players, key) + 1);
+    return {
+      id: `w${week}-${key}-avg`,
+      type,
+      key,
+      target,
+      reward: 7500,
+      title: `Media de ${label}`,
+      detail: `Alcanza una media de ${target} en ${label} en el primer equipo.`,
+      done: false,
+      result: 0,
+    };
+  });
+}
+
+export function newCampaign(week: number, team: Team): Campaign {
+  return {
+    week,
+    objectives: makeObjectives(week, team),
+    history: [],
+    totalEarned: 0,
+    completed: 0,
+    streak: 0,
+    bestStreak: 0,
+  };
+}
+
+/** Valor actual de un objetivo (para mostrar progreso en vivo). */
+export function objectiveProgress(
+  o: CampaignObjective,
+  team: Team,
+  training: Record<string, TrainingKey>,
+  gains: Record<string, number> = {},
+): number {
+  if (o.type === "avg") return traitAverage(team.players, o.key);
+  if (o.type === "assign")
+    return [...team.players, ...team.youth].filter((p) => training[p.id] === o.key).length;
+  return gains[o.key] ?? 0;
+}
+
 export function newGame(clubName: string, managerName: string): GameState {
   setSeed(Date.now() % 100000);
   const teams = CLUBS.map((_, i) => makeTeam(i, 58 + ri(-6, 10), i === 0, i === 0 ? clubName : undefined));
@@ -194,6 +288,7 @@ export function newGame(clubName: string, managerName: string): GameState {
     market: makeFreeAgents(8, 56),
     youthFixtures: makeFixtures(teams),
     youthResults: [],
+    campaign: newCampaign(1, user),
     news: [`${managerName} toma las riendas de ${clubName}. Comienza la Interclubs 2026.`],
   };
 }
@@ -316,6 +411,7 @@ export function playRound(state: GameState): GameState {
     });
 
   // entrenamiento semanal + descanso
+  const weeklyGains: Record<string, number> = {};
   s.teams.forEach((t) => {
     [...t.players, ...t.youth].forEach((p) => {
       const isYouth = t.youth.includes(p);
@@ -331,6 +427,7 @@ export function playRound(state: GameState): GameState {
         if (isSkill) p.skills[key as SkillKey] = Math.min(99, cur + gain);
         else p.pieces[key as PieceKey] = Math.min(99, cur + gain);
         if (t.isUser) {
+          weeklyGains[key] = (weeklyGains[key] ?? 0) + gain;
           const label = isSkill ? SKILL_LABEL[key as SkillKey] : PIECE_LABEL[key as PieceKey];
           s.news.unshift(`${p.name} mejora +${gain} en ${label}.`);
         }
@@ -345,6 +442,39 @@ export function playRound(state: GameState): GameState {
   club.budget -= wages;
   s.news.unshift(`Nóminas de la jornada: -${wages.toLocaleString("es-ES")} €.`);
   if (club.budget < 0) s.news.unshift("¡Cuidado! El club está en números rojos.");
+  // campaña de entrenamientos: evaluación semanal y recompensas
+  const camp = s.campaign;
+  let earned = 0;
+  const evaluated = camp.objectives.map((o) => {
+    const result = objectiveProgress(o, club, s.training, weeklyGains);
+    const done = result >= o.target;
+    if (done) earned += o.reward;
+    return { ...o, result, done };
+  });
+  const allDone = evaluated.every((o) => o.done);
+  const doneCount = evaluated.filter((o) => o.done).length;
+  const bonus = allDone ? 10000 : 0;
+  earned += bonus;
+  club.budget += earned;
+  if (doneCount > 0) {
+    club.players.forEach((p) => (p.morale = Math.min(99, p.morale + doneCount * 2)));
+    s.news.unshift(
+      `Campaña semana ${camp.week}: ${doneCount}/${evaluated.length} objetivos cumplidos (+${earned.toLocaleString("es-ES")} €${bonus ? ", incluye bonus pleno" : ""}).`,
+    );
+  } else {
+    s.news.unshift(`Campaña semana ${camp.week}: ningún objetivo cumplido.`);
+  }
+  const streak = allDone ? camp.streak + 1 : 0;
+  s.campaign = {
+    week: camp.week + 1,
+    objectives: makeObjectives(camp.week + 1, club),
+    history: [{ week: camp.week, objectives: evaluated, earned }, ...camp.history].slice(0, 10),
+    totalEarned: camp.totalEarned + earned,
+    completed: camp.completed + doneCount,
+    streak,
+    bestStreak: Math.max(camp.bestStreak, streak),
+  };
+
   s.market = [...s.market.filter(() => rnd() > 0.2), ...makeFreeAgents(rnd() < 0.6 ? 1 : 2, 56)]
     .sort((a, b) => b.elo - a.elo)
     .slice(0, 12);

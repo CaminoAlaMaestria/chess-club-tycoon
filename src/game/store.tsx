@@ -217,10 +217,23 @@ export function GameProvider({ children }: { children: ReactNode }) {
     return { ok: true, message: `${kid.name} se incorpora a la cantera.` };
   }, [state]);
 
-  const value = useMemo(
-    () => ({ state, start, reset, next, setTraining, setLineup, signPlayer, sellPlayer, promoteYouth, scoutYouth }),
-    [state, start, reset, next, setTraining, setLineup, signPlayer, sellPlayer, promoteYouth, scoutYouth],
+  const acceptInvite = useCallback(
+    (inviteId: string) => setState((s) => (s ? applyInvite(s, inviteId) : s)),
+    [],
   );
+  const holdFestival = useCallback(() => setState((s) => (s ? runFestival(s) : s)), []);
+  const beginLeague = useCallback(() => setState((s) => (s ? startLeague(s) : s)), []);
+  const newSeason = useCallback(() => setState((s) => (s ? startNewSeason(s) : s)), []);
+
+  const value = useMemo(
+    () => ({
+      state, start, reset, next, setTraining, setLineup, signPlayer, sellPlayer, promoteYouth, scoutYouth,
+      acceptInvite, holdFestival, beginLeague, newSeason,
+    }),
+    [state, start, reset, next, setTraining, setLineup, signPlayer, sellPlayer, promoteYouth, scoutYouth,
+      acceptInvite, holdFestival, beginLeague, newSeason],
+  );
+
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
 }
 

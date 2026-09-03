@@ -18,6 +18,7 @@ import { Route as LigaRouteImport } from './routes/liga'
 import { Route as LigaCanteraRouteImport } from './routes/liga-cantera'
 import { Route as MercadoRouteImport } from './routes/mercado'
 import { Route as PlantillaRouteImport } from './routes/plantilla'
+import { Route as PretemporadaRouteImport } from './routes/pretemporada'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -64,6 +65,11 @@ const PlantillaRoute = PlantillaRouteImport.update({
   path: '/plantilla',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PretemporadaRoute = PretemporadaRouteImport.update({
+  id: '/pretemporada',
+  path: '/pretemporada',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -75,6 +81,7 @@ export interface FileRoutesByFullPath {
   '/liga-cantera': typeof LigaCanteraRoute
   '/mercado': typeof MercadoRoute
   '/plantilla': typeof PlantillaRoute
+  '/pretemporada': typeof PretemporadaRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -86,6 +93,7 @@ export interface FileRoutesByTo {
   '/liga-cantera': typeof LigaCanteraRoute
   '/mercado': typeof MercadoRoute
   '/plantilla': typeof PlantillaRoute
+  '/pretemporada': typeof PretemporadaRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -98,6 +106,7 @@ export interface FileRoutesById {
   '/liga-cantera': typeof LigaCanteraRoute
   '/mercado': typeof MercadoRoute
   '/plantilla': typeof PlantillaRoute
+  '/pretemporada': typeof PretemporadaRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -111,6 +120,7 @@ export interface FileRouteTypes {
     | '/liga-cantera'
     | '/mercado'
     | '/plantilla'
+    | '/pretemporada'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -122,6 +132,7 @@ export interface FileRouteTypes {
     | '/liga-cantera'
     | '/mercado'
     | '/plantilla'
+    | '/pretemporada'
   id:
     | '__root__'
     | '/'
@@ -133,6 +144,7 @@ export interface FileRouteTypes {
     | '/liga-cantera'
     | '/mercado'
     | '/plantilla'
+    | '/pretemporada'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -145,6 +157,7 @@ export interface RootRouteChildren {
   LigaCanteraRoute: typeof LigaCanteraRoute
   MercadoRoute: typeof MercadoRoute
   PlantillaRoute: typeof PlantillaRoute
+  PretemporadaRoute: typeof PretemporadaRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -212,6 +225,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlantillaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pretemporada': {
+      id: '/pretemporada'
+      path: '/pretemporada'
+      fullPath: '/pretemporada'
+      preLoaderRoute: typeof PretemporadaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -225,6 +245,7 @@ const rootRouteChildren: RootRouteChildren = {
   LigaCanteraRoute: LigaCanteraRoute,
   MercadoRoute: MercadoRoute,
   PlantillaRoute: PlantillaRoute,
+  PretemporadaRoute: PretemporadaRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

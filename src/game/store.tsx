@@ -4,14 +4,19 @@ import {
   MAX_YOUTH,
   MIN_SQUAD,
   SCOUT_COST,
+  applyInvite,
   makeFixtures,
   makeFreeAgents,
+  makePreseason,
   makeYouth,
   makeYouthPlayer,
   newCampaign,
   newGame,
   playRound,
   playerValue,
+  runFestival,
+  startLeague,
+  startNewSeason,
 } from "./engine";
 import type { GameState, TrainingKey } from "./types";
 
@@ -28,7 +33,12 @@ type Ctx = {
   sellPlayer: (playerId: string) => { ok: boolean; message: string };
   promoteYouth: (playerId: string) => { ok: boolean; message: string };
   scoutYouth: () => { ok: boolean; message: string };
+  acceptInvite: (inviteId: string) => void;
+  holdFestival: () => void;
+  beginLeague: () => void;
+  newSeason: () => void;
 };
+
 
 const GameContext = createContext<Ctx | null>(null);
 
@@ -58,7 +68,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
           const userTeam = loaded.teams.find((t) => t.isUser)!;
           loaded.campaign = newCampaign(loaded.round, userTeam);
         }
+        // partidas guardadas antes de la pretemporada
+        if (!loaded.phase) loaded.phase = "liga";
+        if (!loaded.preseason) loaded.preseason = makePreseason();
+        if (!loaded.palmares) loaded.palmares = [];
         setState(loaded);
+
       }
     } catch {
       /* ignore */
@@ -202,10 +217,23 @@ export function GameProvider({ children }: { children: ReactNode }) {
     return { ok: true, message: `${kid.name} se incorpora a la cantera.` };
   }, [state]);
 
-  const value = useMemo(
-    () => ({ state, start, reset, next, setTraining, setLineup, signPlayer, sellPlayer, promoteYouth, scoutYouth }),
-    [state, start, reset, next, setTraining, setLineup, signPlayer, sellPlayer, promoteYouth, scoutYouth],
+  const acceptInvite = useCallback(
+    (inviteId: string) => setState((s) => (s ? applyInvite(s, inviteId) : s)),
+    [],
   );
+  const holdFestival = useCallback(() => setState((s) => (s ? runFestival(s) : s)), []);
+  const beginLeague = useCallback(() => setState((s) => (s ? startLeague(s) : s)), []);
+  const newSeason = useCallback(() => setState((s) => (s ? startNewSeason(s) : s)), []);
+
+  const value = useMemo(
+    () => ({
+      state, start, reset, next, setTraining, setLineup, signPlayer, sellPlayer, promoteYouth, scoutYouth,
+      acceptInvite, holdFestival, beginLeague, newSeason,
+    }),
+    [state, start, reset, next, setTraining, setLineup, signPlayer, sellPlayer, promoteYouth, scoutYouth,
+      acceptInvite, holdFestival, beginLeague, newSeason],
+  );
+
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
 }
 

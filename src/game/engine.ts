@@ -8,12 +8,14 @@ import {
   type MatchResult,
   type PieceKey,
   type Player,
+  type Preseason,
   type SkillKey,
   type Campaign,
   type CampaignObjective,
   type Team,
   type TrainingKey,
 } from "./types";
+
 
 export const BOARDS = 4;
 
@@ -269,6 +271,157 @@ export function objectiveProgress(
   return gains[o.key] ?? 0;
 }
 
+const TOWNS = [
+  "Villalba de los Peones",
+  "Alcalá del Enroque",
+  "San Martín del Tablero",
+  "Puebla de Caissa",
+  "Torrejón de la Dama",
+  "Monteagudo del Jaque",
+  "Ribera del Alfil",
+];
+
+export const FATIGUE_LIMIT = 70;
+
+export function makePreseason(): Preseason {
+  const towns = [...TOWNS].sort(() => rnd() - 0.5).slice(0, 3);
+  return {
+    invites: towns.map((town, i) => {
+      const gain = 1 + (i === 2 ? 1 : 0);
+      const fatigue = 18 + i * 9;
+      return {
+        id: `inv-${town}-${i}`,
+        town,
+        detail: `Torneo amistoso en ${town}: +${gain} en todos los rasgos, +${fatigue} de fatiga.`,
+        fatigue,
+        gain,
+        fee: 2000 + i * 1500,
+        done: false,
+      };
+    }),
+    festivalDone: false,
+    log: [],
+  };
+}
+
+/** Aplica un amistoso de pretemporada al primer equipo del usuario. */
+export function applyInvite(state: GameState, inviteId: string): GameState {
+  const s: GameState = structuredClone(state);
+  const inv = s.preseason.invites.find((i) => i.id === inviteId);
+  if (!inv || inv.done) return state;
+  const club = s.teams.find((t) => t.isUser)!;
+  let burned = 0;
+  club.players.forEach((p) => {
+    SKILL_KEYS.forEach((k) => (p.skills[k] = Math.min(99, p.skills[k]! + inv.gain)));
+    PIECE_KEYS.forEach((k) => (p.pieces[k] = Math.min(99, p.pieces[k]! + inv.gain)));
+    p.fatigue = Math.min(100, p.fatigue + inv.fatigue);
+    if (p.fatigue > FATIGUE_LIMIT) {
+      burned++;
+      p.morale = Math.max(20, p.morale - 12);
+      SKILL_KEYS.forEach((k) => (p.skills[k] = Math.max(10, p.skills[k]! - 1)));
+      PIECE_KEYS.forEach((k) => (p.pieces[k] = Math.max(10, p.pieces[k]! - 1)));
+    }
+    p.elo = computeElo(p);
+  });
+  inv.done = true;
+  club.budget += inv.fee;
+  const msg = `Amistoso en ${inv.town}: +${inv.gain} en todos los rasgos y +${inv.fatigue} de fatiga${
+    burned ? `. ${burned} jugador(es) pasan de ${FATIGUE_LIMIT} de fatiga: -1 en todo y moral a la baja.` : "."
+  }`;
+  s.preseason.log = [msg, ...s.preseason.log];
+  s.news = [msg, ...s.news].slice(0, 25);
+  return s;
+}
+
+/** Torneo de las fiestas del pueblo: puede atraer un jugador gratis. */
+export function runFestival(state: GameState): GameState {
+  const s: GameState = structuredClone(state);
+  if (s.preseason.festivalDone) return state;
+  s.preseason.festivalDone = true;
+  const club = s.teams.find((t) => t.isUser)!;
+  const roll = rnd();
+  let msg: string;
+  if (roll < 0.8 && club.players.length < MAX_SQUAD) {
+    const star = rnd() < 0.0625; // 5% del total de partidas
+    const p = makePlayer(star ? 92 : 54 + ri(-6, 10));
+    if (star) {
+      SKILL_KEYS.forEach((k) => (p.skills[k] = Math.max(p.skills[k]!, 88 + ri(0, 11))));
+      PIECE_KEYS.forEach((k) => (p.pieces[k] = Math.max(p.pieces[k]!, 86 + ri(0, 13))));
+      p.potential = 99;
+      p.elo = computeElo(p);
+      p.salary = Math.round((p.elo - 1000) * 9);
+    }
+    club.players.push(p);
+    s.training[p.id] = "medioJuego";
+    msg = star
+      ? `¡Fiestas del pueblo! Una estrella, ${p.name} (Elo ${p.elo}), firma gratis por ${club.name}.`
+      : `Fiestas del pueblo: ${p.name} (Elo ${p.elo}) se enamora del club y ficha gratis.`;
+  } else if (club.players.length >= MAX_SQUAD) {
+    msg = "Fiestas del pueblo: gran ambiente, pero la plantilla está llena y nadie pudo firmar.";
+  } else {
+    msg = "Fiestas del pueblo: buen torneo, pero ningún jugador se quedó en el club.";
+  }
+  s.preseason.log = [msg, ...s.preseason.log];
+  s.news = [msg, ...s.news].slice(0, 25);
+  return s;
+}
+
+/** Cierra la pretemporada y arranca la liga. */
+export function startLeague(state: GameState): GameState {
+  const s: GameState = structuredClone(state);
+  s.phase = "liga";
+  s.news = [`Arranca la Interclubs ${s.season}. ¡Suerte, ${s.managerName}!`, ...s.news].slice(0, 25);
+  return s;
+}
+
+/** Fin de temporada: nueva liga con el año siguiente y pretemporada. */
+export function startNewSeason(state: GameState): GameState {
+  const s: GameState = structuredClone(state);
+  const club = s.teams.find((t) => t.isUser)!;
+  const table = standings(s);
+  const idx = table.findIndex((r) => r.team.id === club.id);
+  if (idx >= 0) {
+    s.palmares = [
+      { season: s.season, position: idx + 1, points: table[idx]!.pts },
+      ...(s.palmares ?? []),
+    ].slice(0, 20);
+  }
+  s.season += 1;
+  s.round = 1;
+  s.phase = "pretemporada";
+  s.results = [];
+  s.youthResults = [];
+  s.fixtures = makeFixtures(s.teams);
+  s.youthFixtures = makeFixtures(s.teams);
+  s.preseason = makePreseason();
+  s.teams.forEach((t) => {
+    t.players.forEach((p) => {
+      p.age += 1;
+      p.contractYears = Math.max(0, p.contractYears - 1);
+      p.played = 0;
+      p.points = 0;
+      p.fatigue = 0;
+      p.form = 60;
+      p.elo = computeElo(p);
+    });
+    t.youth.forEach((p) => {
+      p.age += 1;
+      p.played = 0;
+      p.points = 0;
+      p.fatigue = 0;
+      p.elo = computeElo(p);
+    });
+  });
+  s.lineup = club.players.slice(0, BOARDS).map((p) => p.id);
+  s.market = makeFreeAgents(8, 56);
+  s.campaign = newCampaign(1, club);
+  s.news = [
+    `Comienza la temporada ${s.season}: pretemporada de amistosos y fiestas del pueblo.`,
+    ...s.news,
+  ].slice(0, 25);
+  return s;
+}
+
 export function newGame(clubName: string, managerName: string): GameState {
   setSeed(Date.now() % 100000);
   const teams = CLUBS.map((_, i) => makeTeam(i, 58 + ri(-6, 10), i === 0, i === 0 ? clubName : undefined));
@@ -280,6 +433,8 @@ export function newGame(clubName: string, managerName: string): GameState {
     managerName,
     season: 2026,
     round: 1,
+    phase: "pretemporada",
+    preseason: makePreseason(),
     teams,
     fixtures: makeFixtures(teams),
     results: [],
@@ -289,9 +444,11 @@ export function newGame(clubName: string, managerName: string): GameState {
     youthFixtures: makeFixtures(teams),
     youthResults: [],
     campaign: newCampaign(1, user),
+    palmares: [],
     news: [`${managerName} toma las riendas de ${clubName}. Comienza la Interclubs 2026.`],
   };
 }
+
 
 function strength(p: Player) {
   const s = p.skills;

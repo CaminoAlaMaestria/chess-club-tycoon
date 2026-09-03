@@ -68,7 +68,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
           const userTeam = loaded.teams.find((t) => t.isUser)!;
           loaded.campaign = newCampaign(loaded.round, userTeam);
         }
+        // partidas guardadas antes de la pretemporada
+        if (!loaded.phase) loaded.phase = "liga";
+        if (!loaded.preseason) loaded.preseason = makePreseason();
+        if (!loaded.palmares) loaded.palmares = [];
         setState(loaded);
+
       }
     } catch {
       /* ignore */

@@ -8,12 +8,14 @@ import {
   type MatchResult,
   type PieceKey,
   type Player,
+  type Preseason,
   type SkillKey,
   type Campaign,
   type CampaignObjective,
   type Team,
   type TrainingKey,
 } from "./types";
+
 
 export const BOARDS = 4;
 

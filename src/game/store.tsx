@@ -8,6 +8,7 @@ import {
   makeFreeAgents,
   makeYouth,
   makeYouthPlayer,
+  newCampaign,
   newGame,
   playRound,
   playerValue,
@@ -52,6 +53,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
         }
         if (!loaded.youthFixtures) loaded.youthFixtures = makeFixtures(loaded.teams);
         if (!loaded.youthResults) loaded.youthResults = [];
+        // partidas guardadas antes de la campaña de entrenamientos
+        if (!loaded.campaign) {
+          const userTeam = loaded.teams.find((t) => t.isUser)!;
+          loaded.campaign = newCampaign(loaded.round, userTeam);
+        }
         setState(loaded);
       }
     } catch {

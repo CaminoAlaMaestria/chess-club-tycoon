@@ -124,11 +124,31 @@ export type Campaign = {
   bestStreak: number;
 };
 
+export type PreseasonInvite = {
+  id: string;
+  town: string;
+  detail: string;
+  fatigue: number;
+  gain: number;
+  fee: number;
+  done: boolean;
+};
+
+export type Preseason = {
+  invites: PreseasonInvite[];
+  festivalDone: boolean;
+  log: string[];
+};
+
+export type Phase = "pretemporada" | "liga";
+
 export type GameState = {
   clubName: string;
   managerName: string;
   season: number;
   round: number;
+  phase: Phase;
+  preseason: Preseason;
   teams: Team[];
   fixtures: Fixture[];
   results: MatchResult[];
@@ -139,4 +159,6 @@ export type GameState = {
   youthResults: MatchResult[];
   campaign: Campaign;
   news: string[];
+  palmares: { season: number; position: number; points: number }[];
 };
+

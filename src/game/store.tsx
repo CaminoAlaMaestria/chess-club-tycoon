@@ -4,14 +4,19 @@ import {
   MAX_YOUTH,
   MIN_SQUAD,
   SCOUT_COST,
+  applyInvite,
   makeFixtures,
   makeFreeAgents,
+  makePreseason,
   makeYouth,
   makeYouthPlayer,
   newCampaign,
   newGame,
   playRound,
   playerValue,
+  runFestival,
+  startLeague,
+  startNewSeason,
 } from "./engine";
 import type { GameState, TrainingKey } from "./types";
 
@@ -28,7 +33,12 @@ type Ctx = {
   sellPlayer: (playerId: string) => { ok: boolean; message: string };
   promoteYouth: (playerId: string) => { ok: boolean; message: string };
   scoutYouth: () => { ok: boolean; message: string };
+  acceptInvite: (inviteId: string) => void;
+  holdFestival: () => void;
+  beginLeague: () => void;
+  newSeason: () => void;
 };
+
 
 const GameContext = createContext<Ctx | null>(null);
 

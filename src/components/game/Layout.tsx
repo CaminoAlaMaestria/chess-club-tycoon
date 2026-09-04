@@ -5,6 +5,7 @@ import { NewGameScreen } from "./NewGameScreen";
 
 const NAV = [
   { to: "/", label: "Oficina" },
+  { to: "/pretemporada", label: "Pretemporada" },
   { to: "/plantilla", label: "Plantilla" },
   { to: "/entrenamiento", label: "Entrenamiento" },
   { to: "/campana", label: "Campaña" },
@@ -14,6 +15,7 @@ const NAV = [
   { to: "/liga", label: "Liga" },
   { to: "/liga-cantera", label: "Liga cantera" },
 ] as const;
+
 
 export function GameLayout({ children }: { children: ReactNode }) {
   const { state, reset } = useGame();

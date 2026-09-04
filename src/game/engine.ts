@@ -44,16 +44,89 @@ const LAST = [
 ];
 const COUNTRIES = ["ESP", "ESP", "ESP", "UKR", "ARM", "DEN", "POR", "BUL", "ITA", "SWE", "MAR", "HUN"];
 
-const CLUBS: Array<[string, string, string]> = [
-  ["Torre de Marfil", "TDM", "Madrid"],
-  ["Escacs Sant Martí", "ESM", "Barcelona"],
-  ["Gambito de Sevilla", "GDS", "Sevilla"],
-  ["Peón Pasado CD", "PPC", "Valencia"],
-  ["Enroque Largo", "ENL", "Bilbao"],
-  ["Zugzwang Club", "ZUG", "Zaragoza"],
-  ["Jaque Mate 64", "JM64", "Málaga"],
-  ["Alfil Negro", "ALN", "A Coruña"],
+/** Escalera de categorías, de la más alta (0) a la más baja. */
+export const DIVISIONS: Array<{ name: string; scope: string; level: number; prize: number }> = [
+  { name: "Primera División", scope: "Nacional", level: 84, prize: 260000 },
+  { name: "Segunda División", scope: "Nacional", level: 76, prize: 180000 },
+  { name: "División de Honor", scope: "Autonómica", level: 69, prize: 120000 },
+  { name: "Primera Autonómica", scope: "Autonómica", level: 63, prize: 85000 },
+  { name: "Segunda Autonómica", scope: "Autonómica", level: 57, prize: 60000 },
+  { name: "Primera Provincial", scope: "Provincial", level: 51, prize: 42000 },
+  { name: "Segunda Provincial", scope: "Provincial", level: 45, prize: 30000 },
 ];
+
+export const START_DIVISION = DIVISIONS.length - 1;
+/** La liga de canteras se disputa siempre en categoría Promoción. */
+export const YOUTH_DIVISION_NAME = "Promoción (4 tableros)";
+
+export function divisionName(i: number) {
+  return DIVISIONS[Math.max(0, Math.min(DIVISIONS.length - 1, i))]!.name;
+}
+
+/** Clubes inspirados en los equipos de la Comunitat Valenciana. */
+const CLUB_POOL: Array<[string, string, string]> = [
+  ["Club Escacs Alaquàs", "ALQ", "Alaquàs"],
+  ["Escacs Aldaia", "ALD", "Aldaia"],
+  ["Ajedrez Alzira", "ALZ", "Alzira"],
+  ["Andreu Paterna", "AND", "Paterna"],
+  ["Ateneu Marítim", "ATM", "València"],
+  ["Alfil Castellonense", "AFC", "Castelló"],
+  ["Escacs Benetússer", "BEN", "Benetússer"],
+  ["Club Ajedrez Benifaió", "BNF", "Benifaió"],
+  ["Escacs Burjassot", "BUR", "Burjassot"],
+  ["Capablanca Cullera", "CAP", "Cullera"],
+  ["Escacs Carcaixent", "CAR", "Carcaixent"],
+  ["Camp de Morvedre", "CMV", "Sagunt"],
+  ["Chaturanga Xàtiva", "CHT", "Xàtiva"],
+  ["Escacs Cheste", "CHE", "Cheste"],
+  ["Círculo Mercantil", "CIM", "València"],
+  ["Ciutat Vella", "CIV", "València"],
+  ["Escacs Albal", "ALB", "Albal"],
+  ["Escacs Massanassa", "MAS", "Massanassa"],
+  ["Almussafes 64", "ALM", "Almussafes"],
+  ["Dama Roja", "DRO", "València"],
+  ["Dama Negra", "DNE", "Alacant"],
+  ["El Drac Negre", "DRN", "Gandia"],
+  ["Enric Valor", "ENV", "Alacant"],
+  ["Escacs Algemesí", "ALG", "Algemesí"],
+  ["Escacs l'Olleria", "OLL", "l'Olleria"],
+  ["Ajedrez Novelda", "NOV", "Novelda"],
+  ["Ribera Baixa", "RBX", "Sueca"],
+  ["Escola d'Escacs Castelló", "ECS", "Castelló"],
+  ["EVA Manises", "EVA", "Manises"],
+  ["Foment Gandia", "FGA", "Gandia"],
+  ["Gambit Benimaclet", "GBM", "València"],
+  ["Escacs Ibi", "IBI", "Ibi"],
+  ["Jaque Mate Elx", "JME", "Elx"],
+  ["Escacs Alberic", "ABR", "Alberic"],
+  ["La Vila Joiosa", "LVJ", "La Vila"],
+  ["Escacs Meliana", "MEL", "Meliana"],
+  ["Escacs Mislata", "MIS", "Mislata"],
+  ["Escacs Moncada", "MON", "Moncada"],
+  ["Monteolivete", "MOL", "València"],
+  ["Escacs Oliva", "OLI", "Oliva"],
+  ["Primitiva Xàtiva", "PXA", "Xàtiva"],
+  ["Rafa Bayarri", "RBY", "València"],
+  ["Escacs Sueca", "SUE", "Sueca"],
+  ["Tabiya Alcoi", "TAB", "Alcoi"],
+  ["Tauler Santapoler", "TSP", "Santa Pola"],
+  ["Escacs Utiel", "UTI", "Utiel"],
+  ["Vila-real 64", "VLR", "Vila-real"],
+  ["Escacs Villena", "VIL", "Villena"],
+  ["Voltors Xàbia", "VOX", "Xàbia"],
+  ["Zugzwang Silla", "ZUG", "Silla"],
+  ["Salt del Cavall", "SDC", "Alacant"],
+  ["Jove Puçol", "JPU", "Puçol"],
+  ["Ruy López d'Elda", "RLE", "Elda"],
+  ["Escacs Borriana", "BOR", "Borriana"],
+  ["Talaia Altea", "TAL", "Altea"],
+  ["Camp de Túria", "CTU", "Llíria"],
+  ["Fast Carlet", "FCA", "Carlet"],
+  ["Arturo Pomar", "APO", "Alacant"],
+  ["El Campello Escacs", "CAM", "El Campello"],
+  ["Escacs Riba-roja", "RIB", "Riba-roja"],
+];
+
 
 const COMBOS = [
   "Dama + Caballo mortífero",

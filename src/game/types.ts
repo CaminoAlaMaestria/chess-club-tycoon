@@ -142,12 +142,25 @@ export type Preseason = {
 
 export type Phase = "pretemporada" | "liga";
 
+export type Filial = {
+  id: string;
+  letter: string;
+  division: number;
+  played: number;
+  won: number;
+  drawn: number;
+  lost: number;
+  pts: number;
+};
+
 export type GameState = {
   clubName: string;
   managerName: string;
   season: number;
   round: number;
   phase: Phase;
+  division: number;
+  filiales: Filial[];
   preseason: Preseason;
   teams: Team[];
   fixtures: Fixture[];
@@ -159,6 +172,7 @@ export type GameState = {
   youthResults: MatchResult[];
   campaign: Campaign;
   news: string[];
-  palmares: { season: number; position: number; points: number }[];
+  palmares: { season: number; position: number; points: number; division: number; movement?: string }[];
 };
+
 

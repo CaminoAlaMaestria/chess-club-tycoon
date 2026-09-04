@@ -266,6 +266,53 @@ export function playerValue(p: Player): number {
 export const MIN_SQUAD = 5;
 export const MAX_SQUAD = 10;
 
+/** Filiales (equipos B, C y D): amplían plantilla y cantera, pero cuestan dinero. */
+export const FILIAL_LETTERS = ["B", "C", "D"];
+export const FILIAL_COST = [55000, 85000, 120000];
+export const FILIAL_UPKEEP = 1500;
+export const FILIAL_SQUAD_SLOTS = 4;
+export const FILIAL_YOUTH_SLOTS = 3;
+
+type WithFiliales = { filiales?: { id: string }[] };
+export function filialCount(s: WithFiliales) {
+  return s.filiales?.length ?? 0;
+}
+export function squadLimit(s: WithFiliales) {
+  return MAX_SQUAD + filialCount(s) * FILIAL_SQUAD_SLOTS;
+}
+export function youthLimit(s: WithFiliales) {
+  return MAX_YOUTH + filialCount(s) * FILIAL_YOUTH_SLOTS;
+}
+export function nextFilialCost(s: WithFiliales) {
+  return FILIAL_COST[filialCount(s)] ?? null;
+}
+
+/** Crea el siguiente filial del club (B, C o D). */
+export function createFilial(state: GameState): GameState {
+  const s: GameState = structuredClone(state);
+  const n = filialCount(s);
+  const letter = FILIAL_LETTERS[n];
+  const cost = FILIAL_COST[n];
+  if (!letter || cost === undefined) return state;
+  const club = s.teams.find((t) => t.isUser)!;
+  if (club.budget < cost) return state;
+  club.budget -= cost;
+  s.filiales.push({
+    id: `fil-${letter}`,
+    letter,
+    division: Math.min(DIVISIONS.length - 1, s.division + 1 + n),
+    played: 0,
+    won: 0,
+    drawn: 0,
+    lost: 0,
+    pts: 0,
+  });
+  const msg = `${club.name} "${letter}" inscrito en ${divisionName(Math.min(DIVISIONS.length - 1, s.division + 1 + n))} por ${cost.toLocaleString("es-ES")} €: +${FILIAL_SQUAD_SLOTS} plazas de plantilla y +${FILIAL_YOUTH_SLOTS} de cantera.`;
+  s.news = [msg, ...s.news].slice(0, 25);
+  return s;
+}
+
+
 export const TRAINING_KEYS: TrainingKey[] = [...SKILL_KEYS, ...PIECE_KEYS];
 
 export function trainingLabel(key: TrainingKey): string {

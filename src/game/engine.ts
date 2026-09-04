@@ -475,7 +475,7 @@ export function runFestival(state: GameState): GameState {
   const club = s.teams.find((t) => t.isUser)!;
   const roll = rnd();
   let msg: string;
-  if (roll < 0.8 && club.players.length < MAX_SQUAD) {
+  if (roll < 0.8 && club.players.length < squadLimit(s)) {
     const star = rnd() < 0.0625; // 5% del total de partidas
     const p = makePlayer(star ? 92 : 54 + ri(-6, 10));
     if (star) {
@@ -490,7 +490,7 @@ export function runFestival(state: GameState): GameState {
     msg = star
       ? `¡Fiestas del pueblo! Una estrella, ${p.name} (Elo ${p.elo}), firma gratis por ${club.name}.`
       : `Fiestas del pueblo: ${p.name} (Elo ${p.elo}) se enamora del club y ficha gratis.`;
-  } else if (club.players.length >= MAX_SQUAD) {
+  } else if (club.players.length >= squadLimit(s)) {
     msg = "Fiestas del pueblo: gran ambiente, pero la plantilla está llena y nadie pudo firmar.";
   } else {
     msg = "Fiestas del pueblo: buen torneo, pero ningún jugador se quedó en el club.";

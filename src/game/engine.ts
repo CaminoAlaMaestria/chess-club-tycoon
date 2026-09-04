@@ -179,21 +179,35 @@ function makePlayer(level: number): Player {
   return p;
 }
 
-function makeTeam(idx: number, level: number, isUser: boolean, name?: string): Team {
-  const [cname, short, city] = CLUBS[idx]!;
+function makeTeam(
+  id: string,
+  entry: [string, string, string],
+  level: number,
+  isUser: boolean,
+  name?: string,
+): Team {
+  const [cname, short, city] = entry;
   const players = Array.from({ length: 7 }, () => makePlayer(level + ri(-4, 4)));
   players.sort((a, b) => b.elo - a.elo);
   return {
-    id: `t${idx}`,
+    id,
     name: name ?? cname,
     short,
     city,
     isUser,
     players,
-    youth: makeYouth(6, 46),
+    youth: makeYouth(6, Math.max(38, level - 12)),
     budget: isUser ? 120000 : 100000,
   };
 }
+
+/** Genera los 7 rivales de una categoría (el usuario ocupa la octava plaza). */
+export function makeRivals(division: number, seasonTag: number): Team[] {
+  const level = DIVISIONS[Math.max(0, Math.min(DIVISIONS.length - 1, division))]!.level;
+  const pool = [...CLUB_POOL].sort(() => rnd() - 0.5).slice(0, 7);
+  return pool.map((entry, i) => makeTeam(`r${seasonTag}-${i}`, entry, level + ri(-4, 5), false));
+}
+
 
 export function makeFixtures(teams: Team[]): Fixture[] {
   const ids = teams.map((t) => t.id);

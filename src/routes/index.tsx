@@ -31,7 +31,7 @@ function Index() {
 }
 
 function Office() {
-  const { state, next } = useGame();
+  const { state, next, newSeason } = useGame();
   const team = useUserTeam();
   if (!state || !team) return null;
 
@@ -46,13 +46,14 @@ function Office() {
   const last = [...state.results].reverse().find((r) => r.homeId === team.id || r.awayId === team.id);
   const avgElo = Math.round(team.players.reduce((a, p) => a + p.elo, 0) / team.players.length);
   const seasonOver = state.round > 14;
+  const preseason = state.phase === "pretemporada";
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       <section className="panel p-6 lg:col-span-2">
         <h1 className="text-4xl leading-none">Oficina del club</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          {team.name} · {team.city} · Manager {state.managerName}
+          {team.name} · {team.city} · Manager {state.managerName} · Temporada {state.season}
         </p>
 
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -71,24 +72,48 @@ function Office() {
 
         <div className="mt-6 rounded-lg border border-border p-4">
           <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
-            {seasonOver ? "Temporada finalizada" : `Jornada ${state.round}`}
+            {preseason
+              ? `Pretemporada ${state.season}`
+              : seasonOver
+                ? "Temporada finalizada"
+                : `Jornada ${state.round}`}
           </p>
           <p className="mt-1 text-lg">
-            {seasonOver ? `${team.name} termina ${pos}º de la Interclubs 2026.` : `${team.name} vs ${rival?.name}`}
+            {preseason
+              ? "Amistosos por los pueblos y fiestas antes de arrancar la liga."
+              : seasonOver
+                ? `${team.name} termina ${pos}º de la Interclubs ${state.season}.`
+                : `${team.name} vs ${rival?.name}`}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <button
-              disabled={seasonOver}
-              onClick={next}
-              className="rounded-md bg-primary px-4 py-2 font-display text-lg tracking-wide text-primary-foreground disabled:opacity-40"
-            >
-              JUGAR JORNADA
-            </button>
+            {preseason ? (
+              <Link
+                to="/pretemporada"
+                className="rounded-md bg-primary px-4 py-2 font-display text-lg tracking-wide text-primary-foreground"
+              >
+                IR A PRETEMPORADA
+              </Link>
+            ) : seasonOver ? (
+              <button
+                onClick={newSeason}
+                className="rounded-md bg-primary px-4 py-2 font-display text-lg tracking-wide text-primary-foreground"
+              >
+                EMPEZAR TEMPORADA {state.season + 1}
+              </button>
+            ) : (
+              <button
+                onClick={next}
+                className="rounded-md bg-primary px-4 py-2 font-display text-lg tracking-wide text-primary-foreground"
+              >
+                JUGAR JORNADA
+              </button>
+            )}
             <Link to="/alineacion" className="rounded-md border border-border px-4 py-2 text-sm hover:bg-secondary">
               Preparar alineación
             </Link>
           </div>
         </div>
+
 
         {last ? (
           <div className="mt-6">

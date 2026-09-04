@@ -44,16 +44,89 @@ const LAST = [
 ];
 const COUNTRIES = ["ESP", "ESP", "ESP", "UKR", "ARM", "DEN", "POR", "BUL", "ITA", "SWE", "MAR", "HUN"];
 
-const CLUBS: Array<[string, string, string]> = [
-  ["Torre de Marfil", "TDM", "Madrid"],
-  ["Escacs Sant Martí", "ESM", "Barcelona"],
-  ["Gambito de Sevilla", "GDS", "Sevilla"],
-  ["Peón Pasado CD", "PPC", "Valencia"],
-  ["Enroque Largo", "ENL", "Bilbao"],
-  ["Zugzwang Club", "ZUG", "Zaragoza"],
-  ["Jaque Mate 64", "JM64", "Málaga"],
-  ["Alfil Negro", "ALN", "A Coruña"],
+/** Escalera de categorías, de la más alta (0) a la más baja. */
+export const DIVISIONS: Array<{ name: string; scope: string; level: number; prize: number }> = [
+  { name: "Primera División", scope: "Nacional", level: 84, prize: 260000 },
+  { name: "Segunda División", scope: "Nacional", level: 76, prize: 180000 },
+  { name: "División de Honor", scope: "Autonómica", level: 69, prize: 120000 },
+  { name: "Primera Autonómica", scope: "Autonómica", level: 63, prize: 85000 },
+  { name: "Segunda Autonómica", scope: "Autonómica", level: 57, prize: 60000 },
+  { name: "Primera Provincial", scope: "Provincial", level: 51, prize: 42000 },
+  { name: "Segunda Provincial", scope: "Provincial", level: 45, prize: 30000 },
 ];
+
+export const START_DIVISION = DIVISIONS.length - 1;
+/** La liga de canteras se disputa siempre en categoría Promoción. */
+export const YOUTH_DIVISION_NAME = "Promoción (4 tableros)";
+
+export function divisionName(i: number) {
+  return DIVISIONS[Math.max(0, Math.min(DIVISIONS.length - 1, i))]!.name;
+}
+
+/** Clubes inspirados en los equipos de la Comunitat Valenciana. */
+const CLUB_POOL: Array<[string, string, string]> = [
+  ["Club Escacs Alaquàs", "ALQ", "Alaquàs"],
+  ["Escacs Aldaia", "ALD", "Aldaia"],
+  ["Ajedrez Alzira", "ALZ", "Alzira"],
+  ["Andreu Paterna", "AND", "Paterna"],
+  ["Ateneu Marítim", "ATM", "València"],
+  ["Alfil Castellonense", "AFC", "Castelló"],
+  ["Escacs Benetússer", "BEN", "Benetússer"],
+  ["Club Ajedrez Benifaió", "BNF", "Benifaió"],
+  ["Escacs Burjassot", "BUR", "Burjassot"],
+  ["Capablanca Cullera", "CAP", "Cullera"],
+  ["Escacs Carcaixent", "CAR", "Carcaixent"],
+  ["Camp de Morvedre", "CMV", "Sagunt"],
+  ["Chaturanga Xàtiva", "CHT", "Xàtiva"],
+  ["Escacs Cheste", "CHE", "Cheste"],
+  ["Círculo Mercantil", "CIM", "València"],
+  ["Ciutat Vella", "CIV", "València"],
+  ["Escacs Albal", "ALB", "Albal"],
+  ["Escacs Massanassa", "MAS", "Massanassa"],
+  ["Almussafes 64", "ALM", "Almussafes"],
+  ["Dama Roja", "DRO", "València"],
+  ["Dama Negra", "DNE", "Alacant"],
+  ["El Drac Negre", "DRN", "Gandia"],
+  ["Enric Valor", "ENV", "Alacant"],
+  ["Escacs Algemesí", "ALG", "Algemesí"],
+  ["Escacs l'Olleria", "OLL", "l'Olleria"],
+  ["Ajedrez Novelda", "NOV", "Novelda"],
+  ["Ribera Baixa", "RBX", "Sueca"],
+  ["Escola d'Escacs Castelló", "ECS", "Castelló"],
+  ["EVA Manises", "EVA", "Manises"],
+  ["Foment Gandia", "FGA", "Gandia"],
+  ["Gambit Benimaclet", "GBM", "València"],
+  ["Escacs Ibi", "IBI", "Ibi"],
+  ["Jaque Mate Elx", "JME", "Elx"],
+  ["Escacs Alberic", "ABR", "Alberic"],
+  ["La Vila Joiosa", "LVJ", "La Vila"],
+  ["Escacs Meliana", "MEL", "Meliana"],
+  ["Escacs Mislata", "MIS", "Mislata"],
+  ["Escacs Moncada", "MON", "Moncada"],
+  ["Monteolivete", "MOL", "València"],
+  ["Escacs Oliva", "OLI", "Oliva"],
+  ["Primitiva Xàtiva", "PXA", "Xàtiva"],
+  ["Rafa Bayarri", "RBY", "València"],
+  ["Escacs Sueca", "SUE", "Sueca"],
+  ["Tabiya Alcoi", "TAB", "Alcoi"],
+  ["Tauler Santapoler", "TSP", "Santa Pola"],
+  ["Escacs Utiel", "UTI", "Utiel"],
+  ["Vila-real 64", "VLR", "Vila-real"],
+  ["Escacs Villena", "VIL", "Villena"],
+  ["Voltors Xàbia", "VOX", "Xàbia"],
+  ["Zugzwang Silla", "ZUG", "Silla"],
+  ["Salt del Cavall", "SDC", "Alacant"],
+  ["Jove Puçol", "JPU", "Puçol"],
+  ["Ruy López d'Elda", "RLE", "Elda"],
+  ["Escacs Borriana", "BOR", "Borriana"],
+  ["Talaia Altea", "TAL", "Altea"],
+  ["Camp de Túria", "CTU", "Llíria"],
+  ["Fast Carlet", "FCA", "Carlet"],
+  ["Arturo Pomar", "APO", "Alacant"],
+  ["El Campello Escacs", "CAM", "El Campello"],
+  ["Escacs Riba-roja", "RIB", "Riba-roja"],
+];
+
 
 const COMBOS = [
   "Dama + Caballo mortífero",
@@ -106,21 +179,35 @@ function makePlayer(level: number): Player {
   return p;
 }
 
-function makeTeam(idx: number, level: number, isUser: boolean, name?: string): Team {
-  const [cname, short, city] = CLUBS[idx]!;
+function makeTeam(
+  id: string,
+  entry: [string, string, string],
+  level: number,
+  isUser: boolean,
+  name?: string,
+): Team {
+  const [cname, short, city] = entry;
   const players = Array.from({ length: 7 }, () => makePlayer(level + ri(-4, 4)));
   players.sort((a, b) => b.elo - a.elo);
   return {
-    id: `t${idx}`,
+    id,
     name: name ?? cname,
     short,
     city,
     isUser,
     players,
-    youth: makeYouth(6, 46),
+    youth: makeYouth(6, Math.max(38, level - 12)),
     budget: isUser ? 120000 : 100000,
   };
 }
+
+/** Genera los 7 rivales de una categoría (el usuario ocupa la octava plaza). */
+export function makeRivals(division: number, seasonTag: number): Team[] {
+  const level = DIVISIONS[Math.max(0, Math.min(DIVISIONS.length - 1, division))]!.level;
+  const pool = [...CLUB_POOL].sort(() => rnd() - 0.5).slice(0, 7);
+  return pool.map((entry, i) => makeTeam(`r${seasonTag}-${i}`, entry, level + ri(-4, 5), false));
+}
+
 
 export function makeFixtures(teams: Team[]): Fixture[] {
   const ids = teams.map((t) => t.id);
@@ -178,6 +265,53 @@ export function playerValue(p: Player): number {
 
 export const MIN_SQUAD = 5;
 export const MAX_SQUAD = 10;
+
+/** Filiales (equipos B, C y D): amplían plantilla y cantera, pero cuestan dinero. */
+export const FILIAL_LETTERS = ["B", "C", "D"];
+export const FILIAL_COST = [55000, 85000, 120000];
+export const FILIAL_UPKEEP = 1500;
+export const FILIAL_SQUAD_SLOTS = 4;
+export const FILIAL_YOUTH_SLOTS = 3;
+
+type WithFiliales = { filiales?: { id: string }[] };
+export function filialCount(s: WithFiliales) {
+  return s.filiales?.length ?? 0;
+}
+export function squadLimit(s: WithFiliales) {
+  return MAX_SQUAD + filialCount(s) * FILIAL_SQUAD_SLOTS;
+}
+export function youthLimit(s: WithFiliales) {
+  return MAX_YOUTH + filialCount(s) * FILIAL_YOUTH_SLOTS;
+}
+export function nextFilialCost(s: WithFiliales) {
+  return FILIAL_COST[filialCount(s)] ?? null;
+}
+
+/** Crea el siguiente filial del club (B, C o D). */
+export function createFilial(state: GameState): GameState {
+  const s: GameState = structuredClone(state);
+  const n = filialCount(s);
+  const letter = FILIAL_LETTERS[n];
+  const cost = FILIAL_COST[n];
+  if (!letter || cost === undefined) return state;
+  const club = s.teams.find((t) => t.isUser)!;
+  if (club.budget < cost) return state;
+  club.budget -= cost;
+  s.filiales.push({
+    id: `fil-${letter}`,
+    letter,
+    division: Math.min(DIVISIONS.length - 1, s.division + 1 + n),
+    played: 0,
+    won: 0,
+    drawn: 0,
+    lost: 0,
+    pts: 0,
+  });
+  const msg = `${club.name} "${letter}" inscrito en ${divisionName(Math.min(DIVISIONS.length - 1, s.division + 1 + n))} por ${cost.toLocaleString("es-ES")} €: +${FILIAL_SQUAD_SLOTS} plazas de plantilla y +${FILIAL_YOUTH_SLOTS} de cantera.`;
+  s.news = [msg, ...s.news].slice(0, 25);
+  return s;
+}
+
 
 export const TRAINING_KEYS: TrainingKey[] = [...SKILL_KEYS, ...PIECE_KEYS];
 
@@ -341,7 +475,7 @@ export function runFestival(state: GameState): GameState {
   const club = s.teams.find((t) => t.isUser)!;
   const roll = rnd();
   let msg: string;
-  if (roll < 0.8 && club.players.length < MAX_SQUAD) {
+  if (roll < 0.8 && club.players.length < squadLimit(s)) {
     const star = rnd() < 0.0625; // 5% del total de partidas
     const p = makePlayer(star ? 92 : 54 + ri(-6, 10));
     if (star) {
@@ -356,7 +490,7 @@ export function runFestival(state: GameState): GameState {
     msg = star
       ? `¡Fiestas del pueblo! Una estrella, ${p.name} (Elo ${p.elo}), firma gratis por ${club.name}.`
       : `Fiestas del pueblo: ${p.name} (Elo ${p.elo}) se enamora del club y ficha gratis.`;
-  } else if (club.players.length >= MAX_SQUAD) {
+  } else if (club.players.length >= squadLimit(s)) {
     msg = "Fiestas del pueblo: gran ambiente, pero la plantilla está llena y nadie pudo firmar.";
   } else {
     msg = "Fiestas del pueblo: buen torneo, pero ningún jugador se quedó en el club.";

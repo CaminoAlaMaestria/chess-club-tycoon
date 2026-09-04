@@ -5,6 +5,7 @@ import { NewGameScreen } from "./NewGameScreen";
 
 const NAV = [
   { to: "/", label: "Oficina" },
+  { to: "/pretemporada", label: "Pretemporada" },
   { to: "/plantilla", label: "Plantilla" },
   { to: "/entrenamiento", label: "Entrenamiento" },
   { to: "/campana", label: "Campaña" },
@@ -14,6 +15,7 @@ const NAV = [
   { to: "/liga", label: "Liga" },
   { to: "/liga-cantera", label: "Liga cantera" },
 ] as const;
+
 
 export function GameLayout({ children }: { children: ReactNode }) {
   const { state, reset } = useGame();
@@ -44,8 +46,10 @@ export function GameLayout({ children }: { children: ReactNode }) {
           </nav>
           <div className="ml-auto flex items-center gap-3 text-xs text-muted-foreground">
             <span className="hidden sm:inline">
-              {team.name} · Jornada {Math.min(state.round, 14)}/14
+              {team.name} · Temporada {state.season} ·{" "}
+              {state.phase === "pretemporada" ? "Pretemporada" : `Jornada ${Math.min(state.round, 14)}/14`}
             </span>
+
             <button onClick={reset} className="rounded-md border border-border px-2 py-1 hover:bg-secondary">
               Nueva partida
             </button>

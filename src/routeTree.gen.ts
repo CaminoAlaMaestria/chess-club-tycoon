@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AlineacionRouteImport } from './routes/alineacion'
 import { Route as CampanaRouteImport } from './routes/campana'
 import { Route as CanteraRouteImport } from './routes/cantera'
+import { Route as CategoriasRouteImport } from './routes/categorias'
 import { Route as EntrenamientoRouteImport } from './routes/entrenamiento'
 import { Route as LigaRouteImport } from './routes/liga'
 import { Route as LigaCanteraRouteImport } from './routes/liga-cantera'
@@ -38,6 +39,11 @@ const CampanaRoute = CampanaRouteImport.update({
 const CanteraRoute = CanteraRouteImport.update({
   id: '/cantera',
   path: '/cantera',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CategoriasRoute = CategoriasRouteImport.update({
+  id: '/categorias',
+  path: '/categorias',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EntrenamientoRoute = EntrenamientoRouteImport.update({
@@ -76,6 +82,7 @@ export interface FileRoutesByFullPath {
   '/alineacion': typeof AlineacionRoute
   '/campana': typeof CampanaRoute
   '/cantera': typeof CanteraRoute
+  '/categorias': typeof CategoriasRoute
   '/entrenamiento': typeof EntrenamientoRoute
   '/liga': typeof LigaRoute
   '/liga-cantera': typeof LigaCanteraRoute
@@ -88,6 +95,7 @@ export interface FileRoutesByTo {
   '/alineacion': typeof AlineacionRoute
   '/campana': typeof CampanaRoute
   '/cantera': typeof CanteraRoute
+  '/categorias': typeof CategoriasRoute
   '/entrenamiento': typeof EntrenamientoRoute
   '/liga': typeof LigaRoute
   '/liga-cantera': typeof LigaCanteraRoute
@@ -101,6 +109,7 @@ export interface FileRoutesById {
   '/alineacion': typeof AlineacionRoute
   '/campana': typeof CampanaRoute
   '/cantera': typeof CanteraRoute
+  '/categorias': typeof CategoriasRoute
   '/entrenamiento': typeof EntrenamientoRoute
   '/liga': typeof LigaRoute
   '/liga-cantera': typeof LigaCanteraRoute
@@ -115,6 +124,7 @@ export interface FileRouteTypes {
     | '/alineacion'
     | '/campana'
     | '/cantera'
+    | '/categorias'
     | '/entrenamiento'
     | '/liga'
     | '/liga-cantera'
@@ -127,6 +137,7 @@ export interface FileRouteTypes {
     | '/alineacion'
     | '/campana'
     | '/cantera'
+    | '/categorias'
     | '/entrenamiento'
     | '/liga'
     | '/liga-cantera'
@@ -139,6 +150,7 @@ export interface FileRouteTypes {
     | '/alineacion'
     | '/campana'
     | '/cantera'
+    | '/categorias'
     | '/entrenamiento'
     | '/liga'
     | '/liga-cantera'
@@ -152,6 +164,7 @@ export interface RootRouteChildren {
   AlineacionRoute: typeof AlineacionRoute
   CampanaRoute: typeof CampanaRoute
   CanteraRoute: typeof CanteraRoute
+  CategoriasRoute: typeof CategoriasRoute
   EntrenamientoRoute: typeof EntrenamientoRoute
   LigaRoute: typeof LigaRoute
   LigaCanteraRoute: typeof LigaCanteraRoute
@@ -188,6 +201,13 @@ declare module '@tanstack/react-router' {
       path: '/cantera'
       fullPath: '/cantera'
       preLoaderRoute: typeof CanteraRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/categorias': {
+      id: '/categorias'
+      path: '/categorias'
+      fullPath: '/categorias'
+      preLoaderRoute: typeof CategoriasRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/entrenamiento': {
@@ -240,6 +260,7 @@ const rootRouteChildren: RootRouteChildren = {
   AlineacionRoute: AlineacionRoute,
   CampanaRoute: CampanaRoute,
   CanteraRoute: CanteraRoute,
+  CategoriasRoute: CategoriasRoute,
   EntrenamientoRoute: EntrenamientoRoute,
   LigaRoute: LigaRoute,
   LigaCanteraRoute: LigaCanteraRoute,

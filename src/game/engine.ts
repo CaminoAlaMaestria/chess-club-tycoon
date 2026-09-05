@@ -769,7 +769,29 @@ export function playRound(state: GameState): GameState {
   const wages = Math.round(club.players.reduce((a, p) => a + p.salary, 0) / 14);
   club.budget -= wages;
   s.news.unshift(`Nóminas de la jornada: -${wages.toLocaleString("es-ES")} €.`);
+  if (s.filiales.length > 0) {
+    const upkeep = s.filiales.length * FILIAL_UPKEEP;
+    club.budget -= upkeep;
+    s.news.unshift(
+      `Mantenimiento de filiales (${s.filiales.map((f) => f.letter).join(", ")}): -${upkeep.toLocaleString("es-ES")} €.`,
+    );
+    s.filiales.forEach((f) => {
+      const r = rnd();
+      const edge = 0.3 + (s.division + 1 + FILIAL_LETTERS.indexOf(f.letter) - s.division) * 0.02;
+      f.played += 1;
+      if (r < 0.34 + edge * 0.3) {
+        f.won += 1;
+        f.pts += 3;
+      } else if (r < 0.62) {
+        f.drawn += 1;
+        f.pts += 1;
+      } else {
+        f.lost += 1;
+      }
+    });
+  }
   if (club.budget < 0) s.news.unshift("¡Cuidado! El club está en números rojos.");
+
   // campaña de entrenamientos: evaluación semanal y recompensas
   const camp = s.campaign;
   let earned = 0;

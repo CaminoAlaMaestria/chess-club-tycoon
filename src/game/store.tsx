@@ -1,8 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
-  MAX_SQUAD,
-  MAX_YOUTH,
   MIN_SQUAD,
+  START_DIVISION,
+  createFilial,
+  nextFilialCost,
+  squadLimit,
+  youthLimit,
   SCOUT_COST,
   applyInvite,
   makeFixtures,
@@ -37,6 +40,7 @@ type Ctx = {
   holdFestival: () => void;
   beginLeague: () => void;
   newSeason: () => void;
+  buyFilial: () => { ok: boolean; message: string };
 };
 
 
@@ -72,6 +76,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
         if (!loaded.phase) loaded.phase = "liga";
         if (!loaded.preseason) loaded.preseason = makePreseason();
         if (!loaded.palmares) loaded.palmares = [];
+        if (loaded.division === undefined) loaded.division = START_DIVISION;
+        if (!loaded.filiales) loaded.filiales = [];
         setState(loaded);
 
       }
@@ -104,8 +110,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
       const player = state.market.find((p) => p.id === playerId);
       if (!club || !player) return { ok: false, message: "Ese jugador ya no está disponible." };
       const price = playerValue(player);
-      if (club.players.length >= MAX_SQUAD)
-        return { ok: false, message: `La plantilla está llena (máx. ${MAX_SQUAD}).` };
+      if (club.players.length >= squadLimit(state))
+        return { ok: false, message: `La plantilla está llena (máx. ${squadLimit(state)}).` };
       if (club.budget < price) return { ok: false, message: "Presupuesto insuficiente para este fichaje." };
 
       setState((s) =>
@@ -165,8 +171,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
       const club = state.teams.find((t) => t.isUser);
       const player = club?.youth.find((p) => p.id === playerId);
       if (!club || !player) return { ok: false, message: "Ese canterano ya no está en la academia." };
-      if (club.players.length >= MAX_SQUAD)
-        return { ok: false, message: `La plantilla está llena (máx. ${MAX_SQUAD}).` };
+      if (club.players.length >= squadLimit(state))
+        return { ok: false, message: `La plantilla está llena (máx. ${squadLimit(state)}).` };
       if (player.age < 16) return { ok: false, message: `${player.name} aún es muy joven (mínimo 16 años).` };
 
       setState((s) =>
@@ -198,7 +204,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
     if (!state) return { ok: false, message: "No hay partida en curso." };
     const club = state.teams.find((t) => t.isUser);
     if (!club) return { ok: false, message: "No hay club." };
-    if (club.youth.length >= MAX_YOUTH) return { ok: false, message: `La cantera está llena (máx. ${MAX_YOUTH}).` };
+    if (club.youth.length >= youthLimit(state))
+      return { ok: false, message: `La cantera está llena (máx. ${youthLimit(state)}).` };
     if (club.budget < SCOUT_COST) return { ok: false, message: "Presupuesto insuficiente para captar." };
     const kid = makeYouthPlayer(46);
 
@@ -225,13 +232,24 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const beginLeague = useCallback(() => setState((s) => (s ? startLeague(s) : s)), []);
   const newSeason = useCallback(() => setState((s) => (s ? startNewSeason(s) : s)), []);
 
+  const buyFilial = useCallback(() => {
+    if (!state) return { ok: false, message: "No hay partida en curso." };
+    const club = state.teams.find((t) => t.isUser);
+    const cost = nextFilialCost(state);
+    if (!club) return { ok: false, message: "No hay club." };
+    if (cost === null) return { ok: false, message: "Ya tienes los equipos B, C y D." };
+    if (club.budget < cost) return { ok: false, message: "Presupuesto insuficiente para inscribir el filial." };
+    setState((s) => (s ? createFilial(s) : s));
+    return { ok: true, message: `Filial inscrito por ${cost.toLocaleString("es-ES")} €.` };
+  }, [state]);
+
   const value = useMemo(
     () => ({
       state, start, reset, next, setTraining, setLineup, signPlayer, sellPlayer, promoteYouth, scoutYouth,
-      acceptInvite, holdFestival, beginLeague, newSeason,
+      acceptInvite, holdFestival, beginLeague, newSeason, buyFilial,
     }),
     [state, start, reset, next, setTraining, setLineup, signPlayer, sellPlayer, promoteYouth, scoutYouth,
-      acceptInvite, holdFestival, beginLeague, newSeason],
+      acceptInvite, holdFestival, beginLeague, newSeason, buyFilial],
   );
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;

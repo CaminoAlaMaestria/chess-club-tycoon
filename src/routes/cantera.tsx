@@ -3,7 +3,7 @@ import { useState } from "react";
 import { GameLayout } from "@/components/game/Layout";
 import { PlayerCard } from "@/components/game/PlayerCard";
 import { useGame, useUserTeam } from "@/game/store";
-import { MAX_SQUAD, MAX_YOUTH, SCOUT_COST } from "@/game/engine";
+import { SCOUT_COST, squadLimit, youthLimit } from "@/game/engine";
 
 export const Route = createFileRoute("/cantera")({
   head: () => ({
@@ -39,8 +39,8 @@ function Academy() {
         <div>
           <h1 className="text-3xl leading-none">Cantera</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {youth.length}/{MAX_YOUTH} canteranos · promocionan a partir de 16 años · plantilla {team.players.length}/
-            {MAX_SQUAD}
+            {youth.length}/{youthLimit(state)} canteranos · promocionan a partir de 16 años · plantilla {team.players.length}/
+            {squadLimit(state)}
           </p>
         </div>
         <div className="flex items-center gap-4">
@@ -72,7 +72,7 @@ function Academy() {
                 </span>
                 <button
                   onClick={() => setMsg(promoteYouth(p.id).message)}
-                  disabled={p.age < 16 || team.players.length >= MAX_SQUAD}
+                  disabled={p.age < 16 || team.players.length >= squadLimit(state)}
                   className="rounded-md border border-primary/60 px-3 py-1 font-semibold text-primary hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Promocionar

@@ -508,27 +508,56 @@ export function startLeague(state: GameState): GameState {
   return s;
 }
 
-/** Fin de temporada: nueva liga con el año siguiente y pretemporada. */
+/** Fin de temporada: ascensos, descensos, nueva liga y pretemporada. */
 export function startNewSeason(state: GameState): GameState {
   const s: GameState = structuredClone(state);
   const club = s.teams.find((t) => t.isUser)!;
   const table = standings(s);
   const idx = table.findIndex((r) => r.team.id === club.id);
-  if (idx >= 0) {
+  const pos = idx + 1;
+  const oldDivision = s.division;
+  let movement = "Continúa en la misma categoría.";
+  if (pos > 0) {
+    if (pos <= 2 && s.division > 0) {
+      s.division -= 1;
+      movement = `¡Ascenso a ${divisionName(s.division)}!`;
+    } else if (pos >= 7 && s.division < DIVISIONS.length - 1) {
+      s.division += 1;
+      movement = `Descenso a ${divisionName(s.division)}.`;
+    }
     s.palmares = [
-      { season: s.season, position: idx + 1, points: table[idx]!.pts },
+      { season: s.season, position: pos, points: table[idx]!.pts, division: oldDivision, movement },
       ...(s.palmares ?? []),
     ].slice(0, 20);
   }
+
+  // premio en metálico por categoría y clasificación
+  const prize = Math.round(DIVISIONS[oldDivision]!.prize * (pos ? (9 - pos) / 8 : 0.4));
+  club.budget += prize;
+
   s.season += 1;
   s.round = 1;
   s.phase = "pretemporada";
   s.results = [];
   s.youthResults = [];
+
+  // rivales nuevos acordes a la categoría
+  const rivals = makeRivals(s.division, s.season);
+  s.teams = [club, ...rivals];
+  rivals.forEach((t) => [...t.players, ...t.youth].forEach((p) => (s.training[p.id] = "medioJuego")));
+
   s.fixtures = makeFixtures(s.teams);
   s.youthFixtures = makeFixtures(s.teams);
   s.preseason = makePreseason();
-  s.teams.forEach((t) => {
+  s.filiales.forEach((f) => {
+    f.division = Math.min(DIVISIONS.length - 1, s.division + 1 + FILIAL_LETTERS.indexOf(f.letter));
+    f.played = 0;
+    f.won = 0;
+    f.drawn = 0;
+    f.lost = 0;
+    f.pts = 0;
+  });
+  [club].forEach((t) => {
     t.players.forEach((p) => {
       p.age += 1;
       p.contractYears = Math.max(0, p.contractYears - 1);
@@ -547,10 +576,10 @@ export function startNewSeason(state: GameState): GameState {
     });
   });
   s.lineup = club.players.slice(0, BOARDS).map((p) => p.id);
-  s.market = makeFreeAgents(8, 56);
+  s.market = makeFreeAgents(8, Math.max(45, DIVISIONS[s.division]!.level - 4));
   s.campaign = newCampaign(1, club);
   s.news = [
-    `Comienza la temporada ${s.season}: pretemporada de amistosos y fiestas del pueblo.`,
+    `Temporada ${s.season} en ${divisionName(s.division)}. ${movement} Premio de la temporada anterior: +${prize.toLocaleString("es-ES")} €.`,
     ...s.news,
   ].slice(0, 25);
   return s;
@@ -558,8 +587,11 @@ export function startNewSeason(state: GameState): GameState {
 
 export function newGame(clubName: string, managerName: string): GameState {
   setSeed(Date.now() % 100000);
-  const teams = CLUBS.map((_, i) => makeTeam(i, 58 + ri(-6, 10), i === 0, i === 0 ? clubName : undefined));
-  const user = teams[0]!;
+  const division = START_DIVISION;
+  const rivals = makeRivals(division, 2026);
+  const user = makeTeam("t0", ["", "USR", "València"], DIVISIONS[division]!.level, true, clubName);
+  user.short = clubName.slice(0, 3).toUpperCase();
+  const teams = [user, ...rivals];
   const training: Record<string, TrainingKey> = {};
   teams.forEach((t) => [...t.players, ...t.youth].forEach((p) => (training[p.id] = "medioJuego")));
   return {
@@ -568,20 +600,25 @@ export function newGame(clubName: string, managerName: string): GameState {
     season: 2026,
     round: 1,
     phase: "pretemporada",
+    division,
+    filiales: [],
     preseason: makePreseason(),
     teams,
     fixtures: makeFixtures(teams),
     results: [],
     training,
     lineup: user.players.slice(0, BOARDS).map((p) => p.id),
-    market: makeFreeAgents(8, 56),
+    market: makeFreeAgents(8, DIVISIONS[division]!.level - 4),
     youthFixtures: makeFixtures(teams),
     youthResults: [],
     campaign: newCampaign(1, user),
     palmares: [],
-    news: [`${managerName} toma las riendas de ${clubName}. Comienza la Interclubs 2026.`],
+    news: [
+      `${managerName} toma las riendas de ${clubName}. Comienza la Interclubs 2026 en ${divisionName(division)}.`,
+    ],
   };
 }
+
 
 
 function strength(p: Player) {
@@ -732,7 +769,29 @@ export function playRound(state: GameState): GameState {
   const wages = Math.round(club.players.reduce((a, p) => a + p.salary, 0) / 14);
   club.budget -= wages;
   s.news.unshift(`Nóminas de la jornada: -${wages.toLocaleString("es-ES")} €.`);
+  if (s.filiales.length > 0) {
+    const upkeep = s.filiales.length * FILIAL_UPKEEP;
+    club.budget -= upkeep;
+    s.news.unshift(
+      `Mantenimiento de filiales (${s.filiales.map((f) => f.letter).join(", ")}): -${upkeep.toLocaleString("es-ES")} €.`,
+    );
+    s.filiales.forEach((f) => {
+      const r = rnd();
+      const edge = 0.3 + (s.division + 1 + FILIAL_LETTERS.indexOf(f.letter) - s.division) * 0.02;
+      f.played += 1;
+      if (r < 0.34 + edge * 0.3) {
+        f.won += 1;
+        f.pts += 3;
+      } else if (r < 0.62) {
+        f.drawn += 1;
+        f.pts += 1;
+      } else {
+        f.lost += 1;
+      }
+    });
+  }
   if (club.budget < 0) s.news.unshift("¡Cuidado! El club está en números rojos.");
+
   // campaña de entrenamientos: evaluación semanal y recompensas
   const camp = s.campaign;
   let earned = 0;

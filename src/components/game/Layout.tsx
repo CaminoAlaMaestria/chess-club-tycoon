@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useGame, useUserTeam } from "@/game/store";
+import { divisionName } from "@/game/engine";
 import { NewGameScreen } from "./NewGameScreen";
 
 const NAV = [
@@ -14,6 +15,7 @@ const NAV = [
   { to: "/cantera", label: "Cantera" },
   { to: "/liga", label: "Liga" },
   { to: "/liga-cantera", label: "Liga cantera" },
+  { to: "/categorias", label: "Categorías" },
 ] as const;
 
 
@@ -46,7 +48,7 @@ export function GameLayout({ children }: { children: ReactNode }) {
           </nav>
           <div className="ml-auto flex items-center gap-3 text-xs text-muted-foreground">
             <span className="hidden sm:inline">
-              {team.name} · Temporada {state.season} ·{" "}
+              {team.name} · {divisionName(state.division)} · Temporada {state.season} ·{" "}
               {state.phase === "pretemporada" ? "Pretemporada" : `Jornada ${Math.min(state.round, 14)}/14`}
             </span>
 

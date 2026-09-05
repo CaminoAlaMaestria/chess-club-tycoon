@@ -3,7 +3,7 @@ import { useState } from "react";
 import { GameLayout } from "@/components/game/Layout";
 import { PlayerCard } from "@/components/game/PlayerCard";
 import { useGame, useUserTeam } from "@/game/store";
-import { MAX_SQUAD, MIN_SQUAD, playerValue } from "@/game/engine";
+import { MIN_SQUAD, playerValue, squadLimit } from "@/game/engine";
 
 export const Route = createFileRoute("/mercado")({
   head: () => ({
@@ -41,7 +41,7 @@ function Market() {
         <div>
           <h1 className="text-4xl leading-none">Mercado de fichajes</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Plantilla {team.players.length}/{MAX_SQUAD} (mínimo {MIN_SQUAD}) · nómina por jornada {eur(wages)}
+            Plantilla {team.players.length}/{squadLimit(state)} (mínimo {MIN_SQUAD}) · nómina por jornada {eur(wages)}
           </p>
         </div>
         <div className="rounded-lg border border-border bg-background/40 px-4 py-2 text-right">
@@ -66,7 +66,7 @@ function Market() {
       <div className="mt-3 grid gap-4 md:grid-cols-2">
         {state.market.map((p) => {
           const price = playerValue(p);
-          const affordable = team.budget >= price && team.players.length < MAX_SQUAD;
+          const affordable = team.budget >= price && team.players.length < squadLimit(state);
           return (
             <PlayerCard
               key={p.id}

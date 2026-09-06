@@ -220,3 +220,70 @@ export function clubIncome(club: ClubHouse) {
 export function addTrophy(state: GameState, trophy: Trophy) {
   state.club.trophies = [trophy, ...state.club.trophies].slice(0, 40);
 }
+
+/** Compra una unidad de material para la sala de juego. */
+export function buyEquipment(state: GameState, itemId: string): GameState {
+  const item = EQUIPMENT.find((e) => e.id === itemId);
+  if (!item) return state;
+  const s: GameState = structuredClone(state);
+  const team = s.teams.find((t) => t.isUser)!;
+  if (ownedCount(s.club, itemId) >= item.max || team.budget < item.price) return state;
+  team.budget -= item.price;
+  s.club.equipment[itemId] = ownedCount(s.club, itemId) + 1;
+  s.news = [`Material: ${item.name} instalado en la sala de juego (-${item.price.toLocaleString("es-ES")} €).`, ...s.news].slice(0, 25);
+  return s;
+}
+
+/** Firma un contrato de patrocinio. */
+export function signSponsor(state: GameState, sponsorId: string): GameState {
+  const sp = SPONSORS.find((x) => x.id === sponsorId);
+  if (!sp) return state;
+  const s: GameState = structuredClone(state);
+  if (s.club.sponsorId === sponsorId || comfortScore(s.club) < sp.minComfort) return state;
+  const team = s.teams.find((t) => t.isUser)!;
+  team.budget += sp.signing;
+  s.club.sponsorId = sponsorId;
+  s.news = [
+    `Patrocinio ${sp.tier.toLowerCase()}: ${sp.name} firma con el club (+${sp.signing.toLocaleString("es-ES")} € y ${sp.perRound.toLocaleString("es-ES")} € por jornada).`,
+    ...s.news,
+  ].slice(0, 25);
+  return s;
+}
+
+/** Organiza un evento del club: cuesta dinero pero abre subvenciones. */
+export function holdEvent(state: GameState, kind: string): GameState {
+  const s: GameState = structuredClone(state);
+  const team = s.teams.find((t) => t.isUser)!;
+  if (team.budget < EVENT_COST) return state;
+  team.budget -= EVENT_COST;
+  s.club.eventsHeld += 1;
+  team.players.forEach((p) => (p.morale = Math.min(99, p.morale + 2)));
+  const msg = `Evento ${s.club.eventsHeld}: ${kind} en la sala de juego (-${EVENT_COST.toLocaleString("es-ES")} €). Sube la moral y el prestigio del club.`;
+  s.club.eventLog = [msg, ...s.club.eventLog].slice(0, 15);
+  s.news = [msg, ...s.news].slice(0, 25);
+  return s;
+}
+
+/** Solicita una subvención (una vez por temporada). */
+export function claimGrant(state: GameState, grantId: string): GameState {
+  const g = GRANTS.find((x) => x.id === grantId);
+  if (!g) return state;
+  const s: GameState = structuredClone(state);
+  if (s.club.grantsClaimed.includes(grantId) || s.club.eventsHeld < g.events) return state;
+  const team = s.teams.find((t) => t.isUser)!;
+  team.budget += g.reward;
+  s.club.grantsClaimed = [...s.club.grantsClaimed, grantId];
+  s.news = [
+    `Subvención ${g.scope.toLowerCase()}: ${g.name} concedida (+${g.reward.toLocaleString("es-ES")} €).`,
+    ...s.news,
+  ].slice(0, 25);
+  return s;
+}
+
+export const EVENT_KINDS = [
+  "Torneo social de partidas rápidas",
+  "Simultáneas con un maestro invitado",
+  "Clases abiertas para escolares",
+  "Exhibición de ajedrez a la ciega",
+  "Jornada de puertas abiertas",
+];

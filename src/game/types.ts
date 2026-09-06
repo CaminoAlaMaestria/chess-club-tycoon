@@ -173,6 +173,7 @@ export type GameState = {
   campaign: Campaign;
   news: string[];
   palmares: { season: number; position: number; points: number; division: number; movement?: string }[];
+  club: ClubHouse;
 };
 
 

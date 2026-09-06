@@ -15,6 +15,7 @@ import {
   type Team,
   type TrainingKey,
 } from "./types";
+import { clubIncome, fatigueRelief, moraleBonus, newClubHouse, trainingBonus } from "./club";
 
 
 export const BOARDS = 4;
@@ -613,6 +614,7 @@ export function newGame(clubName: string, managerName: string): GameState {
     youthResults: [],
     campaign: newCampaign(1, user),
     palmares: [],
+    club: newClubHouse(),
     news: [
       `${managerName} toma las riendas de ${clubName}. Comienza la Interclubs 2026 en ${divisionName(division)}.`,
     ],
@@ -743,13 +745,14 @@ export function playRound(state: GameState): GameState {
   s.teams.forEach((t) => {
     [...t.players, ...t.youth].forEach((p) => {
       const isYouth = t.youth.includes(p);
-      p.fatigue = Math.max(0, p.fatigue - 8);
+      p.fatigue = Math.max(0, p.fatigue - 8 - (t.isUser ? fatigueRelief(s.club) : 0));
+      if (t.isUser) p.morale = Math.min(99, p.morale + moraleBonus(s.club));
       const key = s.training[p.id];
       if (!key) return;
       const isSkill = (SKILL_KEYS as string[]).includes(key);
       const cur = isSkill ? p.skills[key as SkillKey] : p.pieces[key as PieceKey];
       const room = p.potential - cur;
-      const chance = isYouth ? 0.8 : 0.55;
+      const chance = (isYouth ? 0.8 : 0.55) + (t.isUser ? trainingBonus(s.club) : 0);
       const gain = room > 0 && rnd() < chance ? Math.min(3, Math.max(1, Math.round(room / (isYouth ? 8 : 12)))) : 0;
       if (gain) {
         if (isSkill) p.skills[key as SkillKey] = Math.min(99, cur + gain);
@@ -789,6 +792,11 @@ export function playRound(state: GameState): GameState {
         f.lost += 1;
       }
     });
+  }
+  const income = clubIncome(s.club);
+  if (income > 0) {
+    club.budget += income;
+    s.news.unshift(`Ingresos del club (patrocinio y taquilla): +${income.toLocaleString("es-ES")} €.`);
   }
   if (club.budget < 0) s.news.unshift("¡Cuidado! El club está en números rojos.");
 

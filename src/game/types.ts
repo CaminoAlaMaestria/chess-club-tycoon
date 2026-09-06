@@ -176,3 +176,55 @@ export type GameState = {
 };
 
 
+
+export type Trophy = {
+  id: string;
+  season: number;
+  title: string;
+  detail: string;
+  icon: string;
+  kind: "liga" | "ascenso" | "cantera" | "evento";
+};
+
+export type EquipmentItem = {
+  id: string;
+  name: string;
+  icon: string;
+  price: number;
+  max: number;
+  category: string;
+  detail: string;
+  training?: number;
+  fatigue?: number;
+  morale?: number;
+  comfort?: number;
+  income?: number;
+};
+
+export type SponsorDef = {
+  id: string;
+  name: string;
+  tier: "Local" | "Autonómico" | "Nacional";
+  perRound: number;
+  signing: number;
+  minComfort: number;
+  detail: string;
+};
+
+export type GrantDef = {
+  id: string;
+  name: string;
+  scope: "Local" | "Autonómica" | "Nacional";
+  events: number;
+  reward: number;
+  detail: string;
+};
+
+export type ClubHouse = {
+  equipment: Record<string, number>;
+  trophies: Trophy[];
+  sponsorId: string | null;
+  eventsHeld: number;
+  grantsClaimed: string[];
+  eventLog: string[];
+};

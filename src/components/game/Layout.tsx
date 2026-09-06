@@ -6,6 +6,7 @@ import { NewGameScreen } from "./NewGameScreen";
 
 const NAV = [
   { to: "/", label: "Oficina" },
+  { to: "/club", label: "Sala de juego" },
   { to: "/pretemporada", label: "Pretemporada" },
   { to: "/plantilla", label: "Plantilla" },
   { to: "/entrenamiento", label: "Entrenamiento" },

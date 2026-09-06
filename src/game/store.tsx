@@ -21,6 +21,7 @@ import {
   startLeague,
   startNewSeason,
 } from "./engine";
+import { buyEquipment as buyEquipmentFn, claimGrant as claimGrantFn, holdEvent as holdEventFn, newClubHouse, signSponsor as signSponsorFn } from "./club";
 import type { GameState, TrainingKey } from "./types";
 
 const KEY = "interclubs-manager-26";
@@ -41,6 +42,10 @@ type Ctx = {
   beginLeague: () => void;
   newSeason: () => void;
   buyFilial: () => { ok: boolean; message: string };
+  buyEquipment: (itemId: string) => void;
+  signSponsor: (sponsorId: string) => void;
+  holdEvent: (kind: string) => void;
+  claimGrant: (grantId: string) => void;
 };
 
 
@@ -78,6 +83,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         if (!loaded.palmares) loaded.palmares = [];
         if (loaded.division === undefined) loaded.division = START_DIVISION;
         if (!loaded.filiales) loaded.filiales = [];
+        if (!loaded.club) loaded.club = newClubHouse();
         setState(loaded);
 
       }
@@ -243,13 +249,20 @@ export function GameProvider({ children }: { children: ReactNode }) {
     return { ok: true, message: `Filial inscrito por ${cost.toLocaleString("es-ES")} €.` };
   }, [state]);
 
+  const buyEquipment = useCallback((itemId: string) => setState((s) => (s ? buyEquipmentFn(s, itemId) : s)), []);
+  const signSponsor = useCallback((sponsorId: string) => setState((s) => (s ? signSponsorFn(s, sponsorId) : s)), []);
+  const holdEvent = useCallback((kind: string) => setState((s) => (s ? holdEventFn(s, kind) : s)), []);
+  const claimGrant = useCallback((grantId: string) => setState((s) => (s ? claimGrantFn(s, grantId) : s)), []);
+
   const value = useMemo(
     () => ({
       state, start, reset, next, setTraining, setLineup, signPlayer, sellPlayer, promoteYouth, scoutYouth,
       acceptInvite, holdFestival, beginLeague, newSeason, buyFilial,
+      buyEquipment, signSponsor, holdEvent, claimGrant,
     }),
     [state, start, reset, next, setTraining, setLineup, signPlayer, sellPlayer, promoteYouth, scoutYouth,
-      acceptInvite, holdFestival, beginLeague, newSeason, buyFilial],
+      acceptInvite, holdFestival, beginLeague, newSeason, buyFilial,
+      buyEquipment, signSponsor, holdEvent, claimGrant],
   );
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;

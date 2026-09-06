@@ -530,6 +530,59 @@ export function startNewSeason(state: GameState): GameState {
       { season: s.season, position: pos, points: table[idx]!.pts, division: oldDivision, movement },
       ...(s.palmares ?? []),
     ].slice(0, 20);
+    if (pos === 1) {
+      s.club.trophies = [
+        {
+          id: `t-liga-${s.season}`,
+          season: s.season,
+          title: `Campeón de ${divisionName(oldDivision)}`,
+          detail: `${club.name} gana la liga con ${table[idx]!.pts} puntos.`,
+          icon: "🏆",
+          kind: "liga" as const,
+        },
+        ...s.club.trophies,
+      ].slice(0, 40);
+    }
+    if (movement.startsWith("¡Ascenso")) {
+      s.club.trophies = [
+        {
+          id: `t-asc-${s.season}`,
+          season: s.season,
+          title: `Ascenso a ${divisionName(s.division)}`,
+          detail: `Temporada ${s.season}: el club sube de categoría.`,
+          icon: "🎖",
+          kind: "ascenso" as const,
+        },
+        ...s.club.trophies,
+      ].slice(0, 40);
+    }
+    const youthTable = standings(s, "youth");
+    if (youthTable[0]?.team.id === club.id) {
+      s.club.trophies = [
+        {
+          id: `t-cantera-${s.season}`,
+          season: s.season,
+          title: `Campeón de ${YOUTH_DIVISION_NAME}`,
+          detail: `La cantera gana su liga en la temporada ${s.season}.`,
+          icon: "🥇",
+          kind: "cantera" as const,
+        },
+        ...s.club.trophies,
+      ].slice(0, 40);
+    }
+    if (s.club.eventsHeld >= 10) {
+      s.club.trophies = [
+        {
+          id: `t-evento-${s.season}`,
+          season: s.season,
+          title: "Placa a la labor social",
+          detail: `${s.club.eventsHeld} eventos organizados en la temporada ${s.season}.`,
+          icon: "🏅",
+          kind: "evento" as const,
+        },
+        ...s.club.trophies,
+      ].slice(0, 40);
+    }
   }
 
   // premio en metálico por categoría y clasificación
@@ -550,6 +603,8 @@ export function startNewSeason(state: GameState): GameState {
   s.fixtures = makeFixtures(s.teams);
   s.youthFixtures = makeFixtures(s.teams);
   s.preseason = makePreseason();
+  s.club.eventsHeld = 0;
+  s.club.grantsClaimed = [];
   s.filiales.forEach((f) => {
     f.division = Math.min(DIVISIONS.length - 1, s.division + 1 + FILIAL_LETTERS.indexOf(f.letter));
     f.played = 0;

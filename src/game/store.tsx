@@ -133,7 +133,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
       setState((s) =>
         s
-          ? {
+          ? checkAfterSign({
               ...s,
               teams: s.teams.map((t) =>
                 t.isUser ? { ...t, budget: t.budget - price, players: [...t.players, player] } : t,
@@ -144,7 +144,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
                 `Fichaje: ${player.name} (Elo ${player.elo}) llega por ${price.toLocaleString("es-ES")} €.`,
                 ...s.news,
               ].slice(0, 25),
-            }
+            })
           : s,
       );
       return { ok: true, message: `${player.name} firma por ${price.toLocaleString("es-ES")} €.` };

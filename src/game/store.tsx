@@ -164,7 +164,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
       setState((s) =>
         s
-          ? {
+          ? checkAfterSell({
               ...s,
               teams: s.teams.map((t) =>
                 t.isUser
@@ -174,7 +174,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
               lineup: s.lineup.filter((id) => id !== playerId),
               market: [player, ...s.market].slice(0, 12),
               news: [`Venta: ${player.name} deja el club por ${fee.toLocaleString("es-ES")} €.`, ...s.news].slice(0, 25),
-            }
+            })
           : s,
       );
       return { ok: true, message: `${player.name} vendido por ${fee.toLocaleString("es-ES")} €.` };

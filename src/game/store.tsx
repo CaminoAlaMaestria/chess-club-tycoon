@@ -22,6 +22,16 @@ import {
   startNewSeason,
 } from "./engine";
 import { buyEquipment as buyEquipmentFn, claimGrant as claimGrantFn, holdEvent as holdEventFn, newClubHouse, signSponsor as signSponsorFn } from "./club";
+import {
+  checkAfterEvent,
+  checkAfterFestivalStar,
+  checkAfterGrant,
+  checkAfterPromote,
+  checkAfterSell,
+  checkAfterSign,
+  checkAfterSponsor,
+  checkAchievements,
+} from "./achievements";
 import type { GameState, TrainingKey } from "./types";
 
 const KEY = "interclubs-manager-26";

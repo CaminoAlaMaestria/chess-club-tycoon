@@ -469,13 +469,14 @@ export function applyInvite(state: GameState, inviteId: string): GameState {
 }
 
 /** Torneo de las fiestas del pueblo: puede atraer un jugador gratis. */
-export function runFestival(state: GameState): GameState {
+export function runFestival(state: GameState): { state: GameState; signed: Player | null } {
   const s: GameState = structuredClone(state);
-  if (s.preseason.festivalDone) return state;
+  if (s.preseason.festivalDone) return { state, signed: null };
   s.preseason.festivalDone = true;
   const club = s.teams.find((t) => t.isUser)!;
   const roll = rnd();
   let msg: string;
+  let signed: Player | null = null;
   if (roll < 0.8 && club.players.length < squadLimit(s)) {
     const star = rnd() < 0.0625; // 5% del total de partidas
     const p = makePlayer(star ? 92 : 54 + ri(-6, 10));
@@ -488,6 +489,7 @@ export function runFestival(state: GameState): GameState {
     }
     club.players.push(p);
     s.training[p.id] = "medioJuego";
+    signed = p;
     msg = star
       ? `¡Fiestas del pueblo! Una estrella, ${p.name} (Elo ${p.elo}), firma gratis por ${club.name}.`
       : `Fiestas del pueblo: ${p.name} (Elo ${p.elo}) se enamora del club y ficha gratis.`;
@@ -498,7 +500,7 @@ export function runFestival(state: GameState): GameState {
   }
   s.preseason.log = [msg, ...s.preseason.log];
   s.news = [msg, ...s.news].slice(0, 25);
-  return s;
+  return { state: s, signed };
 }
 
 /** Cierra la pretemporada y arranca la liga. */
@@ -670,6 +672,7 @@ export function newGame(clubName: string, managerName: string): GameState {
     campaign: newCampaign(1, user),
     palmares: [],
     club: newClubHouse(),
+    achievements: [],
     news: [
       `${managerName} toma las riendas de ${clubName}. Comienza la Interclubs 2026 en ${divisionName(division)}.`,
     ],

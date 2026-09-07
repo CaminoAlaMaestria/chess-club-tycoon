@@ -18,6 +18,7 @@ import { Route as ClubRouteImport } from './routes/club'
 import { Route as EntrenamientoRouteImport } from './routes/entrenamiento'
 import { Route as LigaRouteImport } from './routes/liga'
 import { Route as LigaCanteraRouteImport } from './routes/liga-cantera'
+import { Route as LogrosRouteImport } from './routes/logros'
 import { Route as MercadoRouteImport } from './routes/mercado'
 import { Route as PlantillaRouteImport } from './routes/plantilla'
 import { Route as PretemporadaRouteImport } from './routes/pretemporada'
@@ -67,6 +68,11 @@ const LigaCanteraRoute = LigaCanteraRouteImport.update({
   path: '/liga-cantera',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LogrosRoute = LogrosRouteImport.update({
+  id: '/logros',
+  path: '/logros',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MercadoRoute = MercadoRouteImport.update({
   id: '/mercado',
   path: '/mercado',
@@ -93,6 +99,7 @@ export interface FileRoutesByFullPath {
   '/entrenamiento': typeof EntrenamientoRoute
   '/liga': typeof LigaRoute
   '/liga-cantera': typeof LigaCanteraRoute
+  '/logros': typeof LogrosRoute
   '/mercado': typeof MercadoRoute
   '/plantilla': typeof PlantillaRoute
   '/pretemporada': typeof PretemporadaRoute
@@ -107,6 +114,7 @@ export interface FileRoutesByTo {
   '/entrenamiento': typeof EntrenamientoRoute
   '/liga': typeof LigaRoute
   '/liga-cantera': typeof LigaCanteraRoute
+  '/logros': typeof LogrosRoute
   '/mercado': typeof MercadoRoute
   '/plantilla': typeof PlantillaRoute
   '/pretemporada': typeof PretemporadaRoute
@@ -122,6 +130,7 @@ export interface FileRoutesById {
   '/entrenamiento': typeof EntrenamientoRoute
   '/liga': typeof LigaRoute
   '/liga-cantera': typeof LigaCanteraRoute
+  '/logros': typeof LogrosRoute
   '/mercado': typeof MercadoRoute
   '/plantilla': typeof PlantillaRoute
   '/pretemporada': typeof PretemporadaRoute
@@ -138,6 +147,7 @@ export interface FileRouteTypes {
     | '/entrenamiento'
     | '/liga'
     | '/liga-cantera'
+    | '/logros'
     | '/mercado'
     | '/plantilla'
     | '/pretemporada'
@@ -152,6 +162,7 @@ export interface FileRouteTypes {
     | '/entrenamiento'
     | '/liga'
     | '/liga-cantera'
+    | '/logros'
     | '/mercado'
     | '/plantilla'
     | '/pretemporada'
@@ -166,6 +177,7 @@ export interface FileRouteTypes {
     | '/entrenamiento'
     | '/liga'
     | '/liga-cantera'
+    | '/logros'
     | '/mercado'
     | '/plantilla'
     | '/pretemporada'
@@ -181,6 +193,7 @@ export interface RootRouteChildren {
   EntrenamientoRoute: typeof EntrenamientoRoute
   LigaRoute: typeof LigaRoute
   LigaCanteraRoute: typeof LigaCanteraRoute
+  LogrosRoute: typeof LogrosRoute
   MercadoRoute: typeof MercadoRoute
   PlantillaRoute: typeof PlantillaRoute
   PretemporadaRoute: typeof PretemporadaRoute
@@ -251,6 +264,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LigaCanteraRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/logros': {
+      id: '/logros'
+      path: '/logros'
+      fullPath: '/logros'
+      preLoaderRoute: typeof LogrosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/mercado': {
       id: '/mercado'
       path: '/mercado'
@@ -285,6 +305,7 @@ const rootRouteChildren: RootRouteChildren = {
   EntrenamientoRoute: EntrenamientoRoute,
   LigaRoute: LigaRoute,
   LigaCanteraRoute: LigaCanteraRoute,
+  LogrosRoute: LogrosRoute,
   MercadoRoute: MercadoRoute,
   PlantillaRoute: PlantillaRoute,
   PretemporadaRoute: PretemporadaRoute,

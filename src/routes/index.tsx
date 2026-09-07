@@ -3,6 +3,7 @@ import { GameLayout } from "@/components/game/Layout";
 import { useGame, useUserTeam } from "@/game/store";
 import { standings } from "@/game/engine";
 import { clubIncome } from "@/game/club";
+import { ACHIEVEMENTS, unlockedCount } from "@/game/achievements";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -70,6 +71,19 @@ function Office() {
             </div>
           ))}
         </div>
+
+        <Link
+          to="/logros"
+          className="mt-4 flex items-center justify-between rounded-lg border border-border bg-background/40 px-4 py-3 transition-colors hover:bg-secondary"
+        >
+          <div>
+            <p className="text-xs uppercase tracking-widest text-muted-foreground">Logros desbloqueados</p>
+            <p className="font-display text-2xl text-primary">
+              {unlockedCount(state)}/{ACHIEVEMENTS.length}
+            </p>
+          </div>
+          <span className="text-sm text-accent">Ver logros →</span>
+        </Link>
 
         <div className="mt-6 rounded-lg border border-border p-4">
           <p className="text-[10px] uppercase tracking-widest text-muted-foreground">

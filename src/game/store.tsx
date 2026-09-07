@@ -22,6 +22,16 @@ import {
   startNewSeason,
 } from "./engine";
 import { buyEquipment as buyEquipmentFn, claimGrant as claimGrantFn, holdEvent as holdEventFn, newClubHouse, signSponsor as signSponsorFn } from "./club";
+import {
+  checkAfterEvent,
+  checkAfterFestivalStar,
+  checkAfterGrant,
+  checkAfterPromote,
+  checkAfterSell,
+  checkAfterSign,
+  checkAfterSponsor,
+  checkAchievements,
+} from "./achievements";
 import type { GameState, TrainingKey } from "./types";
 
 const KEY = "interclubs-manager-26";
@@ -84,6 +94,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         if (loaded.division === undefined) loaded.division = START_DIVISION;
         if (!loaded.filiales) loaded.filiales = [];
         if (!loaded.club) loaded.club = newClubHouse();
+        if (!loaded.achievements) loaded.achievements = [];
         setState(loaded);
 
       }
@@ -101,7 +112,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem(KEY);
     setState(null);
   }, []);
-  const next = useCallback(() => setState((s) => (s ? playRound(s) : s)), []);
+  const next = useCallback(() => setState((s) => (s ? checkAchievements(playRound(s)) : s)), []);
   const setTraining = useCallback(
     (playerId: string, key: TrainingKey) =>
       setState((s) => (s ? { ...s, training: { ...s.training, [playerId]: key } } : s)),
@@ -122,7 +133,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
       setState((s) =>
         s
-          ? {
+          ? checkAfterSign({
               ...s,
               teams: s.teams.map((t) =>
                 t.isUser ? { ...t, budget: t.budget - price, players: [...t.players, player] } : t,
@@ -133,7 +144,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
                 `Fichaje: ${player.name} (Elo ${player.elo}) llega por ${price.toLocaleString("es-ES")} €.`,
                 ...s.news,
               ].slice(0, 25),
-            }
+            })
           : s,
       );
       return { ok: true, message: `${player.name} firma por ${price.toLocaleString("es-ES")} €.` };
@@ -153,7 +164,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
       setState((s) =>
         s
-          ? {
+          ? checkAfterSell({
               ...s,
               teams: s.teams.map((t) =>
                 t.isUser
@@ -163,7 +174,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
               lineup: s.lineup.filter((id) => id !== playerId),
               market: [player, ...s.market].slice(0, 12),
               news: [`Venta: ${player.name} deja el club por ${fee.toLocaleString("es-ES")} €.`, ...s.news].slice(0, 25),
-            }
+            })
           : s,
       );
       return { ok: true, message: `${player.name} vendido por ${fee.toLocaleString("es-ES")} €.` };
@@ -183,7 +194,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
       setState((s) =>
         s
-          ? {
+          ? checkAfterPromote({
               ...s,
               teams: s.teams.map((t) =>
                 t.isUser
@@ -198,7 +209,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
                 `Cantera: ${player.name} (${player.age} años, Elo ${player.elo}) sube al primer equipo.`,
                 ...s.news,
               ].slice(0, 25),
-            }
+            })
           : s,
       );
       return { ok: true, message: `${player.name} promociona al primer equipo.` };
@@ -234,9 +245,17 @@ export function GameProvider({ children }: { children: ReactNode }) {
     (inviteId: string) => setState((s) => (s ? applyInvite(s, inviteId) : s)),
     [],
   );
-  const holdFestival = useCallback(() => setState((s) => (s ? runFestival(s) : s)), []);
+  const holdFestival = useCallback(
+    () =>
+      setState((s) => {
+        if (!s) return s;
+        const { state: next, signed } = runFestival(s);
+        return signed ? checkAfterFestivalStar(next, signed) : next;
+      }),
+    [],
+  );
   const beginLeague = useCallback(() => setState((s) => (s ? startLeague(s) : s)), []);
-  const newSeason = useCallback(() => setState((s) => (s ? startNewSeason(s) : s)), []);
+  const newSeason = useCallback(() => setState((s) => (s ? checkAchievements(startNewSeason(s)) : s)), []);
 
   const buyFilial = useCallback(() => {
     if (!state) return { ok: false, message: "No hay partida en curso." };
@@ -245,14 +264,23 @@ export function GameProvider({ children }: { children: ReactNode }) {
     if (!club) return { ok: false, message: "No hay club." };
     if (cost === null) return { ok: false, message: "Ya tienes los equipos B, C y D." };
     if (club.budget < cost) return { ok: false, message: "Presupuesto insuficiente para inscribir el filial." };
-    setState((s) => (s ? createFilial(s) : s));
+    setState((s) => (s ? checkAchievements(createFilial(s)) : s));
     return { ok: true, message: `Filial inscrito por ${cost.toLocaleString("es-ES")} €.` };
   }, [state]);
 
   const buyEquipment = useCallback((itemId: string) => setState((s) => (s ? buyEquipmentFn(s, itemId) : s)), []);
-  const signSponsor = useCallback((sponsorId: string) => setState((s) => (s ? signSponsorFn(s, sponsorId) : s)), []);
-  const holdEvent = useCallback((kind: string) => setState((s) => (s ? holdEventFn(s, kind) : s)), []);
-  const claimGrant = useCallback((grantId: string) => setState((s) => (s ? claimGrantFn(s, grantId) : s)), []);
+  const signSponsor = useCallback(
+    (sponsorId: string) => setState((s) => (s ? checkAfterSponsor(signSponsorFn(s, sponsorId)) : s)),
+    [],
+  );
+  const holdEvent = useCallback(
+    (kind: string) => setState((s) => (s ? checkAfterEvent(holdEventFn(s, kind)) : s)),
+    [],
+  );
+  const claimGrant = useCallback(
+    (grantId: string) => setState((s) => (s ? checkAfterGrant(claimGrantFn(s, grantId)) : s)),
+    [],
+  );
 
   const value = useMemo(
     () => ({

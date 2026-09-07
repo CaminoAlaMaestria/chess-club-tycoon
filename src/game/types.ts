@@ -153,6 +153,12 @@ export type Filial = {
   pts: number;
 };
 
+export type UnlockedAchievement = {
+  id: string;
+  season: number;
+  round: number;
+};
+
 export type GameState = {
   clubName: string;
   managerName: string;
@@ -174,6 +180,7 @@ export type GameState = {
   news: string[];
   palmares: { season: number; position: number; points: number; division: number; movement?: string }[];
   club: ClubHouse;
+  achievements: UnlockedAchievement[];
 };
 
 

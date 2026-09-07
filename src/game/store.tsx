@@ -94,6 +94,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         if (loaded.division === undefined) loaded.division = START_DIVISION;
         if (!loaded.filiales) loaded.filiales = [];
         if (!loaded.club) loaded.club = newClubHouse();
+        if (!loaded.achievements) loaded.achievements = [];
         setState(loaded);
 
       }

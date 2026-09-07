@@ -17,6 +17,7 @@ const NAV = [
   { to: "/liga", label: "Liga" },
   { to: "/liga-cantera", label: "Liga cantera" },
   { to: "/categorias", label: "Categorías" },
+  { to: "/logros", label: "Logros" },
 ] as const;
 
 

@@ -670,6 +670,7 @@ export function newGame(clubName: string, managerName: string): GameState {
     campaign: newCampaign(1, user),
     palmares: [],
     club: newClubHouse(),
+    achievements: [],
     news: [
       `${managerName} toma las riendas de ${clubName}. Comienza la Interclubs 2026 en ${divisionName(division)}.`,
     ],

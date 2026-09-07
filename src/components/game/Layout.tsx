@@ -29,19 +29,22 @@ export function GameLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-20 border-b border-border bg-background/85 backdrop-blur">
-        <div className="checker-strip h-1 w-full opacity-70" />
+      <header className="sticky top-0 z-20 border-b-4 border-[oklch(0.42_0.06_58)] bg-[oklch(0.22_0.04_58_/_0.92)] backdrop-blur">
+        <div className="checker-strip h-1.5 w-full opacity-80" />
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-4 py-3">
           <Link to="/" className="font-display text-2xl leading-none brass-text">
             INTERCLUBS MANAGER 26
           </Link>
-          <nav className="flex flex-wrap gap-1 text-sm">
+          <nav className="flex flex-wrap gap-1.5 text-sm">
             {NAV.map((n) => (
               <Link
                 key={n.to}
                 to={n.to}
-                className="rounded-md px-3 py-1.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-                activeProps={{ className: "rounded-md px-3 py-1.5 bg-secondary text-primary font-semibold" }}
+                className="wood-button px-3 py-1.5 text-[13px] font-semibold text-foreground/85 hover:-translate-y-0.5 hover:text-primary"
+                activeProps={{
+                  className:
+                    "wood-button wood-button-active px-3 py-1.5 text-[13px] font-bold text-primary",
+                }}
                 activeOptions={{ exact: n.to === "/" }}
               >
                 {n.label}
@@ -54,13 +57,18 @@ export function GameLayout({ children }: { children: ReactNode }) {
               {state.phase === "pretemporada" ? "Pretemporada" : `Jornada ${Math.min(state.round, 14)}/14`}
             </span>
 
-            <button onClick={reset} className="rounded-md border border-border px-2 py-1 hover:bg-secondary">
+            <button
+              onClick={reset}
+              className="wood-button px-3 py-1.5 font-semibold text-primary hover:-translate-y-0.5"
+            >
               Nueva partida
             </button>
           </div>
         </div>
+        <div className="rope-divider h-1 w-full opacity-60" />
       </header>
       <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
     </div>
   );
 }
+

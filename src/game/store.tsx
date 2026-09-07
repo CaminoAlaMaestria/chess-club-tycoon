@@ -269,9 +269,18 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }, [state]);
 
   const buyEquipment = useCallback((itemId: string) => setState((s) => (s ? buyEquipmentFn(s, itemId) : s)), []);
-  const signSponsor = useCallback((sponsorId: string) => setState((s) => (s ? signSponsorFn(s, sponsorId) : s)), []);
-  const holdEvent = useCallback((kind: string) => setState((s) => (s ? holdEventFn(s, kind) : s)), []);
-  const claimGrant = useCallback((grantId: string) => setState((s) => (s ? claimGrantFn(s, grantId) : s)), []);
+  const signSponsor = useCallback(
+    (sponsorId: string) => setState((s) => (s ? checkAfterSponsor(signSponsorFn(s, sponsorId)) : s)),
+    [],
+  );
+  const holdEvent = useCallback(
+    (kind: string) => setState((s) => (s ? checkAfterEvent(holdEventFn(s, kind)) : s)),
+    [],
+  );
+  const claimGrant = useCallback(
+    (grantId: string) => setState((s) => (s ? checkAfterGrant(claimGrantFn(s, grantId)) : s)),
+    [],
+  );
 
   const value = useMemo(
     () => ({

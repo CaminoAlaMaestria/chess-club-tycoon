@@ -264,7 +264,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     if (!club) return { ok: false, message: "No hay club." };
     if (cost === null) return { ok: false, message: "Ya tienes los equipos B, C y D." };
     if (club.budget < cost) return { ok: false, message: "Presupuesto insuficiente para inscribir el filial." };
-    setState((s) => (s ? createFilial(s) : s));
+    setState((s) => (s ? checkAchievements(createFilial(s)) : s));
     return { ok: true, message: `Filial inscrito por ${cost.toLocaleString("es-ES")} €.` };
   }, [state]);
 

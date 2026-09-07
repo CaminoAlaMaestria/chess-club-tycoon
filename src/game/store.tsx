@@ -245,9 +245,17 @@ export function GameProvider({ children }: { children: ReactNode }) {
     (inviteId: string) => setState((s) => (s ? applyInvite(s, inviteId) : s)),
     [],
   );
-  const holdFestival = useCallback(() => setState((s) => (s ? runFestival(s) : s)), []);
+  const holdFestival = useCallback(
+    () =>
+      setState((s) => {
+        if (!s) return s;
+        const { state: next, signed } = runFestival(s);
+        return signed ? checkAfterFestivalStar(next, signed) : next;
+      }),
+    [],
+  );
   const beginLeague = useCallback(() => setState((s) => (s ? startLeague(s) : s)), []);
-  const newSeason = useCallback(() => setState((s) => (s ? startNewSeason(s) : s)), []);
+  const newSeason = useCallback(() => setState((s) => (s ? checkAchievements(startNewSeason(s)) : s)), []);
 
   const buyFilial = useCallback(() => {
     if (!state) return { ok: false, message: "No hay partida en curso." };

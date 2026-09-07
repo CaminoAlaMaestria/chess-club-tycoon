@@ -194,7 +194,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
       setState((s) =>
         s
-          ? {
+          ? checkAfterPromote({
               ...s,
               teams: s.teams.map((t) =>
                 t.isUser
@@ -209,7 +209,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
                 `Cantera: ${player.name} (${player.age} años, Elo ${player.elo}) sube al primer equipo.`,
                 ...s.news,
               ].slice(0, 25),
-            }
+            })
           : s,
       );
       return { ok: true, message: `${player.name} promociona al primer equipo.` };

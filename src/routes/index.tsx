@@ -52,48 +52,54 @@ function Office() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
-      <section className="panel p-6 lg:col-span-2">
-        <h1 className="text-4xl leading-none">Oficina del club</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+      <section className="lg:col-span-2">
+        <div className="wood-sign inline-block px-6 py-3">
+          <h1 className="text-4xl leading-none brass-text">OFICINA DEL CLUB</h1>
+        </div>
+        <p className="mt-2 rounded-md bg-[oklch(0.2_0.03_250_/_0.5)] px-3 py-1.5 text-sm text-foreground/90">
           {team.name} · {team.city} · Manager {state.managerName} · Temporada {state.season}
         </p>
 
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
-            ["Posición", pos ? `${pos}º` : "—"],
-            ["Elo medio", String(avgElo)],
-            ["Jugadores", String(team.players.length)],
-            ["Presupuesto", `${(team.budget / 1000).toFixed(0)}k €`],
-          ].map(([k, v]) => (
-            <div key={k} className="rounded-lg border border-border bg-background/40 p-3">
-              <div className="font-display text-2xl text-primary">{v}</div>
-              <div className="text-[10px] uppercase tracking-widest text-muted-foreground">{k}</div>
+            ["Posición", pos ? `${pos}º` : "—", "🏆"],
+            ["Elo medio", String(avgElo), "♟"],
+            ["Jugadores", String(team.players.length), "👥"],
+            ["Presupuesto", `${(team.budget / 1000).toFixed(0)}k €`, "💰"],
+          ].map(([k, v, icon]) => (
+            <div key={k} className="parchment-card flex items-center gap-2 p-3">
+              <div className="min-w-0 flex-1">
+                <div className="font-display text-2xl leading-none">{v}</div>
+                <div className="mt-1 text-[10px] font-bold uppercase tracking-widest opacity-70">{k}</div>
+              </div>
+              <span className="text-2xl">{icon}</span>
             </div>
           ))}
         </div>
 
         <Link
           to="/logros"
-          className="mt-4 flex items-center justify-between rounded-lg border border-border bg-background/40 px-4 py-3 transition-colors hover:bg-secondary"
+          className="parchment-card mt-4 flex items-center justify-between px-4 py-3 transition-transform hover:-translate-y-0.5"
         >
           <div>
-            <p className="text-xs uppercase tracking-widest text-muted-foreground">Logros desbloqueados</p>
-            <p className="font-display text-2xl text-primary">
+            <p className="text-[10px] font-bold uppercase tracking-widest opacity-70">Logros desbloqueados</p>
+            <p className="font-display text-2xl">
               {unlockedCount(state)}/{ACHIEVEMENTS.length}
             </p>
           </div>
-          <span className="text-sm text-accent">Ver logros →</span>
+          <span className="text-sm font-bold">Ver logros →</span>
         </Link>
 
-        <div className="mt-6 rounded-lg border border-border p-4">
-          <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
+
+        <div className="parchment-card mt-6 p-4">
+          <p className="text-[10px] font-bold uppercase tracking-widest opacity-70">
             {preseason
               ? `Pretemporada ${state.season}`
               : seasonOver
                 ? "Temporada finalizada"
                 : `Jornada ${state.round}`}
           </p>
-          <p className="mt-1 text-lg">
+          <p className="mt-1 font-display text-xl leading-tight">
             {preseason
               ? "Amistosos por los pueblos y fiestas antes de arrancar la liga."
               : seasonOver
@@ -102,47 +108,39 @@ function Office() {
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             {preseason ? (
-              <Link
-                to="/pretemporada"
-                className="rounded-md bg-primary px-4 py-2 font-display text-lg tracking-wide text-primary-foreground"
-              >
+              <Link to="/pretemporada" className="wood-sign px-4 py-2 font-display text-lg tracking-wide brass-text">
                 IR A PRETEMPORADA
               </Link>
             ) : seasonOver ? (
-              <button
-                onClick={newSeason}
-                className="rounded-md bg-primary px-4 py-2 font-display text-lg tracking-wide text-primary-foreground"
-              >
+              <button onClick={newSeason} className="wood-sign px-4 py-2 font-display text-lg tracking-wide brass-text">
                 EMPEZAR TEMPORADA {state.season + 1}
               </button>
             ) : (
-              <button
-                onClick={next}
-                className="rounded-md bg-primary px-4 py-2 font-display text-lg tracking-wide text-primary-foreground"
-              >
+              <button onClick={next} className="wood-sign px-4 py-2 font-display text-lg tracking-wide brass-text">
                 JUGAR JORNADA
               </button>
             )}
-            <Link to="/alineacion" className="rounded-md border border-border px-4 py-2 text-sm hover:bg-secondary">
-              Preparar alineación
+            <Link to="/alineacion" className="wood-sign px-4 py-2 font-display text-lg tracking-wide brass-text">
+              PREPARAR ALINEACIÓN
             </Link>
           </div>
         </div>
 
-
         {last ? (
           <div className="mt-6">
-            <h2 className="text-2xl">Último encuentro</h2>
-            <p className="text-sm text-muted-foreground">
+            <div className="wood-sign inline-block px-4 py-2">
+              <h2 className="text-2xl leading-none brass-text">ÚLTIMO ENCUENTRO</h2>
+            </div>
+            <p className="mt-2 rounded-md bg-[oklch(0.2_0.03_250_/_0.5)] px-3 py-1.5 text-sm text-foreground/90">
               Jornada {last.round}: {state.teams.find((t) => t.id === last.homeId)!.name} {last.homeScore} -{" "}
               {last.awayScore} {state.teams.find((t) => t.id === last.awayId)!.name}
             </p>
             <ul className="mt-3 space-y-2">
               {last.boards.map((b) => (
-                <li key={b.board} className="rounded-md border border-border bg-background/40 p-3 text-sm">
-                  <span className="mr-2 font-display text-primary">T{b.board}</span>
+                <li key={b.board} className="parchment-card p-3 text-sm">
+                  <span className="mr-2 font-display">T{b.board}</span>
                   {b.homePlayer} {b.score === 1 ? "1-0" : b.score === 0.5 ? "½-½" : "0-1"} {b.awayPlayer}
-                  <p className="mt-1 text-xs text-muted-foreground">{b.story}</p>
+                  <p className="mt-1 text-xs opacity-75">{b.story}</p>
                 </li>
               ))}
             </ul>
@@ -151,40 +149,44 @@ function Office() {
       </section>
 
       <aside className="space-y-6">
-      <section className="panel p-6">
+      <section className="cabinet p-4">
         <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-2xl">Vitrina</h2>
-          <Link to="/club" className="text-xs text-accent hover:underline">
+          <h2 className="font-display text-3xl brass-text">Vitrina</h2>
+          <Link to="/club" className="text-xs font-semibold text-primary hover:underline">
             Sala de juego
           </Link>
         </div>
-        <div className="mt-3 grid grid-cols-4 gap-2">
-          {Array.from({ length: 8 }).map((_, i) => {
-            const t = state.club.trophies[i];
-            return (
-              <div
-                key={i}
-                title={t ? `${t.title} (${t.season})` : "Hueco libre"}
-                className={`flex aspect-square items-center justify-center rounded-md border text-2xl ${
-                  t ? "border-primary/60 bg-background/50" : "border-dashed border-border/70 opacity-25"
-                }`}
-              >
-                {t?.icon ?? "▫"}
-              </div>
-            );
-          })}
+        <div className="mt-3 space-y-3">
+          {[0, 1].map((row) => (
+            <div key={row} className="shelf-row grid grid-cols-4 gap-2 pb-2">
+              {Array.from({ length: 4 }).map((_, c) => {
+                const t = state.club.trophies[row * 4 + c];
+                return (
+                  <div
+                    key={c}
+                    title={t ? `${t.title} (${t.season})` : "Hueco libre"}
+                    className={`flex aspect-square items-end justify-center pb-1 text-3xl ${
+                      t ? "drop-shadow-[0_4px_6px_oklch(0_0_0/0.6)]" : "opacity-20"
+                    }`}
+                  >
+                    {t?.icon ?? "▫"}
+                  </div>
+                );
+              })}
+            </div>
+          ))}
         </div>
-        <p className="mt-3 text-xs text-muted-foreground">
+        <p className="mt-3 text-xs text-foreground/80">
           {state.club.trophies.length} trofeos · ingresos del club {clubIncome(state.club).toLocaleString("es-ES")} € por
           jornada
         </p>
       </section>
 
-      <section className="panel p-6">
-        <h2 className="text-2xl">Sala de prensa</h2>
-        <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+      <section className="newspaper p-5">
+        <h2 className="border-b-2 border-current/30 pb-2 font-display text-3xl">Sala de prensa</h2>
+        <ul className="mt-3 space-y-2 text-sm">
           {state.news.map((n, i) => (
-            <li key={i} className="border-l-2 border-accent pl-3">
+            <li key={i} className="border-l-2 border-current/40 pl-3 leading-snug">
               {n}
             </li>
           ))}

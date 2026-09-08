@@ -29,21 +29,20 @@ export function GameLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-20 border-b-4 border-[oklch(0.42_0.06_58)] bg-[oklch(0.22_0.04_58_/_0.92)] backdrop-blur">
-        <div className="checker-strip h-1.5 w-full opacity-80" />
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-4 py-3">
-          <Link to="/" className="font-display text-2xl leading-none brass-text">
+      <header className="sticky top-0 z-20 bg-[oklch(0.18_0.03_250_/_0.35)] backdrop-blur-[2px]">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
+          <Link to="/" className="wood-sign px-4 py-2 font-display text-2xl leading-none brass-text">
             INTERCLUBS MANAGER 26
           </Link>
-          <nav className="flex flex-wrap gap-1.5 text-sm">
+          <nav className="flex flex-wrap gap-2 text-sm">
             {NAV.map((n) => (
               <Link
                 key={n.to}
                 to={n.to}
-                className="wood-button px-3 py-1.5 text-[13px] font-semibold text-foreground/85 hover:-translate-y-0.5 hover:text-primary"
+                className="wood-sign px-3 py-1.5 text-[13px] font-bold hover:-translate-y-0.5"
                 activeProps={{
                   className:
-                    "wood-button wood-button-active px-3 py-1.5 text-[13px] font-bold text-primary",
+                    "wood-sign wood-button-active px-3 py-1.5 text-[13px] font-bold text-primary",
                 }}
                 activeOptions={{ exact: n.to === "/" }}
               >
@@ -51,24 +50,24 @@ export function GameLayout({ children }: { children: ReactNode }) {
               </Link>
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-3 text-xs text-muted-foreground">
-            <span className="hidden sm:inline">
+          <div className="ml-auto flex items-center gap-3 text-xs">
+            <span className="hidden rounded-md bg-[oklch(0.2_0.03_250_/_0.5)] px-2 py-1 text-foreground/90 sm:inline">
               {team.name} · {divisionName(state.division)} · Temporada {state.season} ·{" "}
               {state.phase === "pretemporada" ? "Pretemporada" : `Jornada ${Math.min(state.round, 14)}/14`}
             </span>
 
             <button
               onClick={reset}
-              className="wood-button px-3 py-1.5 font-semibold text-primary hover:-translate-y-0.5"
+              className="wood-sign px-3 py-1.5 font-semibold hover:-translate-y-0.5"
             >
               Nueva partida
             </button>
           </div>
         </div>
-        <div className="rope-divider h-1 w-full opacity-60" />
       </header>
       <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
     </div>
   );
 }
+
 

@@ -52,38 +52,44 @@ function Office() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
-      <section className="panel p-6 lg:col-span-2">
-        <h1 className="text-4xl leading-none">Oficina del club</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+      <section className="lg:col-span-2">
+        <div className="wood-sign inline-block px-6 py-3">
+          <h1 className="text-4xl leading-none brass-text">OFICINA DEL CLUB</h1>
+        </div>
+        <p className="mt-2 rounded-md bg-[oklch(0.2_0.03_250_/_0.5)] px-3 py-1.5 text-sm text-foreground/90">
           {team.name} · {team.city} · Manager {state.managerName} · Temporada {state.season}
         </p>
 
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
-            ["Posición", pos ? `${pos}º` : "—"],
-            ["Elo medio", String(avgElo)],
-            ["Jugadores", String(team.players.length)],
-            ["Presupuesto", `${(team.budget / 1000).toFixed(0)}k €`],
-          ].map(([k, v]) => (
-            <div key={k} className="rounded-lg border border-border bg-background/40 p-3">
-              <div className="font-display text-2xl text-primary">{v}</div>
-              <div className="text-[10px] uppercase tracking-widest text-muted-foreground">{k}</div>
+            ["Posición", pos ? `${pos}º` : "—", "🏆"],
+            ["Elo medio", String(avgElo), "♟"],
+            ["Jugadores", String(team.players.length), "👥"],
+            ["Presupuesto", `${(team.budget / 1000).toFixed(0)}k €`, "💰"],
+          ].map(([k, v, icon]) => (
+            <div key={k} className="parchment-card flex items-center gap-2 p-3">
+              <div className="min-w-0 flex-1">
+                <div className="font-display text-2xl leading-none">{v}</div>
+                <div className="mt-1 text-[10px] font-bold uppercase tracking-widest opacity-70">{k}</div>
+              </div>
+              <span className="text-2xl">{icon}</span>
             </div>
           ))}
         </div>
 
         <Link
           to="/logros"
-          className="mt-4 flex items-center justify-between rounded-lg border border-border bg-background/40 px-4 py-3 transition-colors hover:bg-secondary"
+          className="parchment-card mt-4 flex items-center justify-between px-4 py-3 transition-transform hover:-translate-y-0.5"
         >
           <div>
-            <p className="text-xs uppercase tracking-widest text-muted-foreground">Logros desbloqueados</p>
-            <p className="font-display text-2xl text-primary">
+            <p className="text-[10px] font-bold uppercase tracking-widest opacity-70">Logros desbloqueados</p>
+            <p className="font-display text-2xl">
               {unlockedCount(state)}/{ACHIEVEMENTS.length}
             </p>
           </div>
-          <span className="text-sm text-accent">Ver logros →</span>
+          <span className="text-sm font-bold">Ver logros →</span>
         </Link>
+
 
         <div className="mt-6 rounded-lg border border-border p-4">
           <p className="text-[10px] uppercase tracking-widest text-muted-foreground">

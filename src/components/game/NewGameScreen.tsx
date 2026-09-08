@@ -32,10 +32,11 @@ export function NewGameScreen() {
 
         <button
           onClick={() => start(club.trim() || "Torre de Marfil", manager.trim() || "Manager")}
-          className="mt-6 w-full rounded-md bg-primary px-4 py-2.5 font-display text-xl tracking-wide text-primary-foreground transition-transform hover:scale-[1.01]"
+          className="wood-sign mt-6 w-full px-4 py-2.5 font-display text-xl tracking-wide brass-text transition-transform hover:-translate-y-0.5"
         >
           EMPEZAR TEMPORADA 2026
         </button>
+
       </div>
     </div>
   );

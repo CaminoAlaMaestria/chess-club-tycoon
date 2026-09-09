@@ -2,24 +2,27 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useGame, useUserTeam } from "@/game/store";
 import { divisionName } from "@/game/engine";
+import { currentDate, formatLong } from "@/game/calendar";
 import { NewGameScreen } from "./NewGameScreen";
+import icTemporada from "@/assets/icons/temporada.png";
+import icPlantilla from "@/assets/icons/plantilla.png";
+import icEntreno from "@/assets/icons/entrenamiento.png";
+import icMercado from "@/assets/icons/mercado.png";
+import icCantera from "@/assets/icons/cantera.png";
+import icClub from "@/assets/icons/club.png";
+import icLiga from "@/assets/icons/liga.png";
+import icLogros from "@/assets/icons/logros.png";
 
-const NAV = [
-  { to: "/", label: "Oficina" },
-  { to: "/club", label: "Sala de juego" },
-  { to: "/pretemporada", label: "Pretemporada" },
-  { to: "/plantilla", label: "Plantilla" },
-  { to: "/entrenamiento", label: "Entrenamiento" },
-  { to: "/campana", label: "Campaña" },
-  { to: "/alineacion", label: "Alineación" },
-  { to: "/mercado", label: "Mercado" },
-  { to: "/cantera", label: "Cantera" },
-  { to: "/liga", label: "Liga" },
-  { to: "/liga-cantera", label: "Liga cantera" },
-  { to: "/categorias", label: "Categorías" },
-  { to: "/logros", label: "Logros" },
+const SECTIONS = [
+  { to: "/temporada", label: "Temporada", icon: icTemporada },
+  { to: "/plantilla", label: "Plantilla", icon: icPlantilla },
+  { to: "/entrenamiento", label: "Entrenamiento", icon: icEntreno },
+  { to: "/mercado", label: "Mercado", icon: icMercado },
+  { to: "/cantera", label: "Cantera", icon: icCantera },
+  { to: "/club", label: "Club", icon: icClub },
+  { to: "/liga", label: "Liga", icon: icLiga },
+  { to: "/logros", label: "Logros", icon: icLogros },
 ] as const;
-
 
 export function GameLayout({ children }: { children: ReactNode }) {
   const { state, reset } = useGame();
@@ -27,47 +30,49 @@ export function GameLayout({ children }: { children: ReactNode }) {
 
   if (!state || !team) return <NewGameScreen />;
 
+  const date = formatLong(currentDate(state));
+
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-20 bg-[oklch(0.18_0.03_250_/_0.35)] backdrop-blur-[2px]">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
-          <Link to="/" className="wood-sign px-4 py-2 font-display text-2xl leading-none brass-text">
+      <div className="mx-auto max-w-7xl px-4 py-5">
+        <header className="flex flex-wrap items-center gap-3">
+          <Link to="/" className="wood-sign px-5 py-2.5 font-display text-2xl leading-none brass-text">
             INTERCLUBS MANAGER 26
           </Link>
-          <nav className="flex flex-wrap gap-2 text-sm">
-            {NAV.map((n) => (
-              <Link
-                key={n.to}
-                to={n.to}
-                className="wood-sign px-3 py-1.5 text-[13px] font-bold hover:-translate-y-0.5"
-                activeProps={{
-                  className:
-                    "wood-sign wood-button-active px-3 py-1.5 text-[13px] font-bold text-primary",
-                }}
-                activeOptions={{ exact: n.to === "/" }}
-              >
-                {n.label}
-              </Link>
-            ))}
-          </nav>
-          <div className="ml-auto flex items-center gap-3 text-xs">
-            <span className="hidden rounded-md bg-[oklch(0.2_0.03_250_/_0.5)] px-2 py-1 text-foreground/90 sm:inline">
-              {team.name} · {divisionName(state.division)} · Temporada {state.season} ·{" "}
-              {state.phase === "pretemporada" ? "Pretemporada" : `Jornada ${Math.min(state.round, 14)}/14`}
-            </span>
+          <span className="rounded-md bg-[oklch(0.2_0.03_250_/_0.55)] px-3 py-1.5 text-xs text-foreground/90">
+            {team.name} · {divisionName(state.division)} · Temporada {state.season} ·{" "}
+            {state.phase === "pretemporada" ? "Pretemporada" : `Jornada ${Math.min(state.round, 14)}/14`}
+          </span>
+          <button onClick={reset} className="wood-sign ml-auto px-3 py-1.5 text-xs font-semibold hover:-translate-y-0.5">
+            Nueva partida
+          </button>
+        </header>
 
-            <button
-              onClick={reset}
-              className="wood-sign px-3 py-1.5 font-semibold hover:-translate-y-0.5"
+        <nav className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+          {SECTIONS.map((s) => (
+            <Link
+              key={s.to}
+              to={s.to}
+              className="wood-sign flex flex-col items-center gap-1.5 px-2 py-3 transition-transform hover:-translate-y-1"
+              activeProps={{
+                className:
+                  "wood-sign wood-button-active flex flex-col items-center gap-1.5 px-2 py-3 transition-transform hover:-translate-y-1",
+              }}
             >
-              Nueva partida
-            </button>
+              <img src={s.icon} alt="" loading="lazy" width={512} height={512} className="h-14 w-14 object-contain" />
+              <span className="font-display text-base leading-none brass-text">{s.label}</span>
+            </Link>
+          ))}
+        </nav>
+
+        <main className="newspaper newspaper-page mt-6 p-5 sm:p-8">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-4 border-double border-current/50 pb-2">
+            <h2 className="font-display text-3xl leading-none">EL HERALDO DEL TABLERO</h2>
+            <span className="text-xs font-semibold uppercase tracking-widest">{date}</span>
           </div>
-        </div>
-      </header>
-      <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
+          <div className="mt-5">{children}</div>
+        </main>
+      </div>
     </div>
   );
 }
-
-

@@ -829,7 +829,12 @@ export function playRound(state: GameState): GameState {
   s.teams.forEach((t) => {
     [...t.players, ...t.youth].forEach((p) => {
       const isYouth = t.youth.includes(p);
-      p.fatigue = Math.max(0, p.fatigue - 8 - (t.isUser ? fatigueRelief(s.club) : 0));
+      // recuperación semanal de energía (porcentaje + descanso fijo)
+      p.fatigue = Math.max(0, p.fatigue * 0.82 - 6 - (t.isUser ? fatigueRelief(s.club) : 0));
+      if (t.isUser && !isYouth && !s.lineup.includes(p.id)) {
+        p.morale = Math.max(15, p.morale - 4);
+      }
+
       if (t.isUser) p.morale = Math.min(99, p.morale + moraleBonus(s.club));
       const key = s.training[p.id];
       if (!key) return;

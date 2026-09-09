@@ -623,6 +623,7 @@ export function startNewSeason(state: GameState): GameState {
       p.points = 0;
       p.fatigue = 0;
       p.form = 60;
+      applyAgeing(p, s);
       p.elo = computeElo(p);
     });
     t.youth.forEach((p) => {
@@ -632,7 +633,21 @@ export function startNewSeason(state: GameState): GameState {
       p.fatigue = 0;
       p.elo = computeElo(p);
     });
+    // retiradas
+    const retiring = t.players.filter((p) => p.age >= 60 && rnd() < 0.35);
+    retiring.forEach((p) => {
+      s.news.unshift(`${p.name} (${p.age} años) cuelga las piezas y se retira del ajedrez de competición.`);
+    });
+    if (t.players.length - retiring.length >= MIN_SQUAD) {
+      const ids = new Set(retiring.map((p) => p.id));
+      t.players = t.players.filter((p) => !ids.has(p.id));
+      s.lineup = s.lineup.filter((id) => !ids.has(id));
+    }
+    t.players
+      .filter((p) => p.age >= 58 && p.age < 60)
+      .forEach((p) => s.news.unshift(`${p.name} anuncia que esta será una de sus últimas temporadas.`));
   });
+
   s.lineup = club.players.slice(0, BOARDS).map((p) => p.id);
   s.market = makeFreeAgents(8, Math.max(45, DIVISIONS[s.division]!.level - 4));
   s.campaign = newCampaign(1, club);

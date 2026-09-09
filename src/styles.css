@@ -88,12 +88,13 @@
     color: var(--color-foreground);
     font-family: var(--font-sans);
     background-image:
-      linear-gradient(oklch(0.2 0.04 265 / 18%), oklch(0.16 0.04 200 / 32%)),
-      url("./assets/forest-scene.jpg");
+      linear-gradient(oklch(0.2 0.04 265 / 12%), oklch(0.16 0.04 200 / 26%)),
+      url("./assets/gf-town.jpg");
     background-size: cover;
     background-position: center top;
     background-attachment: fixed;
   }
+
 
 
   h1,

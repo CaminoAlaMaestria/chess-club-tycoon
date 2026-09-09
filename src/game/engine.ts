@@ -696,7 +696,18 @@ export function newGame(clubName: string, managerName: string): GameState {
 
 
 
+/** A partir de los 40 años el nivel baja lentamente cada temporada. */
+export function applyAgeing(p: Player, s?: GameState) {
+  if (p.age < 40) return;
+  const drop = p.age >= 55 ? 3 : p.age >= 48 ? 2 : 1;
+  SKILL_KEYS.forEach((k) => (p.skills[k] = Math.max(10, p.skills[k] - drop)));
+  PIECE_KEYS.forEach((k) => (p.pieces[k] = Math.max(10, p.pieces[k] - drop)));
+  p.potential = Math.max(20, p.potential - drop);
+  if (s && p.age === 40) s.news.unshift(`${p.name} cumple 40 años: empieza a notar el peso de las partidas largas.`);
+}
+
 function strength(p: Player) {
+
   const s = p.skills;
   const core =
     s.aperturas * 0.16 +

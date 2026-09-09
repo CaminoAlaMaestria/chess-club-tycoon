@@ -60,7 +60,10 @@ export function GameLayout({ children }: { children: ReactNode }) {
               }}
             >
               <img src={s.icon} alt="" loading="lazy" width={512} height={512} className="h-14 w-14 object-contain" />
-              <span className="font-display text-base leading-none brass-text">{s.label}</span>
+              <span className="font-display text-base leading-none text-primary drop-shadow-[0_2px_0_oklch(0.18_0.04_45)]">
+                {s.label}
+              </span>
+
             </Link>
           ))}
         </nav>

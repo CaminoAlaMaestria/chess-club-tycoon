@@ -22,9 +22,10 @@ function hash(id: string) {
 }
 
 function isFemale(name: string) {
-  const first = name.split(" ")[0] ?? "";
-  return /(a|ia|ne|el)$/i.test(first) && !/(ka|sha|ba|ra\b)$/i.test("");
+  const first = (name.split(" ")[0] ?? "").toLowerCase();
+  return /(a|ia|ne|elle|ina)$/.test(first);
 }
+
 
 /** Retrato en miniatura (estilo ilustrado) asignado de forma estable a cada jugador. */
 export function portraitFor(player: Player): string {

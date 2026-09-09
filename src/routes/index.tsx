@@ -182,8 +182,9 @@ function Office() {
         </p>
       </section>
 
-      <section className="newspaper p-5">
+      <section className="pt-1">
         <h2 className="border-b-2 border-current/30 pb-2 font-display text-3xl">Sala de prensa</h2>
+
         <ul className="mt-3 space-y-2 text-sm">
           {state.news.map((n, i) => (
             <li key={i} className="border-l-2 border-current/40 pl-3 leading-snug">

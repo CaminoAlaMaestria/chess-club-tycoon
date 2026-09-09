@@ -1,4 +1,6 @@
 import { PIECE_KEYS, PIECE_LABEL, SKILL_KEYS, SKILL_LABEL, type Player } from "@/game/types";
+import { portraitFor } from "@/game/portraits";
+
 
 function Bar({ label, value }: { label: string; value: number }) {
   const tone = value >= 80 ? "var(--success)" : value >= 60 ? "var(--primary)" : value >= 45 ? "var(--warning)" : "var(--destructive)";
@@ -17,17 +19,28 @@ export function PlayerCard({ player, footer }: { player: Player; footer?: React.
   return (
     <article className="panel p-4">
       <header className="flex items-start justify-between gap-3">
-        <div>
-          <h3 className="text-xl leading-none">{player.name}</h3>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {player.country} · {player.age} años · {player.combo}
-          </p>
+        <div className="flex items-start gap-3">
+          <img
+            src={portraitFor(player)}
+            alt={`Retrato de ${player.name}`}
+            loading="lazy"
+            width={256}
+            height={256}
+            className="h-16 w-16 shrink-0 rounded-lg border-2 border-border object-cover"
+          />
+          <div>
+            <h3 className="text-xl leading-none">{player.name}</h3>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {player.country} · {player.age} años · {player.combo}
+            </p>
+          </div>
         </div>
         <div className="text-right">
           <div className="font-display text-2xl leading-none text-primary">{player.elo}</div>
           <div className="text-[10px] uppercase tracking-widest text-muted-foreground">Elo</div>
         </div>
       </header>
+
 
       <div className="mt-3 flex flex-wrap gap-2 text-[11px] text-muted-foreground">
         <span className="rounded bg-secondary px-2 py-0.5">Forma {Math.round(player.form)}</span>

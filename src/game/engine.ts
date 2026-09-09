@@ -623,6 +623,7 @@ export function startNewSeason(state: GameState): GameState {
       p.points = 0;
       p.fatigue = 0;
       p.form = 60;
+      applyAgeing(p, s);
       p.elo = computeElo(p);
     });
     t.youth.forEach((p) => {
@@ -632,7 +633,21 @@ export function startNewSeason(state: GameState): GameState {
       p.fatigue = 0;
       p.elo = computeElo(p);
     });
+    // retiradas
+    const retiring = t.players.filter((p) => p.age >= 60 && rnd() < 0.35);
+    retiring.forEach((p) => {
+      s.news.unshift(`${p.name} (${p.age} años) cuelga las piezas y se retira del ajedrez de competición.`);
+    });
+    if (t.players.length - retiring.length >= MIN_SQUAD) {
+      const ids = new Set(retiring.map((p) => p.id));
+      t.players = t.players.filter((p) => !ids.has(p.id));
+      s.lineup = s.lineup.filter((id) => !ids.has(id));
+    }
+    t.players
+      .filter((p) => p.age >= 58 && p.age < 60)
+      .forEach((p) => s.news.unshift(`${p.name} anuncia que esta será una de sus últimas temporadas.`));
   });
+
   s.lineup = club.players.slice(0, BOARDS).map((p) => p.id);
   s.market = makeFreeAgents(8, Math.max(45, DIVISIONS[s.division]!.level - 4));
   s.campaign = newCampaign(1, club);
@@ -681,7 +696,18 @@ export function newGame(clubName: string, managerName: string): GameState {
 
 
 
+/** A partir de los 40 años el nivel baja lentamente cada temporada. */
+export function applyAgeing(p: Player, s?: GameState) {
+  if (p.age < 40) return;
+  const drop = p.age >= 55 ? 3 : p.age >= 48 ? 2 : 1;
+  SKILL_KEYS.forEach((k) => (p.skills[k] = Math.max(10, p.skills[k] - drop)));
+  PIECE_KEYS.forEach((k) => (p.pieces[k] = Math.max(10, p.pieces[k] - drop)));
+  p.potential = Math.max(20, p.potential - drop);
+  if (s && p.age === 40) s.news.unshift(`${p.name} cumple 40 años: empieza a notar el peso de las partidas largas.`);
+}
+
 function strength(p: Player) {
+
   const s = p.skills;
   const core =
     s.aperturas * 0.16 +
@@ -803,7 +829,12 @@ export function playRound(state: GameState): GameState {
   s.teams.forEach((t) => {
     [...t.players, ...t.youth].forEach((p) => {
       const isYouth = t.youth.includes(p);
-      p.fatigue = Math.max(0, p.fatigue - 8 - (t.isUser ? fatigueRelief(s.club) : 0));
+      // recuperación semanal de energía (porcentaje + descanso fijo)
+      p.fatigue = Math.max(0, p.fatigue * 0.82 - 6 - (t.isUser ? fatigueRelief(s.club) : 0));
+      if (t.isUser && !isYouth && !s.lineup.includes(p.id)) {
+        p.morale = Math.max(15, p.morale - 4);
+      }
+
       if (t.isUser) p.morale = Math.min(99, p.morale + moraleBonus(s.club));
       const key = s.training[p.id];
       if (!key) return;

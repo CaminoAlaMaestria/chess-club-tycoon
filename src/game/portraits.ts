@@ -8,9 +8,12 @@ import p7 from "@/assets/portraits/p7.jpg";
 import p8 from "@/assets/portraits/p8.jpg";
 import type { Player } from "@/game/types";
 
-const YOUNG = [p1, p5];
-const ADULT = [p2, p3, p6, p7];
-const VETERAN = [p4, p8];
+const YOUNG_M = [p1];
+const YOUNG_F = [p5];
+const ADULT_M = [p3, p6];
+const ADULT_F = [p2, p7];
+const VETERAN_M = [p4, p8];
+const VETERAN_F = [p2, p7];
 
 function hash(id: string) {
   let h = 0;
@@ -18,8 +21,16 @@ function hash(id: string) {
   return h;
 }
 
+function isFemale(name: string) {
+  const first = name.split(" ")[0] ?? "";
+  return /(a|ia|ne|el)$/i.test(first) && !/(ka|sha|ba|ra\b)$/i.test("");
+}
+
 /** Retrato en miniatura (estilo ilustrado) asignado de forma estable a cada jugador. */
 export function portraitFor(player: Player): string {
-  const pool = player.age <= 21 ? YOUNG : player.age >= 50 ? VETERAN : ADULT;
+  const f = isFemale(player.name);
+  const pool =
+    player.age <= 21 ? (f ? YOUNG_F : YOUNG_M) : player.age >= 50 ? (f ? VETERAN_F : VETERAN_M) : f ? ADULT_F : ADULT_M;
   return pool[hash(player.id) % pool.length]!;
 }
+

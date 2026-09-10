@@ -52,7 +52,7 @@ export function GameLayout({ children }: { children: ReactNode }) {
           </button>
         </header>
 
-        <nav className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+        <nav className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-5 lg:grid-cols-10">
           {SECTIONS.map((s) => (
             <Link
               key={s.to}

@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { GameLayout } from "@/components/game/Layout";
 import { useGame } from "@/game/store";
 import { standings } from "@/game/engine";

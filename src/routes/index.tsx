@@ -77,18 +77,30 @@ function Office() {
           ))}
         </div>
 
-        <Link
-          to="/logros"
-          className="parchment-card mt-4 flex items-center justify-between px-4 py-3 transition-transform hover:-translate-y-0.5"
-        >
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest opacity-70">Logros desbloqueados</p>
-            <p className="font-display text-2xl">
-              {unlockedCount(state)}/{ACHIEVEMENTS.length}
-            </p>
-          </div>
-          <span className="text-sm font-bold">Ver logros →</span>
-        </Link>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <Link
+            to="/logros"
+            className="parchment-card flex items-center justify-between px-4 py-3 transition-transform hover:-translate-y-0.5"
+          >
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-widest opacity-70">Logros desbloqueados</p>
+              <p className="font-display text-2xl">
+                {unlockedCount(state)}/{ACHIEVEMENTS.length}
+              </p>
+            </div>
+            <span className="text-sm font-bold">Ver logros →</span>
+          </Link>
+          <Link
+            to="/club"
+            className="parchment-card flex items-center justify-between px-4 py-3 transition-transform hover:-translate-y-0.5"
+          >
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-widest opacity-70">El club</p>
+              <p className="font-display text-2xl">Sala de juego</p>
+            </div>
+            <span className="text-sm font-bold">Gestionar →</span>
+          </Link>
+        </div>
 
 
         <div className="parchment-card mt-6 p-4">

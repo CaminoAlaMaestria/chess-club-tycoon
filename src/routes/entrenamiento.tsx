@@ -29,10 +29,17 @@ function Training() {
 
   return (
     <div>
-      <h1 className="text-4xl leading-none">Entrenamiento</h1>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Cada jornada disputada aplica una sesión. La mejora depende del potencial restante del jugador.
-      </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-4xl leading-none">Entrenamiento</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Cada jornada disputada aplica una sesión. La mejora depende del potencial restante del jugador.
+          </p>
+        </div>
+        <Link to="/campana" className="wood-sign px-4 py-2 font-display text-lg tracking-wide brass-text">
+          CAMPAÑA DE OBJETIVOS
+        </Link>
+      </div>
 
       <div className="panel mt-6 overflow-x-auto">
         <table className="w-full text-sm">

@@ -32,7 +32,12 @@ function League() {
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       <section className="panel overflow-x-auto lg:col-span-2">
-        <h1 className="px-4 pt-4 text-3xl leading-none">Clasificación</h1>
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
+          <h1 className="text-3xl leading-none">Clasificación</h1>
+          <Link to="/categorias" className="wood-sign px-3 py-1.5 font-display text-base tracking-wide brass-text">
+            CATEGORÍAS
+          </Link>
+        </div>
         <table className="mt-3 w-full text-sm">
           <thead className="text-left text-[10px] uppercase tracking-widest text-muted-foreground">
             <tr className="border-b border-border">

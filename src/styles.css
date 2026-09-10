@@ -188,13 +188,13 @@
 
 @utility wood-sign {
   position: relative;
-  background-color: oklch(0.36 0.06 58 / 58%);
+  background-color: oklch(0.36 0.06 58 / 42%);
   background-image:
-    repeating-linear-gradient(90deg, oklch(1 0 0 / 5%) 0 3px, transparent 3px 11px),
-    linear-gradient(180deg, oklch(0.46 0.07 62) 0%, oklch(0.34 0.06 56) 60%, oklch(0.28 0.05 52) 100%);
-  border: 3px solid oklch(0.22 0.04 45 / 72%);
+    repeating-linear-gradient(90deg, oklch(1 0 0 / 6%) 0 3px, transparent 3px 11px),
+    linear-gradient(180deg, oklch(0.46 0.07 62 / 62%) 0%, oklch(0.34 0.06 56 / 70%) 60%, oklch(0.28 0.05 52 / 76%) 100%);
+  border: 3px solid oklch(0.22 0.04 45 / 62%);
   border-radius: 14px;
-  backdrop-filter: blur(10px) saturate(125%);
+  backdrop-filter: blur(12px) saturate(130%);
   box-shadow:
     0 2px 0 0 oklch(1 0 0 / 16%) inset,
     0 -6px 12px -8px oklch(0 0 0 / 60%) inset,
@@ -217,13 +217,13 @@
 }
 
 @utility cabinet {
-  background-color: oklch(0.35 0.06 55 / 55%);
+  background-color: oklch(0.35 0.06 55 / 40%);
   background-image:
-    repeating-linear-gradient(90deg, oklch(1 0 0 / 4%) 0 3px, transparent 3px 10px),
-    linear-gradient(180deg, oklch(0.4 0.07 55) 0%, oklch(0.3 0.06 50) 100%);
-  border: 4px solid oklch(0.22 0.04 42 / 72%);
+    repeating-linear-gradient(90deg, oklch(1 0 0 / 5%) 0 3px, transparent 3px 10px),
+    linear-gradient(180deg, oklch(0.4 0.07 55 / 60%) 0%, oklch(0.3 0.06 50 / 68%) 100%);
+  border: 4px solid oklch(0.22 0.04 42 / 62%);
   border-radius: 16px;
-  backdrop-filter: blur(12px) saturate(130%);
+  backdrop-filter: blur(14px) saturate(135%);
   box-shadow:
     0 3px 0 0 oklch(1 0 0 / 14%) inset,
     0 18px 34px -18px oklch(0 0 0 / 85%);

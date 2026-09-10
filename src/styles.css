@@ -69,7 +69,7 @@
   --board-light: oklch(0.88 0.05 85);
   --board-dark: oklch(0.38 0.06 55);
   --gradient-felt: linear-gradient(165deg, oklch(0.31 0.05 62) 0%, oklch(0.23 0.04 58) 100%);
-  --gradient-wood: linear-gradient(180deg, oklch(0.4 0.06 60) 0%, oklch(0.29 0.05 55) 55%, oklch(0.24 0.04 52) 100%);
+  --gradient-wood: linear-gradient(180deg, oklch(0.4 0.06 60 / 62%) 0%, oklch(0.29 0.05 55 / 70%) 55%, oklch(0.24 0.04 52 / 76%) 100%);
   --gradient-brass: linear-gradient(100deg, oklch(0.88 0.14 88), oklch(0.68 0.14 58));
   --gradient-parchment: linear-gradient(170deg, oklch(0.9 0.05 88) 0%, oklch(0.82 0.06 78) 100%);
 }
@@ -106,21 +106,23 @@
   }
 }
 
-/* Paneles de madera tallada */
+/* Paneles de madera tallada (efecto cristal/transparente) */
 @utility panel {
   position: relative;
+  background-color: oklch(0.35 0.05 58 / 40%);
   background-image:
     repeating-linear-gradient(
       90deg,
-      oklch(1 0 0 / 3%) 0 2px,
+      oklch(1 0 0 / 5%) 0 2px,
       transparent 2px 7px
     ),
     var(--gradient-wood);
-  border: 2px solid oklch(0.5 0.07 58);
+  border: 2px solid oklch(0.55 0.07 58 / 60%);
   border-radius: var(--radius-lg);
+  backdrop-filter: blur(14px) saturate(135%);
   box-shadow:
     0 0 0 1px oklch(0.22 0.04 50) inset,
-    0 2px 0 0 oklch(1 0 0 / 8%) inset,
+    0 2px 0 0 oklch(1 0 0 / 10%) inset,
     0 18px 40px -18px oklch(0 0 0 / 85%);
 }
 
@@ -135,11 +137,13 @@
 }
 
 @utility wood-button {
+  background-color: oklch(0.38 0.06 58 / 42%);
   background-image: var(--gradient-wood);
-  border: 2px solid oklch(0.52 0.08 58);
+  border: 2px solid oklch(0.55 0.08 58 / 62%);
   border-radius: var(--radius-md);
+  backdrop-filter: blur(12px) saturate(130%);
   box-shadow:
-    0 2px 0 0 oklch(1 0 0 / 10%) inset,
+    0 2px 0 0 oklch(1 0 0 / 12%) inset,
     0 4px 0 0 oklch(0.2 0.03 50);
   transition: transform 120ms ease, filter 120ms ease;
 }
@@ -184,18 +188,20 @@
 
 @utility wood-sign {
   position: relative;
+  background-color: oklch(0.36 0.06 58 / 42%);
   background-image:
-    repeating-linear-gradient(90deg, oklch(1 0 0 / 4%) 0 3px, transparent 3px 11px),
-    linear-gradient(180deg, oklch(0.46 0.07 62) 0%, oklch(0.34 0.06 56) 60%, oklch(0.28 0.05 52) 100%);
-  border: 3px solid oklch(0.19 0.04 45);
+    repeating-linear-gradient(90deg, oklch(1 0 0 / 6%) 0 3px, transparent 3px 11px),
+    linear-gradient(180deg, oklch(0.46 0.07 62 / 62%) 0%, oklch(0.34 0.06 56 / 70%) 60%, oklch(0.28 0.05 52 / 76%) 100%);
+  border: 3px solid oklch(0.22 0.04 45 / 62%);
   border-radius: 14px;
+  backdrop-filter: blur(12px) saturate(130%);
   box-shadow:
-    0 2px 0 0 oklch(1 0 0 / 14%) inset,
+    0 2px 0 0 oklch(1 0 0 / 16%) inset,
     0 -6px 12px -8px oklch(0 0 0 / 60%) inset,
-    0 6px 0 0 oklch(0.19 0.04 45),
+    0 6px 0 0 oklch(0.19 0.04 45 / 85%),
     0 16px 26px -14px oklch(0 0 0 / 70%);
   color: oklch(0.95 0.04 88);
-  text-shadow: 0 2px 0 oklch(0.2 0.04 45 / 85%);
+  text-shadow: 0 2px 0 oklch(0.2 0.04 45 / 90%);
 }
 
 @utility parchment-card {
@@ -211,19 +217,21 @@
 }
 
 @utility cabinet {
+  background-color: oklch(0.35 0.06 55 / 40%);
   background-image:
-    repeating-linear-gradient(90deg, oklch(1 0 0 / 3%) 0 3px, transparent 3px 10px),
-    linear-gradient(180deg, oklch(0.4 0.07 55) 0%, oklch(0.3 0.06 50) 100%);
-  border: 4px solid oklch(0.19 0.04 42);
+    repeating-linear-gradient(90deg, oklch(1 0 0 / 5%) 0 3px, transparent 3px 10px),
+    linear-gradient(180deg, oklch(0.4 0.07 55 / 60%) 0%, oklch(0.3 0.06 50 / 68%) 100%);
+  border: 4px solid oklch(0.22 0.04 42 / 62%);
   border-radius: 16px;
+  backdrop-filter: blur(14px) saturate(135%);
   box-shadow:
-    0 3px 0 0 oklch(1 0 0 / 12%) inset,
+    0 3px 0 0 oklch(1 0 0 / 14%) inset,
     0 18px 34px -18px oklch(0 0 0 / 85%);
 }
 
 @utility shelf-row {
   position: relative;
-  border-bottom: 8px solid oklch(0.26 0.05 46);
+  border-bottom: 8px solid oklch(0.26 0.05 46 / 72%);
   border-radius: 4px;
   background-image: linear-gradient(180deg, transparent 60%, oklch(0 0 0 / 22%) 100%);
 }

@@ -69,7 +69,7 @@
   --board-light: oklch(0.88 0.05 85);
   --board-dark: oklch(0.38 0.06 55);
   --gradient-felt: linear-gradient(165deg, oklch(0.31 0.05 62) 0%, oklch(0.23 0.04 58) 100%);
-  --gradient-wood: linear-gradient(180deg, oklch(0.4 0.06 60) 0%, oklch(0.29 0.05 55) 55%, oklch(0.24 0.04 52) 100%);
+  --gradient-wood: linear-gradient(180deg, oklch(0.4 0.06 60 / 62%) 0%, oklch(0.29 0.05 55 / 70%) 55%, oklch(0.24 0.04 52 / 76%) 100%);
   --gradient-brass: linear-gradient(100deg, oklch(0.88 0.14 88), oklch(0.68 0.14 58));
   --gradient-parchment: linear-gradient(170deg, oklch(0.9 0.05 88) 0%, oklch(0.82 0.06 78) 100%);
 }

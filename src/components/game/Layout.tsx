@@ -19,13 +19,9 @@ const SECTIONS = [
   { to: "/temporada", label: "Temporada", icon: icTemporada },
   { to: "/plantilla", label: "Plantilla", icon: icPlantilla },
   { to: "/entrenamiento", label: "Entrenamiento", icon: icEntreno },
-  { to: "/campana", label: "Campaña", icon: icCampana },
   { to: "/mercado", label: "Mercado", icon: icMercado },
   { to: "/cantera", label: "Cantera", icon: icCantera },
-  { to: "/club", label: "Club", icon: icClub },
   { to: "/liga", label: "Liga", icon: icLiga },
-  { to: "/categorias", label: "Categorías", icon: icCategorias },
-  { to: "/logros", label: "Logros", icon: icLogros },
 ] as const;
 
 export function GameLayout({ children }: { children: ReactNode }) {
@@ -52,7 +48,7 @@ export function GameLayout({ children }: { children: ReactNode }) {
           </button>
         </header>
 
-        <nav className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-5 lg:grid-cols-10">
+        <nav className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {SECTIONS.map((s) => (
             <Link
               key={s.to}

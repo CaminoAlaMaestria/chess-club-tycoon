@@ -9,11 +9,7 @@ import icPlantilla from "@/assets/icons/plantilla.png";
 import icEntreno from "@/assets/icons/entrenamiento.png";
 import icMercado from "@/assets/icons/mercado.png";
 import icCantera from "@/assets/icons/cantera.png";
-import icClub from "@/assets/icons/club.png";
 import icLiga from "@/assets/icons/liga.png";
-import icLogros from "@/assets/icons/logros.png";
-import icCampana from "@/assets/icons/campana.png";
-import icCategorias from "@/assets/icons/categorias.png";
 
 const SECTIONS = [
   { to: "/temporada", label: "Temporada", icon: icTemporada },

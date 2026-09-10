@@ -109,17 +109,17 @@
 /* Paneles de madera tallada (efecto cristal/transparente) */
 @utility panel {
   position: relative;
-  background-color: oklch(0.35 0.05 58 / 55%);
+  background-color: oklch(0.35 0.05 58 / 40%);
   background-image:
     repeating-linear-gradient(
       90deg,
-      oklch(1 0 0 / 4%) 0 2px,
+      oklch(1 0 0 / 5%) 0 2px,
       transparent 2px 7px
     ),
     var(--gradient-wood);
-  border: 2px solid oklch(0.55 0.07 58 / 70%);
+  border: 2px solid oklch(0.55 0.07 58 / 60%);
   border-radius: var(--radius-lg);
-  backdrop-filter: blur(12px) saturate(130%);
+  backdrop-filter: blur(14px) saturate(135%);
   box-shadow:
     0 0 0 1px oklch(0.22 0.04 50) inset,
     0 2px 0 0 oklch(1 0 0 / 10%) inset,
@@ -137,11 +137,11 @@
 }
 
 @utility wood-button {
-  background-color: oklch(0.38 0.06 58 / 58%);
+  background-color: oklch(0.38 0.06 58 / 42%);
   background-image: var(--gradient-wood);
-  border: 2px solid oklch(0.55 0.08 58 / 72%);
+  border: 2px solid oklch(0.55 0.08 58 / 62%);
   border-radius: var(--radius-md);
-  backdrop-filter: blur(10px) saturate(125%);
+  backdrop-filter: blur(12px) saturate(130%);
   box-shadow:
     0 2px 0 0 oklch(1 0 0 / 12%) inset,
     0 4px 0 0 oklch(0.2 0.03 50);

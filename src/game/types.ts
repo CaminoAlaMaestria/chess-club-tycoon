@@ -181,6 +181,10 @@ export type GameState = {
   palmares: { season: number; position: number; points: number; division: number; movement?: string }[];
   club: ClubHouse;
   achievements: UnlockedAchievement[];
+  /** Técnicos contratados por rol (id del candidato). */
+  staff: Record<string, string | null>;
+  /** Entrenamiento automático del primer entrenador. */
+  autoTraining: boolean;
 };
 
 

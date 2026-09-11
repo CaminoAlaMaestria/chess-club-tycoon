@@ -16,6 +16,17 @@ import {
   type TrainingKey,
 } from "./types";
 import { clubIncome, fatigueRelief, moraleBonus, newClubHouse, trainingBonus } from "./club";
+import {
+  autoTrainingCost,
+  festivalLevelBonus,
+  festivalStarBonus,
+  fatigueStaffRelief,
+  filialEligible,
+  moraleStaffBonus,
+  seniorTrainingBonus,
+  staffWages,
+  youthTrainingBonus,
+} from "./staff";
 
 
 export const BOARDS = 4;
@@ -478,8 +489,8 @@ export function runFestival(state: GameState): { state: GameState; signed: Playe
   let msg: string;
   let signed: Player | null = null;
   if (roll < 0.8 && club.players.length < squadLimit(s)) {
-    const star = rnd() < 0.0625; // 5% del total de partidas
-    const p = makePlayer(star ? 92 : 54 + ri(-6, 10));
+    const star = rnd() < 0.0625 + festivalStarBonus(s); // 5% del total de partidas (+ redes sociales)
+    const p = makePlayer(star ? 92 : 54 + ri(-6, 10) + festivalLevelBonus(s));
     if (star) {
       SKILL_KEYS.forEach((k) => (p.skills[k] = Math.max(p.skills[k]!, 88 + ri(0, 11))));
       PIECE_KEYS.forEach((k) => (p.pieces[k] = Math.max(p.pieces[k]!, 86 + ri(0, 13))));
@@ -688,6 +699,8 @@ export function newGame(clubName: string, managerName: string): GameState {
     palmares: [],
     club: newClubHouse(),
     achievements: [],
+    staff: {},
+    autoTraining: false,
     news: [
       `${managerName} toma las riendas de ${clubName}. Comienza la Interclubs 2026 en ${divisionName(division)}.`,
     ],
@@ -761,6 +774,26 @@ export function playRound(state: GameState): GameState {
   const fixtures = s.fixtures.filter((f) => f.round === s.round);
   const byId = new Map(s.teams.map((t) => [t.id, t]));
 
+  // entrenamiento automático dirigido por el primer entrenador
+  const autoClub = s.teams.find((t) => t.isUser);
+  if (s.autoTraining && autoClub) {
+    const cost = autoTrainingCost(s);
+    autoClub.budget -= cost;
+    s.news.unshift(`Entrenamiento automático del cuerpo técnico: -${cost.toLocaleString("es-ES")} €.`);
+    [...autoClub.players, ...autoClub.youth].forEach((p) => {
+      let best: TrainingKey = "medioJuego";
+      let room = -1;
+      TRAINING_KEYS.forEach((k) => {
+        const r = p.potential - traitValue(p, k);
+        if (r > room) {
+          room = r;
+          best = k;
+        }
+      });
+      s.training[p.id] = best;
+    });
+  }
+
   fixtures.forEach((f) => {
     const home = byId.get(f.homeId)!;
     const away = byId.get(f.awayId)!;
@@ -830,18 +863,23 @@ export function playRound(state: GameState): GameState {
     [...t.players, ...t.youth].forEach((p) => {
       const isYouth = t.youth.includes(p);
       // recuperación semanal de energía (porcentaje + descanso fijo)
-      p.fatigue = Math.max(0, p.fatigue * 0.82 - 6 - (t.isUser ? fatigueRelief(s.club) : 0));
+      p.fatigue = Math.max(
+        0,
+        p.fatigue * 0.82 - 6 - (t.isUser ? fatigueRelief(s.club) + fatigueStaffRelief(s) : 0),
+      );
       if (t.isUser && !isYouth && !s.lineup.includes(p.id)) {
         p.morale = Math.max(15, p.morale - 4);
       }
 
-      if (t.isUser) p.morale = Math.min(99, p.morale + moraleBonus(s.club));
+      if (t.isUser) p.morale = Math.min(99, p.morale + moraleBonus(s.club) + moraleStaffBonus(s));
       const key = s.training[p.id];
       if (!key) return;
       const isSkill = (SKILL_KEYS as string[]).includes(key);
       const cur = isSkill ? p.skills[key as SkillKey] : p.pieces[key as PieceKey];
       const room = p.potential - cur;
-      const chance = (isYouth ? 0.8 : 0.55) + (t.isUser ? trainingBonus(s.club) : 0);
+      const chance =
+        (isYouth ? 0.8 : 0.55) +
+        (t.isUser ? trainingBonus(s.club) + (isYouth ? youthTrainingBonus(s) : seniorTrainingBonus(s)) : 0);
       const gain = room > 0 && rnd() < chance ? Math.min(3, Math.max(1, Math.round(room / (isYouth ? 8 : 12)))) : 0;
       if (gain) {
         if (isSkill) p.skills[key as SkillKey] = Math.min(99, cur + gain);
@@ -861,6 +899,11 @@ export function playRound(state: GameState): GameState {
   const wages = Math.round(club.players.reduce((a, p) => a + p.salary, 0) / 14);
   club.budget -= wages;
   s.news.unshift(`Nóminas de la jornada: -${wages.toLocaleString("es-ES")} €.`);
+  const staffPay = staffWages(s);
+  if (staffPay > 0) {
+    club.budget -= staffPay;
+    s.news.unshift(`Cuerpo técnico: -${staffPay.toLocaleString("es-ES")} €.`);
+  }
   if (s.filiales.length > 0) {
     const upkeep = s.filiales.length * FILIAL_UPKEEP;
     club.budget -= upkeep;
@@ -868,9 +911,19 @@ export function playRound(state: GameState): GameState {
       `Mantenimiento de filiales (${s.filiales.map((f) => f.letter).join(", ")}): -${upkeep.toLocaleString("es-ES")} €.`,
     );
     s.filiales.forEach((f) => {
+      const squad = filialEligible(s, f.letter);
+      const avg = squad.length ? squad.slice(0, BOARDS).reduce((a, p) => a + p.elo, 0) / Math.min(BOARDS, squad.length) : 0;
+      const edge =
+        squad.length < BOARDS ? -0.25 : Math.max(-0.2, Math.min(0.35, (avg - DIVISIONS[f.division]!.level * 20 - 400) / 900));
       const r = rnd();
-      const edge = 0.3 + (s.division + 1 + FILIAL_LETTERS.indexOf(f.letter) - s.division) * 0.02;
       f.played += 1;
+      if (squad.length < BOARDS) {
+        s.news.unshift(
+          `El equipo ${f.letter} no reúne 4 alineables (del ${filialMinRankLabel(f.letter)} del ranking hacia abajo) y pierde por incomparecencia.`,
+        );
+        f.lost += 1;
+        return;
+      }
       if (r < 0.34 + edge * 0.3) {
         f.won += 1;
         f.pts += 3;

@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { GameLayout } from "@/components/game/Layout";
 import { useGame, useUserTeam } from "@/game/store";
 import { standings } from "@/game/engine";
-import { clubIncome } from "@/game/club";
+
 import { ACHIEVEMENTS, unlockedCount } from "@/game/achievements";
 
 export const Route = createFileRoute("/")({
@@ -161,39 +161,6 @@ function Office() {
       </section>
 
       <aside className="space-y-6">
-      <section className="cabinet p-4">
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 className="font-display text-3xl brass-text">Vitrina</h2>
-          <Link to="/club" className="text-xs font-semibold text-primary hover:underline">
-            Sala de juego
-          </Link>
-        </div>
-        <div className="mt-3 space-y-3">
-          {[0, 1].map((row) => (
-            <div key={row} className="shelf-row grid grid-cols-4 gap-2 pb-2">
-              {Array.from({ length: 4 }).map((_, c) => {
-                const t = state.club.trophies[row * 4 + c];
-                return (
-                  <div
-                    key={c}
-                    title={t ? `${t.title} (${t.season})` : "Hueco libre"}
-                    className={`flex aspect-square items-end justify-center pb-1 text-3xl ${
-                      t ? "drop-shadow-[0_4px_6px_oklch(0_0_0/0.6)]" : "opacity-20"
-                    }`}
-                  >
-                    {t?.icon ?? "▫"}
-                  </div>
-                );
-              })}
-            </div>
-          ))}
-        </div>
-        <p className="mt-3 text-xs text-foreground/80">
-          {state.club.trophies.length} trofeos · ingresos del club {clubIncome(state.club).toLocaleString("es-ES")} € por
-          jornada
-        </p>
-      </section>
-
       <section className="pt-1">
         <h2 className="border-b-2 border-current/30 pb-2 font-display text-3xl">Sala de prensa</h2>
 

@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { GameLayout } from "@/components/game/Layout";
 import { PlayerCard } from "@/components/game/PlayerCard";
 import { useUserTeam } from "@/game/store";
@@ -29,7 +29,12 @@ function Squad() {
 
   return (
     <div>
-      <h1 className="text-4xl leading-none">Plantilla</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-4xl leading-none">Plantilla</h1>
+        <Link to="/cantera" className="wood-sign px-3 py-1.5 font-display text-base tracking-wide brass-text">
+          CANTERA
+        </Link>
+      </div>
       <p className="mt-1 text-sm text-muted-foreground">{team.name} · {players.length} ajedrecistas</p>
       <div className="mt-6 grid gap-4 md:grid-cols-2">
         {players.map((p) => (

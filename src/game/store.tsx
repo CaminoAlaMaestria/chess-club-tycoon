@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
+  FILIAL_LETTERS,
   MIN_SQUAD,
   START_DIVISION,
   createFilial,
@@ -32,7 +33,15 @@ import {
   checkAfterSponsor,
   checkAchievements,
 } from "./achievements";
-import { STAFF_CANDIDATES, buyDiscount, hired, roleLabel, saleMultiplier, type StaffRole } from "./staff";
+import {
+  FILIAL_ROLE,
+  STAFF_CANDIDATES,
+  buyDiscount,
+  hired,
+  roleLabel,
+  saleMultiplier,
+  type StaffRole,
+} from "./staff";
 import type { GameState, TrainingKey } from "./types";
 
 const KEY = "interclubs-manager-26";

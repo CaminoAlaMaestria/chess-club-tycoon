@@ -8,7 +8,7 @@ import icTemporada from "@/assets/icons/temporada.png";
 import icPlantilla from "@/assets/icons/plantilla.png";
 import icEntreno from "@/assets/icons/entrenamiento.png";
 import icMercado from "@/assets/icons/mercado.png";
-import icCantera from "@/assets/icons/cantera.png";
+import icTecnico from "@/assets/icons/tecnico.png";
 import icLiga from "@/assets/icons/liga.png";
 
 const SECTIONS = [
@@ -16,7 +16,7 @@ const SECTIONS = [
   { to: "/plantilla", label: "Plantilla", icon: icPlantilla },
   { to: "/entrenamiento", label: "Entrenamiento", icon: icEntreno },
   { to: "/mercado", label: "Mercado", icon: icMercado },
-  { to: "/cantera", label: "Cantera", icon: icCantera },
+  { to: "/tecnico", label: "Dpto. técnico", icon: icTecnico },
   { to: "/liga", label: "Liga", icon: icLiga },
 ] as const;
 

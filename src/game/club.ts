@@ -227,10 +227,11 @@ export function buyEquipment(state: GameState, itemId: string): GameState {
   if (!item) return state;
   const s: GameState = structuredClone(state);
   const team = s.teams.find((t) => t.isUser)!;
-  if (ownedCount(s.club, itemId) >= item.max || team.budget < item.price) return state;
-  team.budget -= item.price;
+  const price = Math.round(item.price * buyDiscount(s));
+  if (ownedCount(s.club, itemId) >= item.max || team.budget < price) return state;
+  team.budget -= price;
   s.club.equipment[itemId] = ownedCount(s.club, itemId) + 1;
-  s.news = [`Material: ${item.name} instalado en la sala de juego (-${item.price.toLocaleString("es-ES")} €).`, ...s.news].slice(0, 25);
+  s.news = [`Material: ${item.name} instalado en la sala de juego (-${price.toLocaleString("es-ES")} €).`, ...s.news].slice(0, 25);
   return s;
 }
 

@@ -32,6 +32,7 @@ import {
   checkAfterSponsor,
   checkAchievements,
 } from "./achievements";
+import { STAFF_CANDIDATES, buyDiscount, hired, roleLabel, saleMultiplier, type StaffRole } from "./staff";
 import type { GameState, TrainingKey } from "./types";
 
 const KEY = "interclubs-manager-26";
@@ -56,6 +57,9 @@ type Ctx = {
   signSponsor: (sponsorId: string) => void;
   holdEvent: (kind: string) => void;
   claimGrant: (grantId: string) => void;
+  hireStaff: (candidateId: string) => { ok: boolean; message: string };
+  fireStaff: (role: StaffRole) => void;
+  toggleAutoTraining: () => void;
 };
 
 
@@ -95,6 +99,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
         if (!loaded.filiales) loaded.filiales = [];
         if (!loaded.club) loaded.club = newClubHouse();
         if (!loaded.achievements) loaded.achievements = [];
+        // partidas guardadas antes del departamento técnico
+        if (!loaded.staff) loaded.staff = {};
+        if (loaded.autoTraining === undefined) loaded.autoTraining = false;
         setState(loaded);
 
       }

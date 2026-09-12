@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { GameLayout } from "@/components/game/Layout";
 import { useGame } from "@/game/store";
-import { standings } from "@/game/engine";
+import { divisionName, standings } from "@/game/engine";
+import { filialMinRankLabel } from "@/game/staff";
 
 export const Route = createFileRoute("/liga")({
   head: () => ({
@@ -117,6 +118,7 @@ function League() {
             ))}
           </ul>
         )}
+      </section>
       </aside>
     </div>
   );

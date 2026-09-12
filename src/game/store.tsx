@@ -133,7 +133,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       const club = state.teams.find((t) => t.isUser);
       const player = state.market.find((p) => p.id === playerId);
       if (!club || !player) return { ok: false, message: "Ese jugador ya no está disponible." };
-      const price = playerValue(player);
+      const price = Math.round(playerValue(player) * buyDiscount(state));
       if (club.players.length >= squadLimit(state))
         return { ok: false, message: `La plantilla está llena (máx. ${squadLimit(state)}).` };
       if (club.budget < price) return { ok: false, message: "Presupuesto insuficiente para este fichaje." };
@@ -167,7 +167,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       if (!club || !player) return { ok: false, message: "Ese jugador ya no está en tu plantilla." };
       if (club.players.length <= MIN_SQUAD)
         return { ok: false, message: `Necesitas al menos ${MIN_SQUAD} jugadores en plantilla.` };
-      const fee = Math.round(playerValue(player) * 0.7);
+      const fee = Math.round(playerValue(player) * 0.7 * saleMultiplier(state));
 
       setState((s) =>
         s
@@ -270,6 +270,13 @@ export function GameProvider({ children }: { children: ReactNode }) {
     const cost = nextFilialCost(state);
     if (!club) return { ok: false, message: "No hay club." };
     if (cost === null) return { ok: false, message: "Ya tienes los equipos B, C y D." };
+    const letter = FILIAL_LETTERS[state.filiales.length]!;
+    const role = FILIAL_ROLE[letter]!;
+    if (!hired(state, role))
+      return {
+        ok: false,
+        message: `Primero debes fichar al ${roleLabel(role).toLowerCase()} en el departamento técnico.`,
+      };
     if (club.budget < cost) return { ok: false, message: "Presupuesto insuficiente para inscribir el filial." };
     setState((s) => (s ? checkAchievements(createFilial(s)) : s));
     return { ok: true, message: `Filial inscrito por ${cost.toLocaleString("es-ES")} €.` };
@@ -289,15 +296,62 @@ export function GameProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const hireStaff = useCallback(
+    (candidateId: string) => {
+      if (!state) return { ok: false, message: "No hay partida en curso." };
+      const cand = STAFF_CANDIDATES.find((c) => c.id === candidateId);
+      const club = state.teams.find((t) => t.isUser);
+      if (!cand || !club) return { ok: false, message: "Ese técnico ya no está disponible." };
+      if (state.staff?.[cand.role] === cand.id) return { ok: false, message: "Ya trabaja en el club." };
+      if (club.budget < cand.hire) return { ok: false, message: "Presupuesto insuficiente para este fichaje." };
+      setState((s) =>
+        s
+          ? {
+              ...s,
+              teams: s.teams.map((t) => (t.isUser ? { ...t, budget: t.budget - cand.hire } : t)),
+              staff: { ...s.staff, [cand.role]: cand.id },
+              news: [
+                `Departamento técnico: ${cand.name} firma como ${roleLabel(cand.role).toLowerCase()} (-${cand.hire.toLocaleString("es-ES")} €).`,
+                ...s.news,
+              ].slice(0, 25),
+            }
+          : s,
+      );
+      return { ok: true, message: `${cand.name} se incorpora al cuerpo técnico.` };
+    },
+    [state],
+  );
+
+  const fireStaff = useCallback(
+    (role: StaffRole) =>
+      setState((s) => {
+        if (!s) return s;
+        const cur = s.staff?.[role];
+        if (!cur) return s;
+        const cand = STAFF_CANDIDATES.find((c) => c.id === cur);
+        return {
+          ...s,
+          staff: { ...s.staff, [role]: null },
+          news: [`${cand?.name ?? "Un técnico"} deja el club.`, ...s.news].slice(0, 25),
+        };
+      }),
+    [],
+  );
+
+  const toggleAutoTraining = useCallback(
+    () => setState((s) => (s ? { ...s, autoTraining: !s.autoTraining } : s)),
+    [],
+  );
+
   const value = useMemo(
     () => ({
       state, start, reset, next, setTraining, setLineup, signPlayer, sellPlayer, promoteYouth, scoutYouth,
       acceptInvite, holdFestival, beginLeague, newSeason, buyFilial,
-      buyEquipment, signSponsor, holdEvent, claimGrant,
+      buyEquipment, signSponsor, holdEvent, claimGrant, hireStaff, fireStaff, toggleAutoTraining,
     }),
     [state, start, reset, next, setTraining, setLineup, signPlayer, sellPlayer, promoteYouth, scoutYouth,
       acceptInvite, holdFestival, beginLeague, newSeason, buyFilial,
-      buyEquipment, signSponsor, holdEvent, claimGrant],
+      buyEquipment, signSponsor, holdEvent, claimGrant, hireStaff, fireStaff, toggleAutoTraining],
   );
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;

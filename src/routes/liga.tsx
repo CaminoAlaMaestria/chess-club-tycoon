@@ -34,9 +34,14 @@ function League() {
       <section className="panel overflow-x-auto lg:col-span-2">
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
           <h1 className="text-3xl leading-none">Clasificación</h1>
-          <Link to="/categorias" className="wood-sign px-3 py-1.5 font-display text-base tracking-wide brass-text">
-            CATEGORÍAS
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/liga-cantera" className="wood-sign px-3 py-1.5 font-display text-base tracking-wide brass-text">
+              LIGA CANTERA
+            </Link>
+            <Link to="/categorias" className="wood-sign px-3 py-1.5 font-display text-base tracking-wide brass-text">
+              CATEGORÍAS
+            </Link>
+          </div>
         </div>
         <table className="mt-3 w-full text-sm">
           <thead className="text-left text-[10px] uppercase tracking-widest text-muted-foreground">
@@ -73,7 +78,32 @@ function League() {
         </table>
       </section>
 
-      <aside className="panel p-4">
+      <aside className="space-y-6">
+      <section className="panel p-4">
+        <h2 className="text-2xl">Categorías inferiores</h2>
+        {state.filiales.length === 0 ? (
+          <p className="mt-2 text-sm text-muted-foreground">
+            Aún no tienes equipos B, C o D. Ficha a su entrenador en el departamento técnico e inscríbelos desde
+            Categorías.
+          </p>
+        ) : (
+          <ul className="mt-3 space-y-2 text-sm">
+            {state.filiales.map((f) => (
+              <li key={f.id} className="rounded-md border border-border bg-background/40 p-2">
+                <div className="font-semibold">
+                  {userShort} {f.letter} · {divisionName(f.division)}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  {f.played} PJ · {f.won}G {f.drawn}E {f.lost}P · {f.pts} pts · alineables desde el{" "}
+                  {filialMinRankLabel(f.letter)} del ranking
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="panel p-4">
         <h2 className="text-2xl">Jornada {lastRound > 0 ? lastRound : "—"}</h2>
         {results.length === 0 ? (
           <p className="mt-2 text-sm text-muted-foreground">Aún no se ha disputado ninguna jornada.</p>

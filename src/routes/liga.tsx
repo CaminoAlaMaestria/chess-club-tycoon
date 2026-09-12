@@ -27,6 +27,7 @@ function League() {
   const { state } = useGame();
   if (!state) return null;
   const table = standings(state);
+  const userShort = state.teams.find((t) => t.isUser)?.short ?? "";
   const lastRound = state.round - 1;
   const results = state.results.filter((r) => r.round === lastRound);
 

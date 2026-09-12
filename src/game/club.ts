@@ -1,4 +1,5 @@
 import type { ClubHouse, EquipmentItem, GameState, GrantDef, SponsorDef, Trophy } from "./types";
+import { buyDiscount } from "./staff";
 
 /** Material que se puede comprar para la sala de juego del club. */
 export const EQUIPMENT: EquipmentItem[] = [

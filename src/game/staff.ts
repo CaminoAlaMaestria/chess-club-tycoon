@@ -123,6 +123,10 @@ export function filialMinRank(letter: string) {
   return { B: 4, C: 8, D: 12 }[letter] ?? 4;
 }
 
+export function filialMinRankLabel(letter: string) {
+  return `${filialMinRank(letter) + 1}º`;
+}
+
 /** Jugadores alineables en un filial: fuera del once del equipo A y por debajo del corte de ranking. */
 export function filialEligible(state: GameState, letter: string) {
   const club = state.teams.find((t) => t.isUser);

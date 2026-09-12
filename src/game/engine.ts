@@ -22,6 +22,7 @@ import {
   festivalStarBonus,
   fatigueStaffRelief,
   filialEligible,
+  filialMinRankLabel,
   moraleStaffBonus,
   seniorTrainingBonus,
   staffWages,

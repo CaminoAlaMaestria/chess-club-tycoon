@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { GameLayout } from "@/components/game/Layout";
 import { useGame, useUserTeam } from "@/game/store";
 import { standings } from "@/game/engine";
-import { clubIncome } from "@/game/club";
+
 import { ACHIEVEMENTS, unlockedCount } from "@/game/achievements";
 
 export const Route = createFileRoute("/")({

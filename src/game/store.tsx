@@ -260,7 +260,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }, [state]);
 
   const acceptInvite = useCallback(
-    (inviteId: string) => setState((s) => (s ? applyInvite(s, inviteId) : s)),
+    (inviteId: string, squadIds?: string[]) => setState((s) => (s ? applyInvite(s, inviteId, squadIds) : s)),
+    [],
+  );
+  const holdTribute = useCallback(
+    (retiredId: string) => setState((s) => (s ? holdTributeFn(s, retiredId) : s)),
     [],
   );
   const holdFestival = useCallback(

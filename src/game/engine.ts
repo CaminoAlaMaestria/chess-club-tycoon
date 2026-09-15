@@ -474,7 +474,7 @@ export function applyInvite(state: GameState, inviteId: string, squadIds?: strin
   });
   inv.done = true;
   club.budget += inv.fee;
-  const msg = `Amistoso en ${inv.town}: +${inv.gain} en todos los rasgos y +${inv.fatigue} de fatiga${
+  const msg = `Amistoso en ${inv.town} con ${called.length} convocados: +${inv.gain} en todos los rasgos y +${inv.fatigue} de fatiga${
     burned ? `. ${burned} jugador(es) pasan de ${FATIGUE_LIMIT} de fatiga: -1 en todo y moral a la baja.` : "."
   }`;
   s.preseason.log = [msg, ...s.preseason.log];

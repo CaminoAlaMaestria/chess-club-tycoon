@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { GameLayout } from "@/components/game/Layout";
 import { useGame, useUserTeam } from "@/game/store";

@@ -16,6 +16,7 @@ import { Route as CanteraRouteImport } from './routes/cantera'
 import { Route as CategoriasRouteImport } from './routes/categorias'
 import { Route as ClubRouteImport } from './routes/club'
 import { Route as EntrenamientoRouteImport } from './routes/entrenamiento'
+import { Route as HomenajesRouteImport } from './routes/homenajes'
 import { Route as LigaRouteImport } from './routes/liga'
 import { Route as LigaCanteraRouteImport } from './routes/liga-cantera'
 import { Route as LogrosRouteImport } from './routes/logros'
@@ -58,6 +59,11 @@ const ClubRoute = ClubRouteImport.update({
 const EntrenamientoRoute = EntrenamientoRouteImport.update({
   id: '/entrenamiento',
   path: '/entrenamiento',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HomenajesRoute = HomenajesRouteImport.update({
+  id: '/homenajes',
+  path: '/homenajes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LigaRoute = LigaRouteImport.update({
@@ -109,6 +115,7 @@ export interface FileRoutesByFullPath {
   '/categorias': typeof CategoriasRoute
   '/club': typeof ClubRoute
   '/entrenamiento': typeof EntrenamientoRoute
+  '/homenajes': typeof HomenajesRoute
   '/liga': typeof LigaRoute
   '/liga-cantera': typeof LigaCanteraRoute
   '/logros': typeof LogrosRoute
@@ -126,6 +133,7 @@ export interface FileRoutesByTo {
   '/categorias': typeof CategoriasRoute
   '/club': typeof ClubRoute
   '/entrenamiento': typeof EntrenamientoRoute
+  '/homenajes': typeof HomenajesRoute
   '/liga': typeof LigaRoute
   '/liga-cantera': typeof LigaCanteraRoute
   '/logros': typeof LogrosRoute
@@ -144,6 +152,7 @@ export interface FileRoutesById {
   '/categorias': typeof CategoriasRoute
   '/club': typeof ClubRoute
   '/entrenamiento': typeof EntrenamientoRoute
+  '/homenajes': typeof HomenajesRoute
   '/liga': typeof LigaRoute
   '/liga-cantera': typeof LigaCanteraRoute
   '/logros': typeof LogrosRoute
@@ -163,6 +172,7 @@ export interface FileRouteTypes {
     | '/categorias'
     | '/club'
     | '/entrenamiento'
+    | '/homenajes'
     | '/liga'
     | '/liga-cantera'
     | '/logros'
@@ -180,6 +190,7 @@ export interface FileRouteTypes {
     | '/categorias'
     | '/club'
     | '/entrenamiento'
+    | '/homenajes'
     | '/liga'
     | '/liga-cantera'
     | '/logros'
@@ -197,6 +208,7 @@ export interface FileRouteTypes {
     | '/categorias'
     | '/club'
     | '/entrenamiento'
+    | '/homenajes'
     | '/liga'
     | '/liga-cantera'
     | '/logros'
@@ -215,6 +227,7 @@ export interface RootRouteChildren {
   CategoriasRoute: typeof CategoriasRoute
   ClubRoute: typeof ClubRoute
   EntrenamientoRoute: typeof EntrenamientoRoute
+  HomenajesRoute: typeof HomenajesRoute
   LigaRoute: typeof LigaRoute
   LigaCanteraRoute: typeof LigaCanteraRoute
   LogrosRoute: typeof LogrosRoute
@@ -274,6 +287,13 @@ declare module '@tanstack/react-router' {
       path: '/entrenamiento'
       fullPath: '/entrenamiento'
       preLoaderRoute: typeof EntrenamientoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/homenajes': {
+      id: '/homenajes'
+      path: '/homenajes'
+      fullPath: '/homenajes'
+      preLoaderRoute: typeof HomenajesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/liga': {
@@ -343,6 +363,7 @@ const rootRouteChildren: RootRouteChildren = {
   CategoriasRoute: CategoriasRoute,
   ClubRoute: ClubRoute,
   EntrenamientoRoute: EntrenamientoRoute,
+  HomenajesRoute: HomenajesRoute,
   LigaRoute: LigaRoute,
   LigaCanteraRoute: LigaCanteraRoute,
   LogrosRoute: LogrosRoute,

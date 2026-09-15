@@ -21,6 +21,7 @@ import {
   runFestival,
   startLeague,
   startNewSeason,
+  holdTribute as holdTributeFn,
 } from "./engine";
 import { buyEquipment as buyEquipmentFn, claimGrant as claimGrantFn, holdEvent as holdEventFn, newClubHouse, signSponsor as signSponsorFn } from "./club";
 import {
@@ -57,7 +58,8 @@ type Ctx = {
   sellPlayer: (playerId: string) => { ok: boolean; message: string };
   promoteYouth: (playerId: string) => { ok: boolean; message: string };
   scoutYouth: () => { ok: boolean; message: string };
-  acceptInvite: (inviteId: string) => void;
+  acceptInvite: (inviteId: string, squadIds?: string[]) => void;
+  holdTribute: (retiredId: string) => void;
   holdFestival: () => void;
   beginLeague: () => void;
   newSeason: () => void;
@@ -108,6 +110,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         if (!loaded.filiales) loaded.filiales = [];
         if (!loaded.club) loaded.club = newClubHouse();
         if (!loaded.achievements) loaded.achievements = [];
+        if (!loaded.retired) loaded.retired = [];
         // partidas guardadas antes del departamento técnico
         if (!loaded.staff) loaded.staff = {};
         if (loaded.autoTraining === undefined) loaded.autoTraining = false;
@@ -258,7 +261,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }, [state]);
 
   const acceptInvite = useCallback(
-    (inviteId: string) => setState((s) => (s ? applyInvite(s, inviteId) : s)),
+    (inviteId: string, squadIds?: string[]) => setState((s) => (s ? applyInvite(s, inviteId, squadIds) : s)),
+    [],
+  );
+  const holdTribute = useCallback(
+    (retiredId: string) => setState((s) => (s ? holdTributeFn(s, retiredId) : s)),
     [],
   );
   const holdFestival = useCallback(
@@ -355,11 +362,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       state, start, reset, next, setTraining, setLineup, signPlayer, sellPlayer, promoteYouth, scoutYouth,
-      acceptInvite, holdFestival, beginLeague, newSeason, buyFilial,
+      acceptInvite, holdFestival, holdTribute, beginLeague, newSeason, buyFilial,
       buyEquipment, signSponsor, holdEvent, claimGrant, hireStaff, fireStaff, toggleAutoTraining,
     }),
     [state, start, reset, next, setTraining, setLineup, signPlayer, sellPlayer, promoteYouth, scoutYouth,
-      acceptInvite, holdFestival, beginLeague, newSeason, buyFilial,
+      acceptInvite, holdFestival, holdTribute, beginLeague, newSeason, buyFilial,
       buyEquipment, signSponsor, holdEvent, claimGrant, hireStaff, fireStaff, toggleAutoTraining],
   );
 

@@ -451,14 +451,16 @@ export function makePreseason(): Preseason {
   };
 }
 
-/** Aplica un amistoso de pretemporada al primer equipo del usuario. */
-export function applyInvite(state: GameState, inviteId: string): GameState {
+/** Aplica un amistoso de pretemporada a los jugadores convocados (por defecto, todos). */
+export function applyInvite(state: GameState, inviteId: string, squadIds?: string[]): GameState {
   const s: GameState = structuredClone(state);
   const inv = s.preseason.invites.find((i) => i.id === inviteId);
   if (!inv || inv.done) return state;
   const club = s.teams.find((t) => t.isUser)!;
+  const called = squadIds && squadIds.length ? club.players.filter((p) => squadIds.includes(p.id)) : club.players;
+  if (!called.length) return state;
   let burned = 0;
-  club.players.forEach((p) => {
+  called.forEach((p) => {
     SKILL_KEYS.forEach((k) => (p.skills[k] = Math.min(99, p.skills[k]! + inv.gain)));
     PIECE_KEYS.forEach((k) => (p.pieces[k] = Math.min(99, p.pieces[k]! + inv.gain)));
     p.fatigue = Math.min(100, p.fatigue + inv.fatigue);
@@ -472,7 +474,7 @@ export function applyInvite(state: GameState, inviteId: string): GameState {
   });
   inv.done = true;
   club.budget += inv.fee;
-  const msg = `Amistoso en ${inv.town}: +${inv.gain} en todos los rasgos y +${inv.fatigue} de fatiga${
+  const msg = `Amistoso en ${inv.town} con ${called.length} convocados: +${inv.gain} en todos los rasgos y +${inv.fatigue} de fatiga${
     burned ? `. ${burned} jugador(es) pasan de ${FATIGUE_LIMIT} de fatiga: -1 en todo y moral a la baja.` : "."
   }`;
   s.preseason.log = [msg, ...s.preseason.log];
@@ -654,6 +656,19 @@ export function startNewSeason(state: GameState): GameState {
       const ids = new Set(retiring.map((p) => p.id));
       t.players = t.players.filter((p) => !ids.has(p.id));
       s.lineup = s.lineup.filter((id) => !ids.has(id));
+      if (!s.retired) s.retired = [];
+      retiring.forEach((p) => {
+        s.retired.unshift({
+          id: p.id,
+          name: p.name,
+          age: p.age,
+          elo: p.elo,
+          season: s.season,
+          games: p.played,
+          points: p.points,
+          tribute: false,
+        });
+      });
     }
     t.players
       .filter((p) => p.age >= 58 && p.age < 60)
@@ -700,6 +715,7 @@ export function newGame(clubName: string, managerName: string): GameState {
     palmares: [],
     club: newClubHouse(),
     achievements: [],
+    retired: [],
     staff: {},
     autoTraining: false,
     news: [
@@ -1025,3 +1041,33 @@ export function standings(state: GameState, competition: "senior" | "youth" = "s
 }
 
 export { strength, bestPiece };
+
+export const TRIBUTE_COST = 6000;
+
+/** Homenaje a un jugador retirado: cuesta dinero, sube la moral y llena la vitrina. */
+export function holdTribute(state: GameState, retiredId: string): GameState {
+  const s: GameState = structuredClone(state);
+  if (!s.retired) s.retired = [];
+  const r = s.retired.find((x) => x.id === retiredId);
+  const club = s.teams.find((t) => t.isUser)!;
+  if (!r || r.tribute || club.budget < TRIBUTE_COST) return state;
+  r.tribute = true;
+  club.budget -= TRIBUTE_COST;
+  club.players.forEach((p) => (p.morale = Math.min(100, p.morale + 6)));
+  club.youth.forEach((p) => (p.morale = Math.min(100, p.morale + 4)));
+  s.club.eventsHeld += 1;
+  s.club.trophies = [
+    {
+      id: `tribute-${r.id}`,
+      season: s.season,
+      title: `Homenaje a ${r.name}`,
+      detail: `${r.games} partidas y ${r.points} puntos con el club. Se retira con ${r.age} años y Elo ${r.elo}.`,
+      icon: "🕯️",
+      kind: "evento" as const,
+    },
+    ...s.club.trophies,
+  ].slice(0, 40);
+  s.club.eventLog = [`Homenaje a ${r.name}: gala emotiva en la sala de juego.`, ...s.club.eventLog].slice(0, 20);
+  s.news = [`Homenaje a ${r.name}: toda la plantilla sale reforzada de moral.`, ...s.news].slice(0, 25);
+  return s;
+}

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { GameLayout } from "@/components/game/Layout";
 import { useGame, useUserTeam } from "@/game/store";
@@ -32,6 +33,7 @@ function Preseason() {
   const { state, acceptInvite, holdFestival, beginLeague } = useGame();
   const team = useUserTeam();
   const navigate = useNavigate();
+  const [called, setCalled] = useState<Record<string, string[]>>({});
   if (!state || !team) return null;
 
   const pre = state.preseason;
@@ -62,6 +64,9 @@ function Preseason() {
         </div>
 
         <h2 className="mt-8 text-2xl">Invitaciones de los pueblos</h2>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Elige a quién convocas: solo los convocados mejoran sus rasgos y acumulan fatiga.
+        </p>
         <ul className="mt-3 space-y-3">
           {pre.invites.map((inv) => (
             <li key={inv.id} className="rounded-lg border border-border bg-background/40 p-4">
@@ -74,13 +79,37 @@ function Preseason() {
                   </p>
                 </div>
                 <button
-                  disabled={inv.done || inLeague}
-                  onClick={() => acceptInvite(inv.id)}
+                  disabled={inv.done || inLeague || (called[inv.id]?.length ?? 0) === 0}
+                  onClick={() => acceptInvite(inv.id, called[inv.id] ?? team.players.map((p) => p.id))}
                   className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-40"
                 >
                   {inv.done ? "Disputado" : "Aceptar"}
                 </button>
               </div>
+              {!inv.done && !inLeague ? (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {team.players.map((p) => {
+                    const list = called[inv.id] ?? team.players.map((x) => x.id);
+                    const on = list.includes(p.id);
+                    return (
+                      <button
+                        key={p.id}
+                        onClick={() =>
+                          setCalled((c) => ({
+                            ...c,
+                            [inv.id]: on ? list.filter((id) => id !== p.id) : [...list, p.id],
+                          }))
+                        }
+                        className={`rounded-md border px-2.5 py-1 text-xs ${
+                          on ? "border-accent bg-accent/20 font-semibold" : "border-border opacity-60"
+                        }`}
+                      >
+                        {p.name} · {p.fatigue}f
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
             </li>
           ))}
         </ul>

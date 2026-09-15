@@ -21,6 +21,7 @@ import {
   runFestival,
   startLeague,
   startNewSeason,
+  holdTribute as holdTributeFn,
 } from "./engine";
 import { buyEquipment as buyEquipmentFn, claimGrant as claimGrantFn, holdEvent as holdEventFn, newClubHouse, signSponsor as signSponsorFn } from "./club";
 import {
@@ -57,7 +58,8 @@ type Ctx = {
   sellPlayer: (playerId: string) => { ok: boolean; message: string };
   promoteYouth: (playerId: string) => { ok: boolean; message: string };
   scoutYouth: () => { ok: boolean; message: string };
-  acceptInvite: (inviteId: string) => void;
+  acceptInvite: (inviteId: string, squadIds?: string[]) => void;
+  holdTribute: (retiredId: string) => void;
   holdFestival: () => void;
   beginLeague: () => void;
   newSeason: () => void;

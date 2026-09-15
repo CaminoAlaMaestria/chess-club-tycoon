@@ -31,9 +31,14 @@ function Squad() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-4xl leading-none">Plantilla</h1>
-        <Link to="/cantera" className="wood-sign px-3 py-1.5 font-display text-base tracking-wide brass-text">
-          CANTERA
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link to="/cantera" className="wood-sign px-3 py-1.5 font-display text-base tracking-wide brass-text">
+            CANTERA
+          </Link>
+          <Link to="/homenajes" className="wood-sign px-3 py-1.5 font-display text-base tracking-wide brass-text">
+            HOMENAJES
+          </Link>
+        </div>
       </div>
       <p className="mt-1 text-sm text-muted-foreground">{team.name} · {players.length} ajedrecistas</p>
       <div className="mt-6 grid gap-4 md:grid-cols-2">

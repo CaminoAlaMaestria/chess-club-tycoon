@@ -110,6 +110,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         if (!loaded.filiales) loaded.filiales = [];
         if (!loaded.club) loaded.club = newClubHouse();
         if (!loaded.achievements) loaded.achievements = [];
+        if (!loaded.retired) loaded.retired = [];
         // partidas guardadas antes del departamento técnico
         if (!loaded.staff) loaded.staff = {};
         if (loaded.autoTraining === undefined) loaded.autoTraining = false;
@@ -361,11 +362,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       state, start, reset, next, setTraining, setLineup, signPlayer, sellPlayer, promoteYouth, scoutYouth,
-      acceptInvite, holdFestival, beginLeague, newSeason, buyFilial,
+      acceptInvite, holdFestival, holdTribute, beginLeague, newSeason, buyFilial,
       buyEquipment, signSponsor, holdEvent, claimGrant, hireStaff, fireStaff, toggleAutoTraining,
     }),
     [state, start, reset, next, setTraining, setLineup, signPlayer, sellPlayer, promoteYouth, scoutYouth,
-      acceptInvite, holdFestival, beginLeague, newSeason, buyFilial,
+      acceptInvite, holdFestival, holdTribute, beginLeague, newSeason, buyFilial,
       buyEquipment, signSponsor, holdEvent, claimGrant, hireStaff, fireStaff, toggleAutoTraining],
   );
 

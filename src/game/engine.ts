@@ -656,6 +656,19 @@ export function startNewSeason(state: GameState): GameState {
       const ids = new Set(retiring.map((p) => p.id));
       t.players = t.players.filter((p) => !ids.has(p.id));
       s.lineup = s.lineup.filter((id) => !ids.has(id));
+      if (!s.retired) s.retired = [];
+      retiring.forEach((p) => {
+        s.retired.unshift({
+          id: p.id,
+          name: p.name,
+          age: p.age,
+          elo: p.elo,
+          season: s.season,
+          games: p.played,
+          points: p.points,
+          tribute: false,
+        });
+      });
     }
     t.players
       .filter((p) => p.age >= 58 && p.age < 60)

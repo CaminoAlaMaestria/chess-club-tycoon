@@ -153,6 +153,17 @@ export type Filial = {
   pts: number;
 };
 
+export type RetiredPlayer = {
+  id: string;
+  name: string;
+  age: number;
+  elo: number;
+  season: number;
+  games: number;
+  points: number;
+  tribute: boolean;
+};
+
 export type UnlockedAchievement = {
   id: string;
   season: number;
@@ -181,6 +192,8 @@ export type GameState = {
   palmares: { season: number; position: number; points: number; division: number; movement?: string }[];
   club: ClubHouse;
   achievements: UnlockedAchievement[];
+  /** Jugadores retirados y si ya se les hizo un homenaje. */
+  retired: RetiredPlayer[];
   /** Técnicos contratados por rol (id del candidato). */
   staff: Record<string, string | null>;
   /** Entrenamiento automático del primer entrenador. */

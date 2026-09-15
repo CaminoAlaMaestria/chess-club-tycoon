@@ -451,14 +451,16 @@ export function makePreseason(): Preseason {
   };
 }
 
-/** Aplica un amistoso de pretemporada al primer equipo del usuario. */
-export function applyInvite(state: GameState, inviteId: string): GameState {
+/** Aplica un amistoso de pretemporada a los jugadores convocados (por defecto, todos). */
+export function applyInvite(state: GameState, inviteId: string, squadIds?: string[]): GameState {
   const s: GameState = structuredClone(state);
   const inv = s.preseason.invites.find((i) => i.id === inviteId);
   if (!inv || inv.done) return state;
   const club = s.teams.find((t) => t.isUser)!;
+  const called = squadIds && squadIds.length ? club.players.filter((p) => squadIds.includes(p.id)) : club.players;
+  if (!called.length) return state;
   let burned = 0;
-  club.players.forEach((p) => {
+  called.forEach((p) => {
     SKILL_KEYS.forEach((k) => (p.skills[k] = Math.min(99, p.skills[k]! + inv.gain)));
     PIECE_KEYS.forEach((k) => (p.pieces[k] = Math.min(99, p.pieces[k]! + inv.gain)));
     p.fatigue = Math.min(100, p.fatigue + inv.fatigue);
@@ -700,6 +702,7 @@ export function newGame(clubName: string, managerName: string): GameState {
     palmares: [],
     club: newClubHouse(),
     achievements: [],
+    retired: [],
     staff: {},
     autoTraining: false,
     news: [

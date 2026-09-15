@@ -1041,3 +1041,33 @@ export function standings(state: GameState, competition: "senior" | "youth" = "s
 }
 
 export { strength, bestPiece };
+
+export const TRIBUTE_COST = 6000;
+
+/** Homenaje a un jugador retirado: cuesta dinero, sube la moral y llena la vitrina. */
+export function holdTribute(state: GameState, retiredId: string): GameState {
+  const s: GameState = structuredClone(state);
+  if (!s.retired) s.retired = [];
+  const r = s.retired.find((x) => x.id === retiredId);
+  const club = s.teams.find((t) => t.isUser)!;
+  if (!r || r.tribute || club.budget < TRIBUTE_COST) return state;
+  r.tribute = true;
+  club.budget -= TRIBUTE_COST;
+  club.players.forEach((p) => (p.morale = Math.min(100, p.morale + 6)));
+  club.youth.forEach((p) => (p.morale = Math.min(100, p.morale + 4)));
+  s.club.eventsHeld += 1;
+  s.club.trophies = [
+    {
+      id: `tribute-${r.id}`,
+      season: s.season,
+      title: `Homenaje a ${r.name}`,
+      detail: `${r.games} partidas y ${r.points} puntos con el club. Se retira con ${r.age} años y Elo ${r.elo}.`,
+      icon: "🕯️",
+      kind: "evento" as const,
+    },
+    ...s.club.trophies,
+  ].slice(0, 40);
+  s.club.eventLog = [`Homenaje a ${r.name}: gala emotiva en la sala de juego.`, ...s.club.eventLog].slice(0, 20);
+  s.news = [`Homenaje a ${r.name}: toda la plantilla sale reforzada de moral.`, ...s.news].slice(0, 25);
+  return s;
+}

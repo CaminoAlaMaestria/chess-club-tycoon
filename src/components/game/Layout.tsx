@@ -49,10 +49,10 @@ export function GameLayout({ children }: { children: ReactNode }) {
             <Link
               key={s.to}
               to={s.to}
-              className="wood-sign flex flex-col items-center gap-1.5 px-2 py-3 transition-transform hover:-translate-y-1"
+              className="main-menu-item flex flex-col items-center gap-1.5 px-2 py-3 transition-transform hover:-translate-y-1"
               activeProps={{
                 className:
-                  "wood-sign wood-button-active flex flex-col items-center gap-1.5 px-2 py-3 transition-transform hover:-translate-y-1",
+                  "main-menu-item main-menu-item-active flex flex-col items-center gap-1.5 px-2 py-3 transition-transform hover:-translate-y-1",
               }}
             >
               <img src={s.icon} alt="" loading="lazy" width={512} height={512} className="h-14 w-14 object-contain" />
@@ -64,7 +64,7 @@ export function GameLayout({ children }: { children: ReactNode }) {
           ))}
         </nav>
 
-        <main className="newspaper newspaper-page mt-6 p-5 sm:p-8">
+        <main className="newspaper newspaper-page newspaper-clear mt-6 p-5 sm:p-8">
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-4 border-double border-current/50 pb-2">
             <h2 className="font-display text-3xl leading-none">EL HERALDO DEL TABLERO</h2>
             <span className="text-xs font-semibold uppercase tracking-widest">{date}</span>

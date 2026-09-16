@@ -285,3 +285,39 @@
   border-bottom: 6px solid oklch(0.85 0.03 85 / 32%);
   background-image: none;
 }
+
+/* Navegación ilustrada: únicamente dibujo y texto sobre el paisaje */
+.main-menu-item {
+  color: var(--color-foreground);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.main-menu-item-active img {
+  filter: brightness(1.12) drop-shadow(0 5px 6px oklch(0 0 0 / 55%));
+}
+
+.main-menu-item-active span {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+
+/* El periódico conserva su contenido, pero deja el paisaje totalmente visible */
+.newspaper.newspaper-clear {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.newspaper-clear :where(*) {
+  background-color: transparent;
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}

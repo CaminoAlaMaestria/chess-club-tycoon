@@ -4,6 +4,10 @@ import { useGame, useUserTeam } from "@/game/store";
 import { standings } from "@/game/engine";
 
 import { ACHIEVEMENTS, unlockedCount } from "@/game/achievements";
+import icLogros from "@/assets/icons/logros.png";
+import icClub from "@/assets/icons/club.png";
+import icPretemporada from "@/assets/icons/temporada.png";
+import icAlineacion from "@/assets/icons/plantilla.png";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -19,6 +23,8 @@ export const Route = createFileRoute("/")({
         property: "og:description",
         content: "Manager de clubes de ajedrez: plantilla, entrenamientos por rasgo y liga a cuatro tableros.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Index,
@@ -80,25 +86,27 @@ function Office() {
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <Link
             to="/logros"
-            className="parchment-card flex items-center justify-between px-4 py-3 transition-transform hover:-translate-y-0.5"
+            className="parchment-card flex items-center gap-3 px-4 py-3 transition-transform hover:-translate-y-0.5"
           >
+            <img src={icLogros} alt="" width={512} height={512} className="h-14 w-14 shrink-0 object-contain" />
             <div>
               <p className="text-[10px] font-bold uppercase tracking-widest opacity-70">Logros desbloqueados</p>
               <p className="font-display text-2xl">
                 {unlockedCount(state)}/{ACHIEVEMENTS.length}
               </p>
+              <span className="text-sm font-bold">Ver logros →</span>
             </div>
-            <span className="text-sm font-bold">Ver logros →</span>
           </Link>
           <Link
             to="/club"
-            className="parchment-card flex items-center justify-between px-4 py-3 transition-transform hover:-translate-y-0.5"
+            className="parchment-card flex items-center gap-3 px-4 py-3 transition-transform hover:-translate-y-0.5"
           >
+            <img src={icClub} alt="" width={512} height={512} className="h-14 w-14 shrink-0 object-contain" />
             <div>
               <p className="text-[10px] font-bold uppercase tracking-widest opacity-70">El club</p>
               <p className="font-display text-2xl">Sala de juego</p>
+              <span className="text-sm font-bold">Gestionar →</span>
             </div>
-            <span className="text-sm font-bold">Gestionar →</span>
           </Link>
         </div>
 
@@ -120,8 +128,9 @@ function Office() {
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             {preseason ? (
-              <Link to="/pretemporada" className="wood-sign px-4 py-2 font-display text-lg tracking-wide brass-text">
-                IR A PRETEMPORADA
+              <Link to="/pretemporada" className="wood-sign flex items-center gap-2 px-4 py-2 font-display text-lg tracking-wide brass-text">
+                <img src={icPretemporada} alt="" width={512} height={512} className="h-10 w-10 object-contain" />
+                <span>IR A PRETEMPORADA</span>
               </Link>
             ) : seasonOver ? (
               <button onClick={newSeason} className="wood-sign px-4 py-2 font-display text-lg tracking-wide brass-text">
@@ -132,8 +141,9 @@ function Office() {
                 JUGAR JORNADA
               </button>
             )}
-            <Link to="/alineacion" className="wood-sign px-4 py-2 font-display text-lg tracking-wide brass-text">
-              PREPARAR ALINEACIÓN
+            <Link to="/alineacion" className="wood-sign flex items-center gap-2 px-4 py-2 font-display text-lg tracking-wide brass-text">
+              <img src={icAlineacion} alt="" width={512} height={512} className="h-10 w-10 object-contain" />
+              <span>PREPARAR ALINEACIÓN</span>
             </Link>
           </div>
         </div>

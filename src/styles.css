@@ -289,11 +289,11 @@
 /* Navegación ilustrada: únicamente dibujo y texto sobre el paisaje */
 .main-menu-item {
   color: var(--color-foreground);
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  backdrop-filter: none;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
 }
 
 .main-menu-item-active img {
@@ -308,16 +308,16 @@
 
 /* El periódico conserva su contenido, pero deja el paisaje totalmente visible */
 .newspaper.newspaper-clear {
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-  backdrop-filter: none;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
 }
 
 .newspaper-clear :where(*) {
-  background-color: transparent;
-  background-image: none;
-  border-color: transparent;
-  box-shadow: none;
-  backdrop-filter: none;
+  background-color: transparent !important;
+  background-image: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
 }

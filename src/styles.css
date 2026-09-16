@@ -102,7 +102,8 @@
   h3 {
     font-family: var(--font-display);
     letter-spacing: 0.01em;
-    text-shadow: 0 2px 0 oklch(0.18 0.04 50 / 70%);
+    color: oklch(0.99 0 0);
+    text-shadow: 0 2px 6px oklch(0 0 0 / 80%);
   }
 }
 
@@ -149,18 +150,17 @@
 }
 
 @utility wood-button-active {
-  filter: brightness(1.18) saturate(1.1);
+  background-color: oklch(0.45 0.05 60 / 18%);
+  background-image: linear-gradient(180deg, oklch(0.6 0.05 70 / 16%), oklch(0.4 0.04 58 / 20%));
+  backdrop-filter: blur(6px) saturate(115%);
   box-shadow:
-    0 0 0 2px var(--primary) inset,
-    0 4px 0 0 oklch(0.2 0.03 50);
+    0 0 0 2px oklch(0.95 0.06 88 / 70%) inset,
+    0 4px 0 0 oklch(0.2 0.03 50 / 45%);
 }
 
 @utility brass-text {
-  background-image: var(--gradient-brass);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 2px 0 oklch(0.2 0.04 45 / 80%));
+  color: oklch(0.99 0 0);
+  text-shadow: 0 2px 6px oklch(0 0 0 / 85%);
 }
 
 @utility magic-glow {
@@ -237,46 +237,51 @@
 }
 
 @utility newspaper {
-  background-image: linear-gradient(180deg, oklch(0.94 0.015 95) 0%, oklch(0.88 0.02 90) 100%);
-  color: oklch(0.22 0.02 60);
-  border: 2px solid oklch(0.5 0.03 70);
+  background-color: oklch(0.24 0.03 58 / 42%);
+  background-image: linear-gradient(180deg, oklch(0.35 0.03 70 / 24%) 0%, oklch(0.2 0.03 60 / 30%) 100%);
+  color: oklch(0.97 0.01 90);
+  border: 2px solid oklch(0.8 0.04 85 / 35%);
   border-radius: 6px;
+  backdrop-filter: blur(14px) saturate(130%);
   box-shadow: 0 12px 26px -14px oklch(0 0 0 / 80%);
 }
 
-/* Página de periódico: el contenido seleccionado se lee dentro del diario */
+/* Página de periódico transparente: se lee sobre el fondo del pueblo */
 .newspaper-page {
-  --foreground: oklch(0.24 0.02 60);
-  --muted-foreground: oklch(0.44 0.02 62);
-  --muted: oklch(0.86 0.02 85);
-  --card: oklch(0.9 0.02 88);
-  --card-foreground: oklch(0.24 0.02 60);
-  --secondary: oklch(0.87 0.02 85);
-  --secondary-foreground: oklch(0.24 0.02 60);
-  --border: oklch(0.58 0.03 62);
-  --input: oklch(0.72 0.03 70);
-  --primary: oklch(0.46 0.12 52);
-  --primary-foreground: oklch(0.96 0.02 88);
-  --accent: oklch(0.42 0.11 155);
-  --background: oklch(0.92 0.02 88);
+  --foreground: oklch(0.97 0.01 90);
+  --muted-foreground: oklch(0.87 0.02 88);
+  --muted: oklch(0.4 0.03 70 / 35%);
+  --card: oklch(0.32 0.03 62 / 40%);
+  --card-foreground: oklch(0.97 0.01 90);
+  --secondary: oklch(0.36 0.03 65 / 40%);
+  --secondary-foreground: oklch(0.97 0.01 90);
+  --border: oklch(0.85 0.03 85 / 40%);
+  --input: oklch(0.8 0.03 80 / 35%);
+  --primary: oklch(0.86 0.13 82);
+  --primary-foreground: oklch(0.2 0.04 55);
+  --accent: oklch(0.78 0.15 155);
+  --background: oklch(0.24 0.03 60 / 35%);
 }
 
 .newspaper-page h1,
 .newspaper-page h2,
-.newspaper-page h3 {
-  text-shadow: none;
+.newspaper-page h3,
+.newspaper-page h4 {
+  color: oklch(0.99 0 0);
+  text-shadow: 0 2px 6px oklch(0 0 0 / 75%);
 }
 
 .newspaper-page :is(.panel, .cabinet, .parchment, .parchment-card, .newspaper) {
   background-image: none;
-  background-color: oklch(0.89 0.02 88);
-  border: 2px solid oklch(0.55 0.03 62);
+  background-color: oklch(0.3 0.03 62 / 34%);
+  border: 2px solid oklch(0.85 0.03 85 / 32%);
   border-radius: 8px;
+  backdrop-filter: blur(10px) saturate(125%);
   box-shadow: none;
-  color: oklch(0.24 0.02 60);
+  color: oklch(0.97 0.01 90);
 }
 
 .newspaper-page .shelf-row {
-  border-bottom: 6px solid oklch(0.55 0.03 62);
+  border-bottom: 6px solid oklch(0.85 0.03 85 / 32%);
   background-image: none;
 }

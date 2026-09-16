@@ -14,5 +14,7 @@
 - [x] Botón 2 "Plantilla": foto en miniatura de cada jugador
 
 ## Pendiente / ideas
-- [ ] Amistosos elegibles con alineación propia dentro del calendario
-- [ ] Pantalla de retiradas y homenajes
+- [x] Amistosos elegibles con convocatoria propia en pretemporada
+- [x] Pantalla de retiradas y homenajes (dentro de Plantilla)
+- [x] Periódico e iconos seleccionados transparentes
+- [x] Títulos en blanco para mejor lectura

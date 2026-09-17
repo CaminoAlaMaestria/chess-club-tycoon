@@ -192,6 +192,7 @@ function makePlayer(level: number): Player {
     pieces,
     combo: pick(COMBOS),
     potential: Math.min(99, base + (age < 22 ? ri(8, 20) : ri(0, 6))),
+    pm: randomPM(base),
     form: ri(45, 80),
     fatigue: ri(0, 15),
     morale: ri(55, 85),

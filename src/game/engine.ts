@@ -152,10 +152,24 @@ const COMBOS = [
   "Estructura de peones y rey activo",
 ];
 
+/** Potencial máximo: valor innato con decimales, distinto para cada jugador. */
+export function randomPM(base: number): number {
+  const raw = Math.max(35, Math.min(99, base + ri(-4, 16) + rnd()));
+  return Math.round(raw * 100) / 100;
+}
+
+/** Tope real de entrenamiento de un rasgo: nunca por encima del PM. */
+export function trainingCap(p: Player): number {
+  const pm = p.pm ?? p.potential;
+  return Math.min(99, Math.floor(pm), Math.max(p.potential, 10));
+}
+
 export function computeElo(p: Player): number {
   const s = SKILL_KEYS.reduce((a, k) => a + p.skills[k]!, 0) / SKILL_KEYS.length;
   const pc = PIECE_KEYS.reduce((a, k) => a + p.pieces[k]!, 0) / PIECE_KEYS.length;
-  return Math.round(1100 + (s * 0.72 + pc * 0.28) * 13.5);
+  const pm = p.pm ?? p.potential ?? 60;
+  // con todo a 99 y PM 99 el techo del juego es 3000 Elo
+  return Math.round(1100 + (s * 0.72 + pc * 0.28) * 13.5 + (pm / 99) * 563.5);
 }
 
 function makePlayer(level: number): Player {

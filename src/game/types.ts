@@ -52,6 +52,8 @@ export type Player = {
   pieces: Record<PieceKey, number>;
   combo: string;
   potential: number;
+  /** Potencial máximo (PM): tope innato e inentrenable, único para cada jugador. */
+  pm: number;
   form: number;
   fatigue: number;
   morale: number;

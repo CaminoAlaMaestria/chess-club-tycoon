@@ -202,6 +202,7 @@ function makePlayer(level: number): Player {
     played: 0,
     points: 0,
   };
+  p.potential = Math.min(p.potential, Math.floor(p.pm));
   p.elo = computeElo(p);
   p.salary = Math.round((p.elo - 1000) * 9);
   return p;
@@ -267,7 +268,8 @@ export function makeYouthPlayer(level: number): Player {
   SKILL_KEYS.forEach((k) => (p.skills[k] = Math.max(12, Math.min(90, raw + ri(-10, 10)))));
   PIECE_KEYS.forEach((k) => (p.pieces[k] = Math.max(12, Math.min(90, raw + ri(-12, 12)))));
   p.elo = computeElo(p);
-  p.potential = Math.min(99, raw + ri(14, 34));
+  p.pm = randomPM(raw + ri(10, 28));
+  p.potential = Math.min(99, raw + ri(14, 34), Math.floor(p.pm));
   p.salary = Math.round((p.elo - 900) * 2);
   p.form = ri(45, 75);
   p.fatigue = 0;
@@ -334,6 +336,7 @@ export function createFilial(state: GameState): GameState {
     drawn: 0,
     lost: 0,
     pts: 0,
+    rivalPts: Array.from({ length: 7 }, () => 0),
   });
   const msg = `${club.name} "${letter}" inscrito en ${divisionName(Math.min(DIVISIONS.length - 1, s.division + 1 + n))} por ${cost.toLocaleString("es-ES")} €: +${FILIAL_SQUAD_SLOTS} plazas de plantilla y +${FILIAL_YOUTH_SLOTS} de cantera.`;
   s.news = [msg, ...s.news].slice(0, 25);

@@ -153,6 +153,16 @@ export type Filial = {
   drawn: number;
   lost: number;
   pts: number;
+  /** Puntos de los 7 rivales de su liga, para saber si acaba entre los dos primeros. */
+  rivalPts: number[];
+};
+
+/** Liga paralela del resto de categorías del juego. */
+export type WorldLeague = {
+  division: number;
+  teams: Team[];
+  fixtures: Fixture[];
+  results: MatchResult[];
 };
 
 export type RetiredPlayer = {
@@ -198,8 +208,12 @@ export type GameState = {
   retired: RetiredPlayer[];
   /** Técnicos contratados por rol (id del candidato). */
   staff: Record<string, string | null>;
+  /** Años de contrato que le quedan a cada técnico, por rol. */
+  staffContracts: Record<string, number>;
   /** Entrenamiento automático del primer entrenador. */
   autoTraining: boolean;
+  /** Resto de categorías del juego, simuladas jornada a jornada. */
+  world: WorldLeague[];
 };
 
 

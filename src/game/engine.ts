@@ -237,6 +237,18 @@ export function makeRivals(division: number, seasonTag: number): Team[] {
   return pool.map((entry, i) => makeTeam(`r${seasonTag}-${i}`, entry, level + ri(-4, 5), false));
 }
 
+/** Resto de categorías del juego: 8 clubes por división, simuladas cada jornada. */
+export function makeWorld(userDivision: number, seasonTag: number): WorldLeague[] {
+  return DIVISIONS.map((_, division) => division)
+    .filter((division) => division !== userDivision)
+    .map((division) => {
+      const level = DIVISIONS[division]!.level;
+      const pool = [...CLUB_POOL].sort(() => rnd() - 0.5).slice(0, 8);
+      const teams = pool.map((entry, i) => makeTeam(`w${seasonTag}-${division}-${i}`, entry, level + ri(-4, 5), false));
+      return { division, teams, fixtures: makeFixtures(teams), results: [] as MatchResult[] };
+    });
+}
+
 
 export function makeFixtures(teams: Team[]): Fixture[] {
   const ids = teams.map((t) => t.id);

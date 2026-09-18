@@ -14,6 +14,7 @@ import {
   type CampaignObjective,
   type Team,
   type TrainingKey,
+  type WorldLeague,
 } from "./types";
 import { clubIncome, fatigueRelief, moraleBonus, newClubHouse, trainingBonus } from "./club";
 import {
@@ -747,7 +748,9 @@ export function newGame(clubName: string, managerName: string): GameState {
     achievements: [],
     retired: [],
     staff: {},
+    staffContracts: {},
     autoTraining: false,
+    world: makeWorld(division, 2026),
     news: [
       `${managerName} toma las riendas de ${clubName}. Comienza la Interclubs 2026 en ${divisionName(division)}.`,
     ],

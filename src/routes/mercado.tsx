@@ -31,6 +31,7 @@ function Market() {
   const { state, signPlayer, sellPlayer } = useGame();
   const team = useUserTeam();
   const [msg, setMsg] = useState<{ ok: boolean; message: string } | null>(null);
+  const [years, setYears] = useState<Record<string, number>>({});
   if (!state || !team) return null;
 
   const wages = Math.round(team.players.reduce((a, p) => a + p.salary, 0) / 14);
@@ -79,8 +80,22 @@ function Market() {
                       Ficha anual {eur(p.salary)}
                     </div>
                   </div>
+                  <label className="text-xs">
+                    Años
+                    <select
+                      value={years[p.id] ?? 2}
+                      onChange={(e) => setYears((y) => ({ ...y, [p.id]: Number(e.target.value) }))}
+                      className="ml-2 rounded-md border border-border bg-background/60 px-2 py-1 text-sm"
+                    >
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <option key={n} value={n}>
+                          {n}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                   <button
-                    onClick={() => setMsg(signPlayer(p.id))}
+                    onClick={() => setMsg(signPlayer(p.id, years[p.id] ?? 2))}
                     disabled={!affordable}
                     className="rounded-md bg-primary px-4 py-2 font-display text-lg tracking-wide text-primary-foreground disabled:opacity-40"
                   >
@@ -102,6 +117,7 @@ function Market() {
               <th className="px-4 py-3">Edad</th>
               <th className="px-4 py-3">Elo</th>
               <th className="px-4 py-3">Ficha</th>
+              <th className="px-4 py-3">Años</th>
               <th className="px-4 py-3">Oferta</th>
               <th className="px-4 py-3"></th>
             </tr>
@@ -115,6 +131,7 @@ function Market() {
                   <td className="px-4 py-3 tabular-nums text-muted-foreground">{p.age}</td>
                   <td className="px-4 py-3 tabular-nums text-primary">{p.elo}</td>
                   <td className="px-4 py-3 tabular-nums text-muted-foreground">{eur(p.salary)}</td>
+                  <td className="px-4 py-3 tabular-nums text-muted-foreground">{p.contractYears}</td>
                   <td className="px-4 py-3 tabular-nums">{eur(Math.round(playerValue(p) * 0.7))}</td>
                   <td className="px-4 py-3 text-right">
                     <button

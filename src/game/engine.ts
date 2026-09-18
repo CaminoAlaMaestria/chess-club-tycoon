@@ -907,6 +907,41 @@ export function playRound(state: GameState): GameState {
       });
     });
 
+  // resto de categorías del juego
+  if (!s.world) s.world = makeWorld(s.division, s.season);
+  s.world.forEach((league) => {
+    const wById = new Map(league.teams.map((t) => [t.id, t]));
+    league.fixtures
+      .filter((f) => f.round === s.round)
+      .forEach((f) => {
+        const home = wById.get(f.homeId);
+        const away = wById.get(f.awayId);
+        if (!home || !away) return;
+        const hLine = aiLineup(home);
+        const aLine = aiLineup(away);
+        const boards: MatchResult["boards"] = [];
+        let hs = 0;
+        for (let b = 0; b < BOARDS; b++) {
+          if (!hLine[b] || !aLine[b]) break;
+          const res = simulateBoard(hLine[b]!, aLine[b]!, b + 1);
+          hs += res.score;
+          boards.push(res);
+          [hLine[b]!, aLine[b]!].forEach((p, i) => {
+            p.played += 1;
+            p.points += i === 0 ? res.score : 1 - res.score;
+          });
+        }
+        league.results.push({
+          round: s.round,
+          homeId: home.id,
+          awayId: away.id,
+          homeScore: hs,
+          awayScore: boards.length - hs,
+          boards,
+        });
+      });
+  });
+
   // entrenamiento semanal + descanso
   const weeklyGains: Record<string, number> = {};
   s.teams.forEach((t) => {

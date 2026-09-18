@@ -25,6 +25,7 @@ import {
   filialEligible,
   filialMinRankLabel,
   moraleStaffBonus,
+  roleLabel,
   seniorTrainingBonus,
   staffWages,
   youthTrainingBonus,
@@ -747,7 +748,7 @@ export function startNewSeason(state: GameState): GameState {
     if (left <= 0) {
       s.staff[role] = null;
       delete s.staffContracts[role];
-      s.news.unshift(`Termina el contrato de un técnico del club (${role}). Su puesto queda libre.`);
+      s.news.unshift(`Termina el contrato del ${roleLabel(role as never).toLowerCase()}. El puesto queda libre.`);
     } else {
       s.staffContracts[role] = left;
     }
@@ -881,7 +882,7 @@ export function playRound(state: GameState): GameState {
       let best: TrainingKey = "medioJuego";
       let room = -1;
       TRAINING_KEYS.forEach((k) => {
-        const r = p.potential - traitValue(p, k);
+        const r = trainingCap(p) - traitValue(p, k);
         if (r > room) {
           room = r;
           best = k;
@@ -1008,14 +1009,15 @@ export function playRound(state: GameState): GameState {
       if (!key) return;
       const isSkill = (SKILL_KEYS as string[]).includes(key);
       const cur = isSkill ? p.skills[key as SkillKey] : p.pieces[key as PieceKey];
-      const room = p.potential - cur;
+      const room = trainingCap(p) - cur;
       const chance =
         (isYouth ? 0.8 : 0.55) +
         (t.isUser ? trainingBonus(s.club) + (isYouth ? youthTrainingBonus(s) : seniorTrainingBonus(s)) : 0);
       const gain = room > 0 && rnd() < chance ? Math.min(3, Math.max(1, Math.round(room / (isYouth ? 8 : 12)))) : 0;
       if (gain) {
-        if (isSkill) p.skills[key as SkillKey] = Math.min(99, cur + gain);
-        else p.pieces[key as PieceKey] = Math.min(99, cur + gain);
+        const cap = trainingCap(p);
+        if (isSkill) p.skills[key as SkillKey] = Math.min(cap, cur + gain);
+        else p.pieces[key as PieceKey] = Math.min(cap, cur + gain);
         if (t.isUser) {
           weeklyGains[key] = (weeklyGains[key] ?? 0) + gain;
           const label = isSkill ? SKILL_LABEL[key as SkillKey] : PIECE_LABEL[key as PieceKey];

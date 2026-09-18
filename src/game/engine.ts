@@ -1072,6 +1072,15 @@ export function tableFor(teams: Team[], source: MatchResult[]): TableRow[] {
   return [...rows.values()].sort((x, y) => y.pts - x.pts || y.gf - y.ga - (x.gf - x.ga) || y.gf - x.gf);
 }
 
+export function standings(state: GameState, competition: "senior" | "youth" = "senior"): TableRow[] {
+  return tableFor(state.teams, competition === "youth" ? state.youthResults : state.results);
+}
+
+/** Clasificación de una de las demás categorías del juego. */
+export function worldStandings(league: WorldLeague): TableRow[] {
+  return tableFor(league.teams, league.results);
+}
+
 export { strength, bestPiece };
 
 export const TRIBUTE_COST = 6000;

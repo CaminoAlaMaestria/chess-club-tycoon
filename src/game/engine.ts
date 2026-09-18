@@ -996,6 +996,12 @@ export function playRound(state: GameState): GameState {
       `Mantenimiento de filiales (${s.filiales.map((f) => f.letter).join(", ")}): -${upkeep.toLocaleString("es-ES")} €.`,
     );
     s.filiales.forEach((f) => {
+      if (!f.rivalPts || f.rivalPts.length !== 7) f.rivalPts = Array.from({ length: 7 }, () => 0);
+      // los 7 rivales del filial también puntúan cada jornada
+      f.rivalPts = f.rivalPts.map((pts) => {
+        const r = rnd();
+        return pts + (r < 0.4 ? 3 : r < 0.7 ? 1 : 0);
+      });
       const squad = filialEligible(s, f.letter);
       const avg = squad.length ? squad.slice(0, BOARDS).reduce((a, p) => a + p.elo, 0) / Math.min(BOARDS, squad.length) : 0;
       const edge =

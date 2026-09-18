@@ -1056,10 +1056,9 @@ export type TableRow = {
   ga: number;
 };
 
-export function standings(state: GameState, competition: "senior" | "youth" = "senior"): TableRow[] {
+export function tableFor(teams: Team[], source: MatchResult[]): TableRow[] {
   const rows = new Map<string, TableRow>();
-  state.teams.forEach((t) => rows.set(t.id, { team: t, played: 0, won: 0, drawn: 0, lost: 0, pts: 0, gf: 0, ga: 0 }));
-  const source = competition === "youth" ? state.youthResults : state.results;
+  teams.forEach((t) => rows.set(t.id, { team: t, played: 0, won: 0, drawn: 0, lost: 0, pts: 0, gf: 0, ga: 0 }));
   source.forEach((r) => {
     const h = rows.get(r.homeId)!;
     const a = rows.get(r.awayId)!;

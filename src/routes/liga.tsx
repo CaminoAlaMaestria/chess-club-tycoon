@@ -40,6 +40,9 @@ function League() {
             <Link to="/liga-cantera" className="wood-sign px-3 py-1.5 font-display text-base tracking-wide brass-text">
               LIGA CANTERA
             </Link>
+            <Link to="/ligas" className="wood-sign px-3 py-1.5 font-display text-base tracking-wide brass-text">
+              TODAS LAS LIGAS
+            </Link>
             <Link to="/categorias" className="wood-sign px-3 py-1.5 font-display text-base tracking-wide brass-text">
               CATEGORÍAS
             </Link>

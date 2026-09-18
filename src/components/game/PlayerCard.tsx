@@ -38,6 +38,8 @@ export function PlayerCard({ player, footer }: { player: Player; footer?: React.
         <div className="text-right">
           <div className="font-display text-2xl leading-none text-primary">{player.elo}</div>
           <div className="text-[10px] uppercase tracking-widest text-muted-foreground">Elo</div>
+          <div className="mt-1 font-display text-lg leading-none">{(player.pm ?? player.potential).toFixed(2)}</div>
+          <div className="text-[10px] uppercase tracking-widest text-muted-foreground">PM</div>
         </div>
       </header>
 
@@ -48,6 +50,9 @@ export function PlayerCard({ player, footer }: { player: Player; footer?: React.
         <span className="rounded bg-secondary px-2 py-0.5">Moral {Math.round(player.morale)}</span>
         <span className="rounded bg-secondary px-2 py-0.5">
           {player.points}/{player.played} pts
+        </span>
+        <span className="rounded bg-secondary px-2 py-0.5">
+          Contrato {player.contractYears} {player.contractYears === 1 ? "año" : "años"}
         </span>
       </div>
 

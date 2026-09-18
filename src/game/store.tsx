@@ -13,7 +13,9 @@ import {
   makeFreeAgents,
   makePreseason,
   makeYouth,
+  makeWorld,
   makeYouthPlayer,
+  randomPM,
   newCampaign,
   newGame,
   playRound,
@@ -54,7 +56,7 @@ type Ctx = {
   next: () => void;
   setTraining: (playerId: string, key: TrainingKey) => void;
   setLineup: (ids: string[]) => void;
-  signPlayer: (playerId: string) => { ok: boolean; message: string };
+  signPlayer: (playerId: string, years?: number) => { ok: boolean; message: string };
   sellPlayer: (playerId: string) => { ok: boolean; message: string };
   promoteYouth: (playerId: string) => { ok: boolean; message: string };
   scoutYouth: () => { ok: boolean; message: string };
@@ -68,7 +70,7 @@ type Ctx = {
   signSponsor: (sponsorId: string) => void;
   holdEvent: (kind: string) => void;
   claimGrant: (grantId: string) => void;
-  hireStaff: (candidateId: string) => { ok: boolean; message: string };
+  hireStaff: (candidateId: string, years?: number) => { ok: boolean; message: string };
   fireStaff: (role: StaffRole) => void;
   toggleAutoTraining: () => void;
 };
@@ -114,6 +116,22 @@ export function GameProvider({ children }: { children: ReactNode }) {
         // partidas guardadas antes del departamento técnico
         if (!loaded.staff) loaded.staff = {};
         if (loaded.autoTraining === undefined) loaded.autoTraining = false;
+        // partidas guardadas antes del potencial máximo, los contratos y el resto de ligas
+        const fixPm = (p: { pm?: number; potential: number }) => {
+          if (typeof p.pm !== "number") p.pm = randomPM(p.potential);
+        };
+        loaded.teams.forEach((t) => [...t.players, ...(t.youth ?? [])].forEach(fixPm));
+        (loaded.market ?? []).forEach(fixPm);
+        loaded.filiales.forEach((f) => {
+          if (!f.rivalPts || f.rivalPts.length !== 7) f.rivalPts = Array.from({ length: 7 }, () => 0);
+        });
+        if (!loaded.staffContracts) {
+          loaded.staffContracts = {};
+          Object.entries(loaded.staff ?? {}).forEach(([role, id]) => {
+            if (id) loaded.staffContracts[role] = 2;
+          });
+        }
+        if (!loaded.world) loaded.world = makeWorld(loaded.division, loaded.season);
         setState(loaded);
 
       }
@@ -140,7 +158,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const setLineup = useCallback((ids: string[]) => setState((s) => (s ? { ...s, lineup: ids } : s)), []);
 
   const signPlayer = useCallback(
-    (playerId: string) => {
+    (playerId: string, years = 2) => {
       if (!state) return { ok: false, message: "No hay partida en curso." };
       const club = state.teams.find((t) => t.isUser);
       const player = state.market.find((p) => p.id === playerId);
@@ -155,18 +173,23 @@ export function GameProvider({ children }: { children: ReactNode }) {
           ? checkAfterSign({
               ...s,
               teams: s.teams.map((t) =>
-                t.isUser ? { ...t, budget: t.budget - price, players: [...t.players, player] } : t,
+                t.isUser
+                  ? { ...t, budget: t.budget - price, players: [...t.players, { ...player, contractYears: years }] }
+                  : t,
               ),
               market: s.market.filter((p) => p.id !== playerId),
               training: { ...s.training, [player.id]: "medioJuego" as const },
               news: [
-                `Fichaje: ${player.name} (Elo ${player.elo}) llega por ${price.toLocaleString("es-ES")} €.`,
+                `Fichaje: ${player.name} (Elo ${player.elo}) firma ${years} ${years === 1 ? "año" : "años"} por ${price.toLocaleString("es-ES")} €.`,
                 ...s.news,
               ].slice(0, 25),
             })
           : s,
       );
-      return { ok: true, message: `${player.name} firma por ${price.toLocaleString("es-ES")} €.` };
+      return {
+        ok: true,
+        message: `${player.name} firma ${years} ${years === 1 ? "año" : "años"} por ${price.toLocaleString("es-ES")} €.`,
+      };
     },
     [state],
   );
@@ -313,7 +336,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   );
 
   const hireStaff = useCallback(
-    (candidateId: string) => {
+    (candidateId: string, years = 2) => {
       if (!state) return { ok: false, message: "No hay partida en curso." };
       const cand = STAFF_CANDIDATES.find((c) => c.id === candidateId);
       const club = state.teams.find((t) => t.isUser);
@@ -326,14 +349,18 @@ export function GameProvider({ children }: { children: ReactNode }) {
               ...s,
               teams: s.teams.map((t) => (t.isUser ? { ...t, budget: t.budget - cand.hire } : t)),
               staff: { ...s.staff, [cand.role]: cand.id },
+              staffContracts: { ...s.staffContracts, [cand.role]: years },
               news: [
-                `Departamento técnico: ${cand.name} firma como ${roleLabel(cand.role).toLowerCase()} (-${cand.hire.toLocaleString("es-ES")} €).`,
+                `Departamento técnico: ${cand.name} firma ${years} ${years === 1 ? "año" : "años"} como ${roleLabel(cand.role).toLowerCase()} (-${cand.hire.toLocaleString("es-ES")} €).`,
                 ...s.news,
               ].slice(0, 25),
             }
           : s,
       );
-      return { ok: true, message: `${cand.name} se incorpora al cuerpo técnico.` };
+      return {
+        ok: true,
+        message: `${cand.name} se incorpora al cuerpo técnico por ${years} ${years === 1 ? "año" : "años"}.`,
+      };
     },
     [state],
   );
@@ -345,9 +372,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
         const cur = s.staff?.[role];
         if (!cur) return s;
         const cand = STAFF_CANDIDATES.find((c) => c.id === cur);
+        const contracts = { ...s.staffContracts };
+        delete contracts[role];
         return {
           ...s,
           staff: { ...s.staff, [role]: null },
+          staffContracts: contracts,
           news: [`${cand?.name ?? "Un técnico"} deja el club.`, ...s.news].slice(0, 25),
         };
       }),

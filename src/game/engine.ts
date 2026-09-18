@@ -14,6 +14,7 @@ import {
   type CampaignObjective,
   type Team,
   type TrainingKey,
+  type WorldLeague,
 } from "./types";
 import { clubIncome, fatigueRelief, moraleBonus, newClubHouse, trainingBonus } from "./club";
 import {
@@ -24,6 +25,7 @@ import {
   filialEligible,
   filialMinRankLabel,
   moraleStaffBonus,
+  roleLabel,
   seniorTrainingBonus,
   staffWages,
   youthTrainingBonus,
@@ -235,6 +237,18 @@ export function makeRivals(division: number, seasonTag: number): Team[] {
   const level = DIVISIONS[Math.max(0, Math.min(DIVISIONS.length - 1, division))]!.level;
   const pool = [...CLUB_POOL].sort(() => rnd() - 0.5).slice(0, 7);
   return pool.map((entry, i) => makeTeam(`r${seasonTag}-${i}`, entry, level + ri(-4, 5), false));
+}
+
+/** Resto de categorías del juego: 8 clubes por división, simuladas cada jornada. */
+export function makeWorld(userDivision: number, seasonTag: number): WorldLeague[] {
+  return DIVISIONS.map((_, division) => division)
+    .filter((division) => division !== userDivision)
+    .map((division) => {
+      const level = DIVISIONS[division]!.level;
+      const pool = [...CLUB_POOL].sort(() => rnd() - 0.5).slice(0, 8);
+      const teams = pool.map((entry, i) => makeTeam(`w${seasonTag}-${division}-${i}`, entry, level + ri(-4, 5), false));
+      return { division, teams, fixtures: makeFixtures(teams), results: [] as MatchResult[] };
+    });
 }
 
 
@@ -639,13 +653,31 @@ export function startNewSeason(state: GameState): GameState {
   s.preseason = makePreseason();
   s.club.eventsHeld = 0;
   s.club.grantsClaimed = [];
+  s.world = makeWorld(s.division, s.season);
+  // los filiales sólo ascienden si acaban entre los dos primeros de su liga
   s.filiales.forEach((f) => {
-    f.division = Math.min(DIVISIONS.length - 1, s.division + 1 + FILIAL_LETTERS.indexOf(f.letter));
+    if (!f.rivalPts || f.rivalPts.length !== 7) f.rivalPts = Array.from({ length: 7 }, () => 0);
+    const pos = f.rivalPts.filter((pts) => pts > f.pts).length + 1;
+    let move: string;
+    if (pos <= 2 && f.division > s.division + 1) {
+      f.division -= 1;
+      move = `acaba ${pos}º y asciende a ${divisionName(f.division)}`;
+    } else if (pos <= 2) {
+      move = `acaba ${pos}º, pero no puede subir por encima del primer equipo`;
+    } else if (pos >= 7 && f.division < DIVISIONS.length - 1) {
+      f.division += 1;
+      move = `acaba ${pos}º y desciende a ${divisionName(f.division)}`;
+    } else {
+      move = `acaba ${pos}º y sigue en ${divisionName(f.division)}`;
+    }
+    f.division = Math.max(s.division + 1, Math.min(DIVISIONS.length - 1, f.division));
+    s.news.unshift(`Equipo ${f.letter}: ${move}.`);
     f.played = 0;
     f.won = 0;
     f.drawn = 0;
     f.lost = 0;
     f.pts = 0;
+    f.rivalPts = Array.from({ length: 7 }, () => 0);
   });
   [club].forEach((t) => {
     t.players.forEach((p) => {
@@ -691,6 +723,35 @@ export function startNewSeason(state: GameState): GameState {
     t.players
       .filter((p) => p.age >= 58 && p.age < 60)
       .forEach((p) => s.news.unshift(`${p.name} anuncia que esta será una de sus últimas temporadas.`));
+
+    // contratos terminados: quedan libres y vuelven al mercado
+    const expiring = t.players.filter((p) => p.contractYears <= 0);
+    if (expiring.length && t.players.length - expiring.length >= MIN_SQUAD) {
+      const out = new Set(expiring.map((p) => p.id));
+      t.players = t.players.filter((p) => !out.has(p.id));
+      s.lineup = s.lineup.filter((id) => !out.has(id));
+      s.market = [...expiring, ...s.market].slice(0, 14);
+      expiring.forEach((p) => s.news.unshift(`${p.name} acaba contrato y deja el club como agente libre.`));
+    } else if (expiring.length) {
+      expiring.forEach((p) => {
+        p.contractYears = 1;
+        s.news.unshift(`${p.name} renueva un año más: no había plantilla suficiente para dejarle salir.`);
+      });
+    }
+  });
+
+  // contratos del cuerpo técnico
+  if (!s.staffContracts) s.staffContracts = {};
+  Object.entries(s.staff ?? {}).forEach(([role, id]) => {
+    if (!id) return;
+    const left = (s.staffContracts[role] ?? 1) - 1;
+    if (left <= 0) {
+      s.staff[role] = null;
+      delete s.staffContracts[role];
+      s.news.unshift(`Termina el contrato del ${roleLabel(role as never).toLowerCase()}. El puesto queda libre.`);
+    } else {
+      s.staffContracts[role] = left;
+    }
   });
 
   s.lineup = club.players.slice(0, BOARDS).map((p) => p.id);
@@ -735,7 +796,9 @@ export function newGame(clubName: string, managerName: string): GameState {
     achievements: [],
     retired: [],
     staff: {},
+    staffContracts: {},
     autoTraining: false,
+    world: makeWorld(division, 2026),
     news: [
       `${managerName} toma las riendas de ${clubName}. Comienza la Interclubs 2026 en ${divisionName(division)}.`,
     ],
@@ -819,7 +882,7 @@ export function playRound(state: GameState): GameState {
       let best: TrainingKey = "medioJuego";
       let room = -1;
       TRAINING_KEYS.forEach((k) => {
-        const r = p.potential - traitValue(p, k);
+        const r = trainingCap(p) - traitValue(p, k);
         if (r > room) {
           room = r;
           best = k;
@@ -892,6 +955,41 @@ export function playRound(state: GameState): GameState {
       });
     });
 
+  // resto de categorías del juego
+  if (!s.world) s.world = makeWorld(s.division, s.season);
+  s.world.forEach((league) => {
+    const wById = new Map(league.teams.map((t) => [t.id, t]));
+    league.fixtures
+      .filter((f) => f.round === s.round)
+      .forEach((f) => {
+        const home = wById.get(f.homeId);
+        const away = wById.get(f.awayId);
+        if (!home || !away) return;
+        const hLine = aiLineup(home);
+        const aLine = aiLineup(away);
+        const boards: MatchResult["boards"] = [];
+        let hs = 0;
+        for (let b = 0; b < BOARDS; b++) {
+          if (!hLine[b] || !aLine[b]) break;
+          const res = simulateBoard(hLine[b]!, aLine[b]!, b + 1);
+          hs += res.score;
+          boards.push(res);
+          [hLine[b]!, aLine[b]!].forEach((p, i) => {
+            p.played += 1;
+            p.points += i === 0 ? res.score : 1 - res.score;
+          });
+        }
+        league.results.push({
+          round: s.round,
+          homeId: home.id,
+          awayId: away.id,
+          homeScore: hs,
+          awayScore: boards.length - hs,
+          boards,
+        });
+      });
+  });
+
   // entrenamiento semanal + descanso
   const weeklyGains: Record<string, number> = {};
   s.teams.forEach((t) => {
@@ -911,14 +1009,15 @@ export function playRound(state: GameState): GameState {
       if (!key) return;
       const isSkill = (SKILL_KEYS as string[]).includes(key);
       const cur = isSkill ? p.skills[key as SkillKey] : p.pieces[key as PieceKey];
-      const room = p.potential - cur;
+      const room = trainingCap(p) - cur;
       const chance =
         (isYouth ? 0.8 : 0.55) +
         (t.isUser ? trainingBonus(s.club) + (isYouth ? youthTrainingBonus(s) : seniorTrainingBonus(s)) : 0);
       const gain = room > 0 && rnd() < chance ? Math.min(3, Math.max(1, Math.round(room / (isYouth ? 8 : 12)))) : 0;
       if (gain) {
-        if (isSkill) p.skills[key as SkillKey] = Math.min(99, cur + gain);
-        else p.pieces[key as PieceKey] = Math.min(99, cur + gain);
+        const cap = trainingCap(p);
+        if (isSkill) p.skills[key as SkillKey] = Math.min(cap, cur + gain);
+        else p.pieces[key as PieceKey] = Math.min(cap, cur + gain);
         if (t.isUser) {
           weeklyGains[key] = (weeklyGains[key] ?? 0) + gain;
           const label = isSkill ? SKILL_LABEL[key as SkillKey] : PIECE_LABEL[key as PieceKey];
@@ -946,6 +1045,12 @@ export function playRound(state: GameState): GameState {
       `Mantenimiento de filiales (${s.filiales.map((f) => f.letter).join(", ")}): -${upkeep.toLocaleString("es-ES")} €.`,
     );
     s.filiales.forEach((f) => {
+      if (!f.rivalPts || f.rivalPts.length !== 7) f.rivalPts = Array.from({ length: 7 }, () => 0);
+      // los 7 rivales del filial también puntúan cada jornada
+      f.rivalPts = f.rivalPts.map((pts) => {
+        const r = rnd();
+        return pts + (r < 0.4 ? 3 : r < 0.7 ? 1 : 0);
+      });
       const squad = filialEligible(s, f.letter);
       const avg = squad.length ? squad.slice(0, BOARDS).reduce((a, p) => a + p.elo, 0) / Math.min(BOARDS, squad.length) : 0;
       const edge =
@@ -1041,10 +1146,9 @@ export type TableRow = {
   ga: number;
 };
 
-export function standings(state: GameState, competition: "senior" | "youth" = "senior"): TableRow[] {
+export function tableFor(teams: Team[], source: MatchResult[]): TableRow[] {
   const rows = new Map<string, TableRow>();
-  state.teams.forEach((t) => rows.set(t.id, { team: t, played: 0, won: 0, drawn: 0, lost: 0, pts: 0, gf: 0, ga: 0 }));
-  const source = competition === "youth" ? state.youthResults : state.results;
+  teams.forEach((t) => rows.set(t.id, { team: t, played: 0, won: 0, drawn: 0, lost: 0, pts: 0, gf: 0, ga: 0 }));
   source.forEach((r) => {
     const h = rows.get(r.homeId)!;
     const a = rows.get(r.awayId)!;
@@ -1056,6 +1160,15 @@ export function standings(state: GameState, competition: "senior" | "youth" = "s
     else { h.drawn++; a.drawn++; h.pts++; a.pts++; }
   });
   return [...rows.values()].sort((x, y) => y.pts - x.pts || y.gf - y.ga - (x.gf - x.ga) || y.gf - x.gf);
+}
+
+export function standings(state: GameState, competition: "senior" | "youth" = "senior"): TableRow[] {
+  return tableFor(state.teams, competition === "youth" ? state.youthResults : state.results);
+}
+
+/** Clasificación de una de las demás categorías del juego. */
+export function worldStandings(league: WorldLeague): TableRow[] {
+  return tableFor(league.teams, league.results);
 }
 
 export { strength, bestPiece };

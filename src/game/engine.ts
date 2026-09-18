@@ -722,6 +722,35 @@ export function startNewSeason(state: GameState): GameState {
     t.players
       .filter((p) => p.age >= 58 && p.age < 60)
       .forEach((p) => s.news.unshift(`${p.name} anuncia que esta será una de sus últimas temporadas.`));
+
+    // contratos terminados: quedan libres y vuelven al mercado
+    const expiring = t.players.filter((p) => p.contractYears <= 0);
+    if (expiring.length && t.players.length - expiring.length >= MIN_SQUAD) {
+      const out = new Set(expiring.map((p) => p.id));
+      t.players = t.players.filter((p) => !out.has(p.id));
+      s.lineup = s.lineup.filter((id) => !out.has(id));
+      s.market = [...expiring, ...s.market].slice(0, 14);
+      expiring.forEach((p) => s.news.unshift(`${p.name} acaba contrato y deja el club como agente libre.`));
+    } else if (expiring.length) {
+      expiring.forEach((p) => {
+        p.contractYears = 1;
+        s.news.unshift(`${p.name} renueva un año más: no había plantilla suficiente para dejarle salir.`);
+      });
+    }
+  });
+
+  // contratos del cuerpo técnico
+  if (!s.staffContracts) s.staffContracts = {};
+  Object.entries(s.staff ?? {}).forEach(([role, id]) => {
+    if (!id) return;
+    const left = (s.staffContracts[role] ?? 1) - 1;
+    if (left <= 0) {
+      s.staff[role] = null;
+      delete s.staffContracts[role];
+      s.news.unshift(`Termina el contrato de un técnico del club (${role}). Su puesto queda libre.`);
+    } else {
+      s.staffContracts[role] = left;
+    }
   });
 
   s.lineup = club.players.slice(0, BOARDS).map((p) => p.id);

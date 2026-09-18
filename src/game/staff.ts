@@ -11,6 +11,8 @@ import s9 from "@/assets/staff/s9.jpg";
 import s10 from "@/assets/staff/s10.jpg";
 import s11 from "@/assets/staff/s11.jpg";
 import s12 from "@/assets/staff/s12.jpg";
+import s13 from "@/assets/staff/s13.jpg";
+import s14 from "@/assets/staff/s14.jpg";
 
 export type StaffRole =
   | "primer"
@@ -22,7 +24,8 @@ export type StaffRole =
   | "redes"
   | "deportivo"
   | "psicologo"
-  | "medico";
+  | "medico"
+  | "secretario";
 
 export type StaffCandidate = {
   id: string;
@@ -46,13 +49,18 @@ export const STAFF_ROLES: Array<{ id: StaffRole; label: string; effect: string }
   { id: "deportivo", label: "Director deportivo", effect: "Fichajes y material del club más baratos." },
   { id: "psicologo", label: "Psicólogo", effect: "Sube la moral de la plantilla cada jornada." },
   { id: "medico", label: "Médico", effect: "Recuperación más rápida de fatiga, lesiones y enfermedades." },
+  {
+    id: "secretario",
+    label: "Secretario técnico",
+    effect: "Permite ver las plantillas de los clubes de todas las categorías del juego.",
+  },
 ];
 
 export function roleLabel(role: StaffRole) {
   return STAFF_ROLES.find((r) => r.id === role)?.label ?? role;
 }
 
-const P = [s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12];
+const P = [s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14];
 
 function c(
   id: string,
@@ -85,6 +93,8 @@ export const STAFF_CANDIDATES: StaffCandidate[] = [
   c("psicologo-2", "psicologo", "Iris Fabra", 84, 19000, 1900, 3, "Trabaja la concentración y el ánimo del grupo."),
   c("medico-1", "medico", "Dra. Amparo Lluch", 60, 8000, 800, 9, "Médica del club, recuperaciones rápidas."),
   c("medico-2", "medico", "Dr. Emilio Sanchis", 88, 21000, 2100, 10, "Referente en fatiga y prevención."),
+  c("secretario-1", "secretario", "Joan Ripollés", 58, 9000, 900, 12, "Recorre los pueblos tomando notas de cada club."),
+  c("secretario-2", "secretario", "Amparo Gisbert", 87, 23000, 2300, 13, "Tiene fichada a toda la federación, categoría por categoría."),
 ];
 
 export function candidatesFor(role: StaffRole) {
@@ -115,6 +125,9 @@ export const moraleStaffBonus = (s: GameState) => q(s, "psicologo") * 0.045;
 export const fatigueStaffRelief = (s: GameState) => q(s, "medico") * 0.07;
 export const festivalStarBonus = (s: GameState) => q(s, "redes") * 0.0018;
 export const festivalLevelBonus = (s: GameState) => Math.round(q(s, "redes") * 0.16);
+
+/** Con secretario técnico se ven las plantillas de todas las ligas. */
+export const canScoutWorld = (s: GameState) => !!hired(s, "secretario");
 
 export const FILIAL_ROLE: Record<string, StaffRole> = { B: "filialB", C: "filialC", D: "filialD" };
 

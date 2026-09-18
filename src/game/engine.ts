@@ -652,13 +652,31 @@ export function startNewSeason(state: GameState): GameState {
   s.preseason = makePreseason();
   s.club.eventsHeld = 0;
   s.club.grantsClaimed = [];
+  s.world = makeWorld(s.division, s.season);
+  // los filiales sólo ascienden si acaban entre los dos primeros de su liga
   s.filiales.forEach((f) => {
-    f.division = Math.min(DIVISIONS.length - 1, s.division + 1 + FILIAL_LETTERS.indexOf(f.letter));
+    if (!f.rivalPts || f.rivalPts.length !== 7) f.rivalPts = Array.from({ length: 7 }, () => 0);
+    const pos = f.rivalPts.filter((pts) => pts > f.pts).length + 1;
+    let move: string;
+    if (pos <= 2 && f.division > s.division + 1) {
+      f.division -= 1;
+      move = `acaba ${pos}º y asciende a ${divisionName(f.division)}`;
+    } else if (pos <= 2) {
+      move = `acaba ${pos}º, pero no puede subir por encima del primer equipo`;
+    } else if (pos >= 7 && f.division < DIVISIONS.length - 1) {
+      f.division += 1;
+      move = `acaba ${pos}º y desciende a ${divisionName(f.division)}`;
+    } else {
+      move = `acaba ${pos}º y sigue en ${divisionName(f.division)}`;
+    }
+    f.division = Math.max(s.division + 1, Math.min(DIVISIONS.length - 1, f.division));
+    s.news.unshift(`Equipo ${f.letter}: ${move}.`);
     f.played = 0;
     f.won = 0;
     f.drawn = 0;
     f.lost = 0;
     f.pts = 0;
+    f.rivalPts = Array.from({ length: 7 }, () => 0);
   });
   [club].forEach((t) => {
     t.players.forEach((p) => {

@@ -284,6 +284,7 @@ export function makeYouthPlayer(level: number): Player {
   p.elo = computeElo(p);
   p.pm = randomPM(raw + ri(10, 28));
   p.potential = Math.min(99, raw + ri(14, 34), Math.floor(p.pm));
+  p.elo = computeElo(p);
   p.salary = Math.round((p.elo - 900) * 2);
   p.form = ri(45, 75);
   p.fatigue = 0;

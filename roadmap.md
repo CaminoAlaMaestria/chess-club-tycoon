@@ -18,3 +18,10 @@
 - [x] Pantalla de retiradas y homenajes (dentro de Plantilla)
 - [x] Periódico e iconos seleccionados transparentes
 - [x] Títulos en blanco para mejor lectura
+
+## Novedades
+- [x] Potencial máximo (PM) aleatorio y no entrenable, tope 3000 Elo
+- [x] Más caras de jugadores
+- [x] Pantalla con todas las ligas del juego (plantillas con secretario técnico)
+- [x] Contratos por años para jugadores y técnicos
+- [x] Los filiales solo ascienden si acaban entre los dos primeros

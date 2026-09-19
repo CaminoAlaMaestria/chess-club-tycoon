@@ -39,6 +39,7 @@ function Staff() {
   const { state, hireStaff, fireStaff, toggleAutoTraining } = useGame();
   const team = useUserTeam();
   const [msg, setMsg] = useState<string | null>(null);
+  const [years, setYears] = useState<Record<string, number>>({});
   if (!state || !team) return null;
 
   return (
@@ -108,20 +109,42 @@ function Staff() {
                         </p>
                         <div className="mt-2 flex gap-2">
                           {isHired ? (
+                            <>
+                              <span className="self-center text-xs">
+                                Contrato: {state.staffContracts?.[role.id] ?? 1}{" "}
+                                {(state.staffContracts?.[role.id] ?? 1) === 1 ? "año" : "años"}
+                              </span>
                             <button
                               onClick={() => fireStaff(role.id as StaffRole)}
                               className="rounded-md border border-border px-3 py-1 text-xs font-semibold"
                             >
                               Despedir
                             </button>
+                            </>
                           ) : (
+                            <>
+                            <label className="self-center text-xs">
+                              Años
+                              <select
+                                value={years[c.id] ?? 2}
+                                onChange={(e) => setYears((y) => ({ ...y, [c.id]: Number(e.target.value) }))}
+                                className="ml-1 rounded-md border border-border bg-background/60 px-1.5 py-0.5 text-xs"
+                              >
+                                {[1, 2, 3, 4, 5].map((n) => (
+                                  <option key={n} value={n}>
+                                    {n}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
                             <button
-                              onClick={() => setMsg(hireStaff(c.id).message)}
+                              onClick={() => setMsg(hireStaff(c.id, years[c.id] ?? 2).message)}
                               disabled={team.budget < c.hire}
                               className="rounded-md bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground disabled:opacity-40"
                             >
                               Fichar
                             </button>
+                            </>
                           )}
                         </div>
                       </div>

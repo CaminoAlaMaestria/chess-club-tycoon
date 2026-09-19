@@ -13,6 +13,8 @@ import s11 from "@/assets/staff/s11.jpg";
 import s12 from "@/assets/staff/s12.jpg";
 import s13 from "@/assets/staff/s13.jpg";
 import s14 from "@/assets/staff/s14.jpg";
+import s15 from "@/assets/staff/s15.jpg";
+import s16 from "@/assets/staff/s16.jpg";
 
 export type StaffRole =
   | "primer"
@@ -31,9 +33,12 @@ export type StaffCandidate = {
   id: string;
   role: StaffRole;
   name: string;
-  quality: number; // 40-95
-  hire: number; // fichaje
+  age: number;
+  quality: number; // 42-93
+  hire: number; // ficha de entrada (1 año)
   wage: number; // por jornada
+  /** Subida que pedirá al renovar, en % (1-20). */
+  renewPct: number;
   photo: string;
   detail: string;
 };
@@ -60,50 +65,72 @@ export function roleLabel(role: StaffRole) {
   return STAFF_ROLES.find((r) => r.id === role)?.label ?? role;
 }
 
-const P = [s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14];
+const PHOTOS = [s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, s15, s16];
 
-function c(
-  id: string,
-  role: StaffRole,
-  name: string,
-  quality: number,
-  hire: number,
-  wage: number,
-  photo: number,
-  detail: string,
-): StaffCandidate {
-  return { id, role, name, quality, hire, wage, photo: P[photo]!, detail };
+const FIRST_M = ["Vicent", "Quique", "Toni", "Blai", "Nacho", "Aitor", "Paco", "Sergi", "Ramón", "Emilio", "Joan", "Ximo", "Andreu", "Pau", "Salva", "Bernat", "Gonzalo", "Óscar"];
+const FIRST_F = ["Marta", "Laia", "Rosa", "Elena", "Nerea", "Iris", "Amparo", "Neus", "Carme", "Pilar", "Lucía", "Míriam", "Anna", "Teresa", "Gemma"];
+const LAST = ["Ferrer", "Ibáñez", "Ripoll", "Serra", "Escrivà", "Company", "Tormo", "Peris", "Ruvira", "Gil", "Bosch", "Ballester", "Cardona", "Aledo", "Fabra", "Lluch", "Sanchis", "Ripollés", "Gisbert", "Montaner", "Alcaraz", "Sanchis", "Bataller", "Grau", "Piera"];
+
+const DETAILS: Record<StaffRole, string[]> = {
+  primer: ["Entrenador metódico, prepara aperturas al detalle.", "Viene de dirigir equipos de comarca.", "Trabaja mucho los finales con la plantilla."],
+  juvenil: ["Monitor con mucha paciencia.", "Especialista en formación de talentos.", "Organiza torneos escolares cada mes."],
+  filialB: ["Lleva al equipo B y sus rotaciones.", "Ordenado con las alineaciones del filial.", "Conoce bien a los suplentes."],
+  filialC: ["Dirige al equipo C con mano izquierda.", "Le gusta dar minutos a todos.", "Prepara rondas largas con calma."],
+  filialD: ["Cuida del equipo D y los debutantes.", "Perfecto para los que empiezan.", "Muy querido en el club."],
+  marketing: ["Sabe vender bien a los veteranos.", "Negociador temido en la federación.", "Domina el mercado de traspasos."],
+  redes: ["Sube partidas comentadas cada semana.", "Convierte al club en tendencia en fiestas.", "Tiene muchos seguidores en la comarca."],
+  deportivo: ["Conoce a todos los agentes de la comarca.", "Consigue precios imposibles en fichajes.", "Afina cada compra de material."],
+  psicologo: ["Charlas tranquilas antes de cada ronda.", "Trabaja la concentración del grupo.", "Sabe levantar a la plantilla tras una derrota."],
+  medico: ["Recuperaciones rápidas tras cada jornada.", "Referente en fatiga y prevención.", "Controla el descanso de los veteranos."],
+  secretario: ["Recorre los pueblos tomando notas de cada club.", "Tiene fichada a toda la federación.", "Archiva plantillas categoría por categoría."],
+};
+
+let seq = 0;
+const pick = <T,>(a: T[]): T => a[Math.floor(Math.random() * a.length)]!;
+const int = (a: number, b: number) => a + Math.floor(Math.random() * (b - a + 1));
+
+export function makeStaffCandidate(role: StaffRole): StaffCandidate {
+  const quality = int(42, 93);
+  const age = int(28, 69);
+  const base = 3000 + Math.round(quality * quality * 3.2);
+  const hire = Math.round((base * (0.85 + Math.random() * 0.3)) / 100) * 100;
+  const wage = Math.round((hire * 0.1) / 10) * 10;
+  const name = `${Math.random() < 0.45 ? pick(FIRST_F) : pick(FIRST_M)} ${pick(LAST)}`;
+  return {
+    id: `st-${role}-${Date.now().toString(36)}-${(seq++).toString(36)}-${int(100, 999)}`,
+    role,
+    name,
+    age,
+    quality,
+    hire,
+    wage,
+    renewPct: int(1, 20),
+    photo: pick(PHOTOS),
+    detail: pick(DETAILS[role]),
+  };
 }
 
-export const STAFF_CANDIDATES: StaffCandidate[] = [
-  c("primer-1", "primer", "Vicent Ferrer", 58, 9000, 900, 0, "Entrenador de barrio, serio y metódico."),
-  c("primer-2", "primer", "Marta Ibáñez", 84, 26000, 2600, 1, "Maestra internacional, prepara aperturas al detalle."),
-  c("juvenil-1", "juvenil", "Quique Ripoll", 55, 7000, 700, 2, "Joven monitor con mucha paciencia."),
-  c("juvenil-2", "juvenil", "Laia Serra", 86, 22000, 2200, 3, "Especialista en formación de talentos."),
-  c("filialB-1", "filialB", "Toni Escrivà", 60, 8000, 800, 11, "Se encarga del equipo B y sus rotaciones."),
-  c("filialC-1", "filialC", "Rosa Company", 58, 9000, 900, 5, "Dirige al equipo C con mano izquierda."),
-  c("filialD-1", "filialD", "Blai Tormo", 55, 10000, 1000, 0, "Cuida del equipo D y los debutantes."),
-  c("marketing-1", "marketing", "Nacho Peris", 57, 8000, 800, 4, "Sabe vender bien a los veteranos."),
-  c("marketing-2", "marketing", "Elena Ruvira", 88, 24000, 2400, 5, "Negociadora temida en toda la federación."),
-  c("redes-1", "redes", "Aitor Gil", 56, 6000, 600, 6, "Sube partidas comentadas cada semana."),
-  c("redes-2", "redes", "Nerea Bosch", 85, 18000, 1800, 7, "Convierte al club en tendencia en fiestas."),
-  c("deportivo-1", "deportivo", "Paco Ballester", 60, 10000, 1000, 11, "Conoce a todos los agentes de la comarca."),
-  c("deportivo-2", "deportivo", "Sergi Cardona", 87, 28000, 2800, 4, "Consigue precios imposibles en fichajes y material."),
-  c("psicologo-1", "psicologo", "Ramón Aledo", 59, 7000, 700, 8, "Charlas tranquilas antes de cada ronda."),
-  c("psicologo-2", "psicologo", "Iris Fabra", 84, 19000, 1900, 3, "Trabaja la concentración y el ánimo del grupo."),
-  c("medico-1", "medico", "Dra. Amparo Lluch", 60, 8000, 800, 9, "Médica del club, recuperaciones rápidas."),
-  c("medico-2", "medico", "Dr. Emilio Sanchis", 88, 21000, 2100, 10, "Referente en fatiga y prevención."),
-  c("secretario-1", "secretario", "Joan Ripollés", 58, 9000, 900, 12, "Recorre los pueblos tomando notas de cada club."),
-  c("secretario-2", "secretario", "Amparo Gisbert", 87, 23000, 2300, 13, "Tiene fichada a toda la federación, categoría por categoría."),
-];
+/** Cartera de técnicos disponibles esta semana (2 por puesto). */
+export function makeStaffMarket(): StaffCandidate[] {
+  return STAFF_ROLES.flatMap((r) => [makeStaffCandidate(r.id), makeStaffCandidate(r.id)]);
+}
 
-export function candidatesFor(role: StaffRole) {
-  return STAFF_CANDIDATES.filter((x) => x.role === role);
+/** Precio de la ficha según los años de contrato: cada año extra encarece un 22%. */
+export function hireCost(c: StaffCandidate, years: number) {
+  return Math.round(c.hire * (1 + 0.22 * (years - 1)));
+}
+
+/** Coste de renovar: pide entre un 1 y un 20% más que su ficha actual. */
+export function renewCost(c: StaffCandidate, years: number) {
+  return Math.round(hireCost(c, years) * (1 + c.renewPct / 100));
+}
+
+export function candidatesFor(state: GameState, role: StaffRole) {
+  return (state.staffMarket ?? []).filter((x) => x.role === role);
 }
 
 export function hired(state: GameState, role: StaffRole): StaffCandidate | null {
-  const id = state.staff?.[role];
-  return id ? (STAFF_CANDIDATES.find((x) => x.id === id) ?? null) : null;
+  return state.staffHired?.[role] ?? null;
 }
 
 /** Calidad del técnico contratado (0 si no hay nadie). */
@@ -114,6 +141,8 @@ export function q(state: GameState, role: StaffRole): number {
 export function staffWages(state: GameState): number {
   return STAFF_ROLES.reduce((a, r) => a + (hired(state, r.id)?.wage ?? 0), 0);
 }
+
+export const STAFF_RETIREMENT_AGE = 70;
 
 /* ---- efectos ---- */
 export const seniorTrainingBonus = (s: GameState) => q(s, "primer") * 0.003;

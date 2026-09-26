@@ -1,0 +1,344 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useGame, useUserTeam } from "@/game/store";
+import { divisionName } from "@/game/engine";
+import { currentDate, formatLong } from "@/game/calendar";
+import { NewGameScreen } from "./NewGameScreen";
+import townBg from "@/assets/town/town-street.jpg";
+import delegateImg from "@/assets/town/delegate.png";
+import npc1 from "@/assets/staff/s1.jpg";
+import npc2 from "@/assets/staff/s2.jpg";
+import npc3 from "@/assets/staff/s3.jpg";
+import npc4 from "@/assets/staff/s4.jpg";
+import npc5 from "@/assets/staff/s5.jpg";
+
+type Door = {
+  id: string;
+  name: string;
+  npc: string;
+  npcImg: string;
+  greeting: string;
+  x: number; // % horizontal del mapa
+  y: number; // % vertical (línea de la puerta)
+  links: { to: string; label: string }[];
+};
+
+const DOORS: Door[] = [
+  {
+    id: "sede",
+    name: "Sede del Club",
+    npc: "Don Vicente, presidente",
+    npcImg: npc1,
+    greeting:
+      "Pasa, pasa. Aquí llevamos la temporada, la alineación de los tableros y las cuentas del club. ¿Qué miramos hoy?",
+    x: 9,
+    y: 76,
+    links: [
+      { to: "/temporada", label: "Temporada y calendario" },
+      { to: "/alineacion", label: "Preparar alineación" },
+      { to: "/", label: "Oficina del club" },
+    ],
+  },
+  {
+    id: "taberna",
+    name: "Taberna de Ojeadores",
+    npc: "Amparo, la ojeadora",
+    npcImg: npc2,
+    greeting:
+      "Siéntate y escucha. Hay fichas libres por ahí, y también técnicos buscando equipo. Te lo cuento todo.",
+    x: 31,
+    y: 71,
+    links: [
+      { to: "/mercado", label: "Mercado de fichajes" },
+      { to: "/tecnico", label: "Departamento técnico" },
+    ],
+  },
+  {
+    id: "escuela",
+    name: "Escuela Juvenil",
+    npc: "Pau, entrenador de juveniles",
+    npcImg: npc3,
+    greeting:
+      "Los chavales están dando guerra en las mesas. Mira cómo crecen y dime a quién subimos al primer equipo.",
+    x: 52,
+    y: 70,
+    links: [
+      { to: "/cantera", label: "Cantera" },
+      { to: "/liga-cantera", label: "Liga de cantera" },
+      { to: "/homenajes", label: "Homenajes" },
+    ],
+  },
+  {
+    id: "academia",
+    name: "Academia de Análisis",
+    npc: "Marta, preparadora",
+    npcImg: npc4,
+    greeting:
+      "Aquí se estudian aperturas hasta que duele la cabeza. Repartimos el trabajo de la semana, ¿te parece?",
+    x: 73,
+    y: 73,
+    links: [
+      { to: "/entrenamiento", label: "Entrenamiento semanal" },
+      { to: "/campana", label: "Campaña de objetivos" },
+    ],
+  },
+  {
+    id: "pabellon",
+    name: "Pabellón de Torneos",
+    npc: "Ramón, árbitro del pueblo",
+    npcImg: npc5,
+    greeting:
+      "Las clasificaciones están puestas en el tablón. También las de los filiales y las demás categorías.",
+    x: 92,
+    y: 77,
+    links: [
+      { to: "/liga", label: "Clasificación de liga" },
+      { to: "/categorias", label: "Categorías y filiales" },
+      { to: "/ligas", label: "Todas las ligas" },
+    ],
+  },
+];
+
+const SPEED = 26; // % de ancho por segundo
+const NEAR = 12;
+
+export function TownMap() {
+  const { state, reset } = useGame();
+  const team = useUserTeam();
+  const navigate = useNavigate();
+
+  const [pos, setPos] = useState({ x: 50, y: 86 });
+  const [open, setOpen] = useState<Door | null>(null);
+  const keys = useRef<Set<string>>(new Set());
+  const stick = useRef({ x: 0, y: 0 });
+  const raf = useRef<number | null>(null);
+  const openRef = useRef<Door | null>(null);
+  openRef.current = open;
+
+  const near = useMemo(() => {
+    let best: Door | null = null;
+    let bestD = Infinity;
+    for (const d of DOORS) {
+      const dist = Math.hypot((d.x - pos.x) * 0.7, d.y - pos.y);
+      if (dist < NEAR && dist < bestD) {
+        best = d;
+        bestD = dist;
+      }
+    }
+    return best;
+  }, [pos]);
+  const nearRef = useRef<Door | null>(null);
+  nearRef.current = near;
+
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d", " "].includes(k)) e.preventDefault();
+      if (k === "escape") {
+        setOpen(null);
+        return;
+      }
+      if (k === "enter" || k === " ") {
+        if (!openRef.current && nearRef.current) setOpen(nearRef.current);
+        return;
+      }
+      keys.current.add(k);
+    };
+    const up = (e: KeyboardEvent) => keys.current.delete(e.key.toLowerCase());
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+    };
+  }, []);
+
+  useEffect(() => {
+    let last = performance.now();
+    const loop = (now: number) => {
+      const dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      if (!openRef.current) {
+        const k = keys.current;
+        let dx = stick.current.x;
+        let dy = stick.current.y;
+        if (k.has("arrowleft") || k.has("a")) dx -= 1;
+        if (k.has("arrowright") || k.has("d")) dx += 1;
+        if (k.has("arrowup") || k.has("w")) dy -= 1;
+        if (k.has("arrowdown") || k.has("s")) dy += 1;
+        if (dx || dy) {
+          const len = Math.hypot(dx, dy) || 1;
+          setPos((p) => ({
+            x: Math.min(97, Math.max(3, p.x + (dx / len) * SPEED * dt)),
+            y: Math.min(95, Math.max(68, p.y + (dy / len) * SPEED * 0.55 * dt)),
+          }));
+        }
+      }
+      raf.current = requestAnimationFrame(loop);
+    };
+    raf.current = requestAnimationFrame(loop);
+    return () => {
+      if (raf.current) cancelAnimationFrame(raf.current);
+    };
+  }, []);
+
+  if (!state || !team) return <NewGameScreen />;
+
+  const date = formatLong(currentDate(state));
+  const scale = 0.62 + ((pos.y - 68) / 27) * 0.5;
+
+  const onStick = (e: React.PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    const dx = (e.clientX - cx) / (r.width / 2);
+    const dy = (e.clientY - cy) / (r.height / 2);
+    const len = Math.hypot(dx, dy) || 1;
+    const clamp = Math.min(1, len);
+    stick.current = { x: (dx / len) * clamp, y: (dy / len) * clamp };
+  };
+  const stopStick = () => {
+    stick.current = { x: 0, y: 0 };
+  };
+
+  return (
+    <div className="relative min-h-screen overflow-hidden select-none">
+      <img
+        src={townBg}
+        alt=""
+        width={1920}
+        height={1088}
+        className="absolute inset-0 h-full w-full object-cover"
+      />
+
+      {/* Cabecera */}
+      <div className="relative z-20 flex flex-wrap items-center gap-2 p-3 sm:p-4">
+        <span className="font-display text-xl leading-none text-[oklch(0.99_0_0)] drop-shadow-[0_2px_6px_oklch(0_0_0_/_0.85)] sm:text-2xl">
+          INTERCLUBS MANAGER 26
+        </span>
+        <span className="text-[11px] font-semibold text-[oklch(0.98_0_0)] drop-shadow-[0_2px_6px_oklch(0_0_0_/_0.9)]">
+          {team.name} · {divisionName(state.division)} · Temporada {state.season} ·{" "}
+          {state.phase === "pretemporada" ? "Pretemporada" : `Jornada ${Math.min(state.round, 14)}/14`} · {date}
+        </span>
+        <Link
+          to="/"
+          className="ml-auto font-display text-base leading-none text-[oklch(0.99_0_0)] underline decoration-2 underline-offset-4 drop-shadow-[0_2px_6px_oklch(0_0_0_/_0.9)]"
+        >
+          Menú directo
+        </Link>
+        <button
+          onClick={reset}
+          className="font-display text-base leading-none text-[oklch(0.99_0_0)] underline decoration-2 underline-offset-4 drop-shadow-[0_2px_6px_oklch(0_0_0_/_0.9)]"
+        >
+          Nueva partida
+        </button>
+      </div>
+
+      {/* Carteles de los edificios */}
+      {DOORS.map((d) => (
+        <button
+          key={d.id}
+          onClick={() => setOpen(d)}
+          className="absolute z-10 -translate-x-1/2 -translate-y-full text-center"
+          style={{ left: `${d.x}%`, top: `${d.y - 4}%` }}
+        >
+          <span
+            className={`block font-display text-sm leading-tight text-[oklch(0.99_0_0)] drop-shadow-[0_2px_6px_oklch(0_0_0_/_0.9)] sm:text-lg ${
+              near?.id === d.id ? "underline decoration-2 underline-offset-4" : ""
+            }`}
+          >
+            {d.name}
+          </span>
+          {near?.id === d.id && !open && (
+            <span className="mt-1 block animate-bounce font-display text-xs text-[oklch(0.99_0_0)] drop-shadow-[0_2px_6px_oklch(0_0_0_/_0.9)]">
+              ▼ Entrar / Hablar
+            </span>
+          )}
+        </button>
+      ))}
+
+      {/* Personaje */}
+      <img
+        src={delegateImg}
+        alt="Delegado del club"
+        width={672}
+        height={992}
+        className="absolute z-10 w-auto -translate-x-1/2 -translate-y-full drop-shadow-[0_8px_10px_oklch(0_0_0_/_0.45)]"
+        style={{ left: `${pos.x}%`, top: `${pos.y}%`, height: `${scale * 24}vh` }}
+      />
+
+      {/* Mando táctil */}
+      <div className="absolute bottom-4 left-4 z-20 sm:hidden">
+        <div
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            onStick(e);
+          }}
+          onPointerMove={(e) => {
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) onStick(e);
+          }}
+          onPointerUp={stopStick}
+          onPointerCancel={stopStick}
+          className="flex h-28 w-28 items-center justify-center rounded-full border-2 border-[oklch(0.99_0_0_/_0.6)] text-3xl text-[oklch(0.99_0_0)] drop-shadow-[0_2px_6px_oklch(0_0_0_/_0.9)]"
+        >
+          ✥
+        </div>
+      </div>
+      {near && !open && (
+        <button
+          onClick={() => setOpen(near)}
+          className="absolute bottom-8 right-6 z-20 font-display text-xl text-[oklch(0.99_0_0)] underline decoration-2 underline-offset-4 drop-shadow-[0_2px_6px_oklch(0_0_0_/_0.9)] sm:hidden"
+        >
+          Entrar
+        </button>
+      )}
+
+      <p className="absolute bottom-3 left-1/2 z-20 hidden -translate-x-1/2 text-center text-[11px] font-semibold text-[oklch(0.98_0_0)] drop-shadow-[0_2px_6px_oklch(0_0_0_/_0.9)] sm:block">
+        Camina con las flechas o WASD · Entra con Intro
+      </p>
+
+      {/* Diálogo */}
+      {open && (
+        <div className="absolute inset-0 z-30 flex items-end justify-center bg-[oklch(0.15_0.02_250_/_0.45)] p-4">
+          <div className="w-full max-w-3xl">
+            <div className="flex items-end gap-3">
+              <img
+                src={open.npcImg}
+                alt={open.npc}
+                width={256}
+                height={256}
+                loading="lazy"
+                className="h-24 w-24 shrink-0 rounded-full object-cover drop-shadow-[0_6px_10px_oklch(0_0_0_/_0.6)]"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="font-display text-2xl leading-none text-[oklch(0.99_0_0)] drop-shadow-[0_2px_6px_oklch(0_0_0_/_0.9)]">
+                  {open.npc}
+                </div>
+                <p className="mt-2 text-sm font-semibold text-[oklch(0.98_0_0)] drop-shadow-[0_2px_6px_oklch(0_0_0_/_0.95)]">
+                  {open.greeting}
+                </p>
+              </div>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-4">
+              {open.links.map((l) => (
+                <button
+                  key={l.to + l.label}
+                  onClick={() => navigate({ to: l.to })}
+                  className="font-display text-lg leading-none text-[oklch(0.99_0_0)] underline decoration-2 underline-offset-4 drop-shadow-[0_2px_6px_oklch(0_0_0_/_0.9)]"
+                >
+                  {l.label}
+                </button>
+              ))}
+              <button
+                onClick={() => setOpen(null)}
+                className="ml-auto font-display text-lg leading-none text-[oklch(0.99_0_0)] drop-shadow-[0_2px_6px_oklch(0_0_0_/_0.9)]"
+              >
+                Salir
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

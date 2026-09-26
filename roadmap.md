@@ -31,3 +31,9 @@
 - [x] Ficha más cara por cada año extra de contrato (+22%)
 - [x] Renovación con petición de entre un 1% y un 20% más
 - [x] Edad de los técnicos y retirada a partir de los 70 años
+
+## Mapa 2D del pueblo (Fase 1)
+- [x] Mapa interactivo con personaje que camina (flechas/WASD y joystick táctil)
+- [x] Edificios: Sede, Taberna de Ojeadores, Escuela Juvenil, Academia de Análisis, Pabellón de Torneos
+- [x] Aviso "Entrar / Hablar" al acercarse y diálogo con el responsable de cada casa
+- [x] Alternar entre Vista mapa y Menú directo

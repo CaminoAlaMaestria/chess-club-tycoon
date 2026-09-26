@@ -39,9 +39,13 @@ export function GameLayout({ children }: { children: ReactNode }) {
             {team.name} · {divisionName(state.division)} · Temporada {state.season} ·{" "}
             {state.phase === "pretemporada" ? "Pretemporada" : `Jornada ${Math.min(state.round, 14)}/14`}
           </span>
-          <button onClick={reset} className="wood-sign ml-auto px-3 py-1.5 text-xs font-semibold hover:-translate-y-0.5">
+          <Link to="/pueblo" className="wood-sign ml-auto px-3 py-1.5 text-xs font-semibold hover:-translate-y-0.5">
+            Vista mapa
+          </Link>
+          <button onClick={reset} className="wood-sign px-3 py-1.5 text-xs font-semibold hover:-translate-y-0.5">
             Nueva partida
           </button>
+
         </header>
 
         <nav className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">

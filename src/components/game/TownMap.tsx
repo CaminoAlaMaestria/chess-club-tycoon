@@ -100,7 +100,7 @@ const DOORS: Door[] = [
 ];
 
 const SPEED = 26; // % de ancho por segundo
-const NEAR = 7;
+const NEAR = 12;
 
 export function TownMap() {
   const { state, reset } = useGame();
@@ -264,7 +264,7 @@ export function TownMap() {
         width={672}
         height={992}
         className="absolute z-10 -translate-x-1/2 -translate-y-full drop-shadow-[0_8px_10px_oklch(0_0_0_/_0.45)]"
-        style={{ left: `${pos.x}%`, top: `${pos.y}%`, height: `${scale * 34}vh` }}
+        style={{ left: `${pos.x}%`, top: `${pos.y}%`, height: `${scale * 24}vh` }}
       />
 
       {/* Mando táctil */}

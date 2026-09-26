@@ -25,3 +25,9 @@
 - [x] Pantalla con todas las ligas del juego (plantillas con secretario técnico)
 - [x] Contratos por años para jugadores y técnicos
 - [x] Los filiales solo ascienden si acaban entre los dos primeros
+
+## Técnicos (nuevo sistema)
+- [x] Cartera de técnicos que cambia cada jornada con nuevos nombres y precios
+- [x] Ficha más cara por cada año extra de contrato (+22%)
+- [x] Renovación con petición de entre un 1% y un 20% más
+- [x] Edad de los técnicos y retirada a partir de los 70 años

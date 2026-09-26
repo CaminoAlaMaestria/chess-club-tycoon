@@ -38,9 +38,11 @@ import {
 } from "./achievements";
 import {
   FILIAL_ROLE,
-  STAFF_CANDIDATES,
   buyDiscount,
+  hireCost,
   hired,
+  makeStaffMarket,
+  renewCost,
   roleLabel,
   saleMultiplier,
   type StaffRole,
@@ -114,7 +116,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
         if (!loaded.achievements) loaded.achievements = [];
         if (!loaded.retired) loaded.retired = [];
         // partidas guardadas antes del departamento técnico
-        if (!loaded.staff) loaded.staff = {};
+        if (!loaded.staffHired) loaded.staffHired = {};
+        if (!loaded.staffMarket) loaded.staffMarket = makeStaffMarket();
         if (loaded.autoTraining === undefined) loaded.autoTraining = false;
         // partidas guardadas antes del potencial máximo, los contratos y el resto de ligas
         const fixPm = (p: { pm?: number; potential: number }) => {

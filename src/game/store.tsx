@@ -73,6 +73,7 @@ type Ctx = {
   holdEvent: (kind: string) => void;
   claimGrant: (grantId: string) => void;
   hireStaff: (candidateId: string, years?: number) => { ok: boolean; message: string };
+  renewStaff: (role: StaffRole, years?: number) => { ok: boolean; message: string };
   fireStaff: (role: StaffRole) => void;
   toggleAutoTraining: () => void;
 };
@@ -419,11 +420,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
     () => ({
       state, start, reset, next, setTraining, setLineup, signPlayer, sellPlayer, promoteYouth, scoutYouth,
       acceptInvite, holdFestival, holdTribute, beginLeague, newSeason, buyFilial,
-      buyEquipment, signSponsor, holdEvent, claimGrant, hireStaff, fireStaff, toggleAutoTraining,
+      buyEquipment, signSponsor, holdEvent, claimGrant, hireStaff, renewStaff, fireStaff, toggleAutoTraining,
     }),
     [state, start, reset, next, setTraining, setLineup, signPlayer, sellPlayer, promoteYouth, scoutYouth,
       acceptInvite, holdFestival, holdTribute, beginLeague, newSeason, buyFilial,
-      buyEquipment, signSponsor, holdEvent, claimGrant, hireStaff, fireStaff, toggleAutoTraining],
+      buyEquipment, signSponsor, holdEvent, claimGrant, hireStaff, renewStaff, fireStaff, toggleAutoTraining],
   );
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;

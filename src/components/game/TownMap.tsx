@@ -263,7 +263,7 @@ export function TownMap() {
         alt="Delegado del club"
         width={672}
         height={992}
-        className="absolute z-10 -translate-x-1/2 -translate-y-full drop-shadow-[0_8px_10px_oklch(0_0_0_/_0.45)]"
+        className="absolute z-10 w-auto -translate-x-1/2 -translate-y-full drop-shadow-[0_8px_10px_oklch(0_0_0_/_0.45)]"
         style={{ left: `${pos.x}%`, top: `${pos.y}%`, height: `${scale * 24}vh` }}
       />
 

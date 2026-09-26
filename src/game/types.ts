@@ -1,3 +1,5 @@
+import type { StaffCandidate } from "./staff";
+
 export type PieceKey = "peones" | "caballos" | "alfiles" | "torres" | "dama" | "rey";
 
 export const PIECE_KEYS: PieceKey[] = ["peones", "caballos", "alfiles", "torres", "dama", "rey"];

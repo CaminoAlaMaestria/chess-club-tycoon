@@ -741,13 +741,22 @@ export function startNewSeason(state: GameState): GameState {
     }
   });
 
-  // contratos del cuerpo técnico
-  if (!s.staffContracts) s.staffContracts = {};
-  Object.entries(s.staff ?? {}).forEach(([role, id]) => {
-    if (!id) return;
+  // contratos, edad y retiradas del cuerpo técnico
+  if (!s.staffHired) s.staffHired = {};
+  Object.entries(s.staffHired).forEach(([role, cand]) => {
+    if (!cand) return;
+    cand.age += 1;
+    if (cand.age >= STAFF_RETIREMENT_AGE) {
+      s.staffHired[role] = null;
+      delete s.staffContracts[role];
+      s.news.unshift(
+        `${cand.name} se retira a los ${cand.age} años tras una vida dedicada al club. El puesto de ${roleLabel(role as never).toLowerCase()} queda libre.`,
+      );
+      return;
+    }
     const left = (s.staffContracts[role] ?? 1) - 1;
     if (left <= 0) {
-      s.staff[role] = null;
+      s.staffHired[role] = null;
       delete s.staffContracts[role];
       s.news.unshift(`Termina el contrato del ${roleLabel(role as never).toLowerCase()}. El puesto queda libre.`);
     } else {

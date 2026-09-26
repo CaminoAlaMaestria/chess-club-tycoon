@@ -1,3 +1,5 @@
+import type { StaffCandidate } from "./staff";
+
 export type PieceKey = "peones" | "caballos" | "alfiles" | "torres" | "dama" | "rey";
 
 export const PIECE_KEYS: PieceKey[] = ["peones", "caballos", "alfiles", "torres", "dama", "rey"];
@@ -206,8 +208,10 @@ export type GameState = {
   achievements: UnlockedAchievement[];
   /** Jugadores retirados y si ya se les hizo un homenaje. */
   retired: RetiredPlayer[];
-  /** Técnicos contratados por rol (id del candidato). */
-  staff: Record<string, string | null>;
+  /** Cartera de técnicos disponibles esta semana (se renueva cada jornada). */
+  staffMarket: StaffCandidate[];
+  /** Técnicos contratados, con su ficha completa, por rol. */
+  staffHired: Record<string, StaffCandidate | null>;
   /** Años de contrato que le quedan a cada técnico, por rol. */
   staffContracts: Record<string, number>;
   /** Entrenamiento automático del primer entrenador. */

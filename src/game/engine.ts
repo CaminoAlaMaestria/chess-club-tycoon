@@ -24,10 +24,12 @@ import {
   fatigueStaffRelief,
   filialEligible,
   filialMinRankLabel,
+  makeStaffMarket,
   moraleStaffBonus,
   roleLabel,
   seniorTrainingBonus,
   staffWages,
+  STAFF_RETIREMENT_AGE,
   youthTrainingBonus,
 } from "./staff";
 
@@ -741,13 +743,22 @@ export function startNewSeason(state: GameState): GameState {
     }
   });
 
-  // contratos del cuerpo técnico
-  if (!s.staffContracts) s.staffContracts = {};
-  Object.entries(s.staff ?? {}).forEach(([role, id]) => {
-    if (!id) return;
+  // contratos, edad y retiradas del cuerpo técnico
+  if (!s.staffHired) s.staffHired = {};
+  Object.entries(s.staffHired).forEach(([role, cand]) => {
+    if (!cand) return;
+    cand.age += 1;
+    if (cand.age >= STAFF_RETIREMENT_AGE) {
+      s.staffHired[role] = null;
+      delete s.staffContracts[role];
+      s.news.unshift(
+        `${cand.name} se retira a los ${cand.age} años tras una vida dedicada al club. El puesto de ${roleLabel(role as never).toLowerCase()} queda libre.`,
+      );
+      return;
+    }
     const left = (s.staffContracts[role] ?? 1) - 1;
     if (left <= 0) {
-      s.staff[role] = null;
+      s.staffHired[role] = null;
       delete s.staffContracts[role];
       s.news.unshift(`Termina el contrato del ${roleLabel(role as never).toLowerCase()}. El puesto queda libre.`);
     } else {
@@ -796,7 +807,8 @@ export function newGame(clubName: string, managerName: string): GameState {
     club: newClubHouse(),
     achievements: [],
     retired: [],
-    staff: {},
+    staffHired: {},
+    staffMarket: makeStaffMarket(),
     staffContracts: {},
     autoTraining: false,
     world: makeWorld(division, 2026),
@@ -1119,6 +1131,8 @@ export function playRound(state: GameState): GameState {
   s.market = [...s.market.filter(() => rnd() > 0.2), ...makeFreeAgents(rnd() < 0.6 ? 1 : 2, 56)]
     .sort((a, b) => b.elo - a.elo)
     .slice(0, 12);
+  // la cartera de técnicos cambia cada jornada, con nuevos nombres y precios
+  s.staffMarket = makeStaffMarket();
 
   const userTeam = s.teams.find((t) => t.isUser)!;
   const res = s.results.filter((r) => r.round === s.round).find((r) => r.homeId === userTeam.id || r.awayId === userTeam.id);

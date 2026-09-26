@@ -7,7 +7,9 @@ import {
   autoTrainingCost,
   candidatesFor,
   filialMinRankLabel,
+  hireCost,
   hired,
+  renewCost,
   type StaffRole,
 } from "@/game/staff";
 
@@ -34,19 +36,22 @@ export const Route = createFileRoute("/tecnico")({
 });
 
 const eur = (n: number) => `${n.toLocaleString("es-ES")} €`;
+const YEARS = [1, 2, 3, 4, 5];
 
 function Staff() {
-  const { state, hireStaff, fireStaff, toggleAutoTraining } = useGame();
+  const { state, hireStaff, renewStaff, fireStaff, toggleAutoTraining } = useGame();
   const team = useUserTeam();
   const [msg, setMsg] = useState<string | null>(null);
-  const [years, setYears] = useState<Record<string, number>>({});
+  const [hireYears, setHireYears] = useState<Record<string, number>>({});
+  const [renewYears, setRenewYears] = useState<Record<string, number>>({});
   if (!state || !team) return null;
 
   return (
     <div>
       <h1 className="text-4xl leading-none">Departamento técnico</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Presupuesto {eur(team.budget)} · cada técnico cobra una ficha de entrada y un sueldo por jornada.
+        Presupuesto {eur(team.budget)} · la cartera de técnicos se renueva cada jornada con nuevos nombres y precios ·
+        cada técnico cobra una ficha de entrada y un sueldo por jornada.
       </p>
 
       <div className="parchment-card mt-4 flex flex-wrap items-center gap-3 p-4">
@@ -85,52 +90,91 @@ function Staff() {
                 </p>
               )}
               <div className="mt-3 grid gap-3 md:grid-cols-2">
-                {candidatesFor(role.id as StaffRole).map((c) => {
-                  const isHired = current?.id === c.id;
-                  return (
-                    <div
-                      key={c.id}
-                      className={`parchment-card flex gap-3 p-3 ${isHired ? "ring-2 ring-primary" : ""}`}
-                    >
-                      <img
-                        src={c.photo}
-                        alt={`Retrato de ${c.name}`}
-                        loading="lazy"
-                        width={512}
-                        height={512}
-                        className="h-20 w-20 shrink-0 rounded-md object-cover"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className="font-display text-lg leading-tight">{c.name}</p>
-                        <p className="text-xs opacity-80">{c.detail}</p>
-                        <p className="mt-1 text-xs">
-                          Nivel <span className="font-display text-base">{c.quality}</span> · ficha {eur(c.hire)} ·{" "}
-                          {eur(c.wage)}/jornada
-                        </p>
-                        <div className="mt-2 flex gap-2">
-                          {isHired ? (
-                            <>
-                              <span className="self-center text-xs">
-                                Contrato: {state.staffContracts?.[role.id] ?? 1}{" "}
-                                {(state.staffContracts?.[role.id] ?? 1) === 1 ? "año" : "años"}
-                              </span>
-                            <button
-                              onClick={() => fireStaff(role.id as StaffRole)}
-                              className="rounded-md border border-border px-3 py-1 text-xs font-semibold"
-                            >
-                              Despedir
-                            </button>
-                            </>
-                          ) : (
-                            <>
-                            <label className="self-center text-xs">
+                {current && (
+                  <div className="parchment-card flex gap-3 p-3 ring-2 ring-primary">
+                    <img
+                      src={current.photo}
+                      alt={`Retrato de ${current.name}`}
+                      loading="lazy"
+                      width={512}
+                      height={512}
+                      className="h-20 w-20 shrink-0 rounded-md object-cover"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-display text-lg leading-tight">{current.name}</p>
+                      <p className="text-xs opacity-80">{current.detail}</p>
+                      <p className="mt-1 text-xs">
+                        Nivel <span className="font-display text-base">{current.quality}</span> · {current.age} años ·{" "}
+                        {eur(current.wage)}/jornada
+                      </p>
+                      <p className="text-xs opacity-75">
+                        Contrato: {state.staffContracts?.[role.id] ?? 0}{" "}
+                        {(state.staffContracts?.[role.id] ?? 0) === 1 ? "año" : "años"} restante
+                        {(state.staffContracts?.[role.id] ?? 0) === 1 ? "" : "s"}
+                      </p>
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <label className="text-xs">
+                          Años
+                          <select
+                            value={renewYears[role.id] ?? 2}
+                            onChange={(e) => setRenewYears((y) => ({ ...y, [role.id]: Number(e.target.value) }))}
+                            className="ml-1 rounded-md border border-border bg-background/60 px-1.5 py-0.5 text-xs"
+                          >
+                            {YEARS.map((n) => (
+                              <option key={n} value={n}>
+                                {n}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <button
+                          onClick={() => setMsg(renewStaff(role.id as StaffRole, renewYears[role.id] ?? 2).message)}
+                          disabled={team.budget < renewCost(current, renewYears[role.id] ?? 2)}
+                          className="wood-sign px-3 py-1 text-xs font-semibold brass-text disabled:opacity-40"
+                        >
+                          Renovar +{current.renewPct}% ({eur(renewCost(current, renewYears[role.id] ?? 2))})
+                        </button>
+                        <button
+                          onClick={() => fireStaff(role.id as StaffRole)}
+                          className="rounded-md border border-border px-3 py-1 text-xs font-semibold"
+                        >
+                          Despedir
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                {candidatesFor(state, role.id as StaffRole)
+                  .filter((c) => c.id !== current?.id)
+                  .map((c) => {
+                    const y = hireYears[c.id] ?? 2;
+                    const cost = hireCost(c, y);
+                    return (
+                      <div key={c.id} className="parchment-card flex gap-3 p-3">
+                        <img
+                          src={c.photo}
+                          alt={`Retrato de ${c.name}`}
+                          loading="lazy"
+                          width={512}
+                          height={512}
+                          className="h-20 w-20 shrink-0 rounded-md object-cover"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="font-display text-lg leading-tight">{c.name}</p>
+                          <p className="text-xs opacity-80">{c.detail}</p>
+                          <p className="mt-1 text-xs">
+                            Nivel <span className="font-display text-base">{c.quality}</span> · {c.age} años · ficha{" "}
+                            {eur(cost)} · {eur(c.wage)}/jornada
+                          </p>
+                          <div className="mt-2 flex flex-wrap items-center gap-2">
+                            <label className="text-xs">
                               Años
                               <select
-                                value={years[c.id] ?? 2}
-                                onChange={(e) => setYears((y) => ({ ...y, [c.id]: Number(e.target.value) }))}
+                                value={y}
+                                onChange={(e) => setHireYears((v) => ({ ...v, [c.id]: Number(e.target.value) }))}
                                 className="ml-1 rounded-md border border-border bg-background/60 px-1.5 py-0.5 text-xs"
                               >
-                                {[1, 2, 3, 4, 5].map((n) => (
+                                {YEARS.map((n) => (
                                   <option key={n} value={n}>
                                     {n}
                                   </option>
@@ -138,19 +182,18 @@ function Staff() {
                               </select>
                             </label>
                             <button
-                              onClick={() => setMsg(hireStaff(c.id, years[c.id] ?? 2).message)}
-                              disabled={team.budget < c.hire}
+                              onClick={() => setMsg(hireStaff(c.id, y).message)}
+                              disabled={team.budget < cost}
                               className="rounded-md bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground disabled:opacity-40"
                             >
                               Fichar
                             </button>
-                            </>
-                          )}
+                            {y > 1 && <span className="text-xs opacity-60">cada año extra sube un 22% la ficha</span>}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
               </div>
             </section>
           );

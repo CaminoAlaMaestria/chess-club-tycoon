@@ -128,12 +128,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         loaded.filiales.forEach((f) => {
           if (!f.rivalPts || f.rivalPts.length !== 7) f.rivalPts = Array.from({ length: 7 }, () => 0);
         });
-        if (!loaded.staffContracts) {
-          loaded.staffContracts = {};
-          Object.entries(loaded.staff ?? {}).forEach(([role, id]) => {
-            if (id) loaded.staffContracts[role] = 2;
-          });
-        }
+        if (!loaded.staffContracts) loaded.staffContracts = {};
         if (!loaded.world) loaded.world = makeWorld(loaded.division, loaded.season);
         setState(loaded);
 
@@ -341,20 +336,22 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const hireStaff = useCallback(
     (candidateId: string, years = 2) => {
       if (!state) return { ok: false, message: "No hay partida en curso." };
-      const cand = STAFF_CANDIDATES.find((c) => c.id === candidateId);
+      const cand = state.staffMarket?.find((c) => c.id === candidateId);
       const club = state.teams.find((t) => t.isUser);
-      if (!cand || !club) return { ok: false, message: "Ese técnico ya no está disponible." };
-      if (state.staff?.[cand.role] === cand.id) return { ok: false, message: "Ya trabaja en el club." };
-      if (club.budget < cand.hire) return { ok: false, message: "Presupuesto insuficiente para este fichaje." };
+      if (!cand || !club) return { ok: false, message: "Ese técnico ya no está disponible: la cartera cambia cada jornada." };
+      if (state.staffHired?.[cand.role]) return { ok: false, message: "Ya tienes un técnico en ese puesto. Despídelo primero." };
+      const cost = hireCost(cand, years);
+      if (club.budget < cost) return { ok: false, message: `Presupuesto insuficiente: la ficha por ${years} ${years === 1 ? "año" : "años"} es de ${cost.toLocaleString("es-ES")} €.` };
       setState((s) =>
         s
           ? {
               ...s,
-              teams: s.teams.map((t) => (t.isUser ? { ...t, budget: t.budget - cand.hire } : t)),
-              staff: { ...s.staff, [cand.role]: cand.id },
+              teams: s.teams.map((t) => (t.isUser ? { ...t, budget: t.budget - cost } : t)),
+              staffHired: { ...s.staffHired, [cand.role]: cand },
               staffContracts: { ...s.staffContracts, [cand.role]: years },
+              staffMarket: (s.staffMarket ?? []).filter((c) => c.id !== candidateId),
               news: [
-                `Departamento técnico: ${cand.name} firma ${years} ${years === 1 ? "año" : "años"} como ${roleLabel(cand.role).toLowerCase()} (-${cand.hire.toLocaleString("es-ES")} €).`,
+                `Departamento técnico: ${cand.name} (${cand.age} años) firma ${years} ${years === 1 ? "año" : "años"} como ${roleLabel(cand.role).toLowerCase()} (-${cost.toLocaleString("es-ES")} €).`,
                 ...s.news,
               ].slice(0, 25),
             }
@@ -368,20 +365,46 @@ export function GameProvider({ children }: { children: ReactNode }) {
     [state],
   );
 
+  const renewStaff = useCallback(
+    (role: StaffRole, years = 2) => {
+      if (!state) return { ok: false, message: "No hay partida en curso." };
+      const cur = hired(state, role);
+      const club = state.teams.find((t) => t.isUser);
+      if (!cur || !club) return { ok: false, message: "No hay técnico que renovar en ese puesto." };
+      const cost = renewCost(cur, years);
+      if (club.budget < cost)
+        return { ok: false, message: `Presupuesto insuficiente: la renovación pide ${cost.toLocaleString("es-ES")} € (un ${cur.renewPct}% más).` };
+      setState((s) =>
+        s
+          ? {
+              ...s,
+              teams: s.teams.map((t) => (t.isUser ? { ...t, budget: t.budget - cost } : t)),
+              staffContracts: { ...s.staffContracts, [role]: (s.staffContracts[role] ?? 0) + years },
+              news: [
+                `Renovación: ${cur.name} amplía ${years} ${years === 1 ? "año" : "años"} de contrato pidiendo un ${cur.renewPct}% más (-${cost.toLocaleString("es-ES")} €).`,
+                ...s.news,
+              ].slice(0, 25),
+            }
+          : s,
+      );
+      return { ok: true, message: `${cur.name} renueva ${years} ${years === 1 ? "año" : "años"} más (+${cur.renewPct}% de ficha).` };
+    },
+    [state],
+  );
+
   const fireStaff = useCallback(
     (role: StaffRole) =>
       setState((s) => {
         if (!s) return s;
-        const cur = s.staff?.[role];
+        const cur = s.staffHired?.[role];
         if (!cur) return s;
-        const cand = STAFF_CANDIDATES.find((c) => c.id === cur);
         const contracts = { ...s.staffContracts };
         delete contracts[role];
         return {
           ...s,
-          staff: { ...s.staff, [role]: null },
+          staffHired: { ...s.staffHired, [role]: null },
           staffContracts: contracts,
-          news: [`${cand?.name ?? "Un técnico"} deja el club.`, ...s.news].slice(0, 25),
+          news: [`${cur.name} deja el club.`, ...s.news].slice(0, 25),
         };
       }),
     [],

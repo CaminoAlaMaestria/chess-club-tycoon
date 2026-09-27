@@ -213,7 +213,7 @@ function Advisor() {
 
   return (
     <section className="space-y-3">
-      <h2 className="text-3xl leading-none">Consejo de Cosme (IA)</h2>
+      <h2 className="text-3xl leading-none">Consejo de Cosme</h2>
       <p className="text-sm opacity-80">
         Dile cuánto quieres gastar y qué buscas; Cosme repasa tu material y te recomienda qué comprar primero.
       </p>

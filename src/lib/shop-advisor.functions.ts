@@ -19,15 +19,10 @@ const Input = z.object({
     .max(50),
 });
 
+// Consejo de Cosme calculado en local: no usa IA ni gasta créditos.
 export const getShopAdvice = createServerFn({ method: "POST" })
   .inputValidator((d) => Input.parse(d))
   .handler(async ({ data }) => {
-    const { recommendPurchases, AdvisorError } = await import("./shop-advisor.server");
-    const key = process.env["LOVABLE_API_KEY"];
-    if (!key) return { ok: false as const, error: "El asesor no está configurado." };
-    try {
-      return { ok: true as const, result: await recommendPurchases(data, key) };
-    } catch (e) {
-      return { ok: false as const, error: e instanceof AdvisorError ? e.message : "No se pudo consultar al asesor." };
-    }
+    const { recommendPurchases } = await import("./shop-advisor.server");
+    return { ok: true as const, result: recommendPurchases(data) };
   });

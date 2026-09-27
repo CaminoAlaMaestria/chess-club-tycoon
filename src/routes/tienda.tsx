@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useState } from "react";
+
 import { GameLayout } from "@/components/game/Layout";
 import { useGame, useUserTeam } from "@/game/store";
 import {

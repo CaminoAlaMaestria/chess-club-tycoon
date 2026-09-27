@@ -48,12 +48,15 @@ const LINES = [
   "Llévate algo y te pongo un café de la máquina, ¿eh?",
 ];
 
+const CATS = ["Todo", ...Array.from(new Set(EQUIPMENT.map((e) => e.category)))];
+
 function Shop() {
   const { state, buyEquipment } = useGame();
   const team = useUserTeam();
   const [cat, setCat] = useState<string>("Todo");
   const [line, setLine] = useState(0);
   if (!state || !team) return null;
+
 
   const club = state.club;
   const discount = buyDiscount(state);

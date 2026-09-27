@@ -11,6 +11,8 @@ import npc2 from "@/assets/staff/s2.jpg";
 import npc3 from "@/assets/staff/s3.jpg";
 import npc4 from "@/assets/staff/s4.jpg";
 import npc5 from "@/assets/staff/s5.jpg";
+import shopkeeperImg from "@/assets/town/shopkeeper.jpg";
+
 
 type Door = {
   id: string;

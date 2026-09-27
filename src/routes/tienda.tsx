@@ -202,8 +202,7 @@ function Advisor() {
     try {
       const b = budget.trim() === "" ? team.budget : Math.max(0, Number(budget) || 0);
       const r = await advise({ data: { budget: b, goals, catalog } });
-      if (r.ok) setResult(r.result);
-      else setError(r.error);
+      setResult(r.result);
     } catch {
       setError("No se pudo consultar al asesor.");
     } finally {
@@ -213,7 +212,7 @@ function Advisor() {
 
   return (
     <section className="space-y-3">
-      <h2 className="text-3xl leading-none">Consejo de Cosme (IA)</h2>
+      <h2 className="text-3xl leading-none">Consejo de Cosme</h2>
       <p className="text-sm opacity-80">
         Dile cuánto quieres gastar y qué buscas; Cosme repasa tu material y te recomienda qué comprar primero.
       </p>

@@ -108,7 +108,19 @@ function Office() {
               <span className="text-sm font-bold">Gestionar →</span>
             </div>
           </Link>
+          <Link
+            to="/tienda"
+            className="parchment-card flex items-center gap-3 px-4 py-3 transition-transform hover:-translate-y-0.5"
+          >
+            <span className="grid h-14 w-14 shrink-0 place-items-center text-3xl">♟</span>
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-widest opacity-70">Bazar del pueblo</p>
+              <p className="font-display text-2xl">Material</p>
+              <span className="text-sm font-bold">Comprar →</span>
+            </div>
+          </Link>
         </div>
+
 
 
         <div className="parchment-card mt-6 p-4">

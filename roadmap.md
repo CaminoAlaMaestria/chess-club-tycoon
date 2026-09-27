@@ -37,3 +37,9 @@
 - [x] Edificios: Sede, Taberna de Ojeadores, Escuela Juvenil, Academia de Análisis, Pabellón de Torneos
 - [x] Aviso "Entrar / Hablar" al acercarse y diálogo con el responsable de cada casa
 - [x] Alternar entre Vista mapa y Menú directo
+
+## Tienda del pueblo (Fase 2)
+- [x] Bazar de las 64 Casillas en el mapa del pueblo con Cosme el tendero
+- [x] Pantalla de tienda con mostrador, diálogos y catálogo por estantes
+- [x] Descuento visible del director de marketing y barras de unidades compradas
+- [x] Acceso desde la oficina además del mapa

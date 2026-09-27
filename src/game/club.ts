@@ -232,6 +232,10 @@ export function buyEquipment(state: GameState, itemId: string): GameState {
   if (ownedCount(s.club, itemId) >= item.max || team.budget < price) return state;
   team.budget -= price;
   s.club.equipment[itemId] = ownedCount(s.club, itemId) + 1;
+  s.club.purchaseLog = [
+    { itemId, name: item.name, quantity: 1, cost: price, date: new Date().toISOString(), season: s.season, round: s.round },
+    ...(s.club.purchaseLog ?? []),
+  ].slice(0, 200);
   s.news = [`Material: ${item.name} instalado en la sala de juego (-${price.toLocaleString("es-ES")} €).`, ...s.news].slice(0, 25);
   return s;
 }

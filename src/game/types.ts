@@ -272,4 +272,15 @@ export type ClubHouse = {
   eventsHeld: number;
   grantsClaimed: string[];
   eventLog: string[];
+  purchaseLog?: PurchaseRecord[];
+};
+
+export type PurchaseRecord = {
+  itemId: string;
+  name: string;
+  quantity: number;
+  cost: number;
+  date: string;
+  season: number;
+  round: number;
 };

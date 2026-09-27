@@ -202,8 +202,7 @@ function Advisor() {
     try {
       const b = budget.trim() === "" ? team.budget : Math.max(0, Number(budget) || 0);
       const r = await advise({ data: { budget: b, goals, catalog } });
-      if (r.ok) setResult(r.result);
-      else setError(r.error);
+      setResult(r.result);
     } catch {
       setError("No se pudo consultar al asesor.");
     } finally {

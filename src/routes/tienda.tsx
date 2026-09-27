@@ -13,6 +13,9 @@ import {
 } from "@/game/club";
 import { buyDiscount } from "@/game/staff";
 import shopkeeper from "@/assets/town/shopkeeper.jpg";
+import { useServerFn } from "@tanstack/react-start";
+import { getShopAdvice } from "@/lib/shop-advisor.functions";
+import type { AdvisorResult } from "@/lib/shop-advisor.server";
 
 export const Route = createFileRoute("/tienda")({
   head: () => ({
@@ -164,6 +167,165 @@ function Shop() {
           );
         })}
       </section>
+
+      <Advisor />
+      <History />
     </div>
   );
 }
+
+function Advisor() {
+  const { state, buyEquipment } = useGame();
+  const team = useUserTeam();
+  const advise = useServerFn(getShopAdvice);
+  const [budget, setBudget] = useState<string>("");
+  const [goals, setGoals] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<AdvisorResult | null>(null);
+  if (!state || !team) return null;
+  const discount = buyDiscount(state);
+  const catalog = EQUIPMENT.map((e) => ({
+    id: e.id,
+    name: e.name,
+    category: e.category,
+    price: Math.round(e.price * discount),
+    owned: ownedCount(state.club, e.id),
+    max: e.max,
+    detail: e.detail,
+  }));
+
+  const ask = async () => {
+    setLoading(true);
+    setError(null);
+    setResult(null);
+    try {
+      const b = budget.trim() === "" ? team.budget : Math.max(0, Number(budget) || 0);
+      const r = await advise({ data: { budget: b, goals, catalog } });
+      if (r.ok) setResult(r.result);
+      else setError(r.error);
+    } catch {
+      setError("No se pudo consultar al asesor.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <section className="space-y-3">
+      <h2 className="text-3xl leading-none">Consejo de Cosme (IA)</h2>
+      <p className="text-sm opacity-80">
+        Dile cuánto quieres gastar y qué buscas; Cosme repasa tu material y te recomienda qué comprar primero.
+      </p>
+      <div className="grid gap-3 md:grid-cols-[12rem_1fr_auto] md:items-end">
+        <label className="text-xs uppercase tracking-widest opacity-80">
+          Presupuesto (€)
+          <input
+            type="number"
+            min={0}
+            value={budget}
+            placeholder={String(team.budget)}
+            onChange={(e) => setBudget(e.target.value)}
+            className="mt-1 w-full rounded-md bg-background/40 px-3 py-2 text-base normal-case tracking-normal"
+          />
+        </label>
+        <label className="text-xs uppercase tracking-widest opacity-80">
+          Objetivos
+          <input
+            value={goals}
+            maxLength={500}
+            placeholder="Ej.: reducir fatiga en partidas lentas y subir la moral"
+            onChange={(e) => setGoals(e.target.value)}
+            className="mt-1 w-full rounded-md bg-background/40 px-3 py-2 text-base normal-case tracking-normal"
+          />
+        </label>
+        <button
+          onClick={ask}
+          disabled={loading}
+          className="rounded-md bg-primary px-4 py-2 font-display text-lg text-primary-foreground disabled:opacity-50"
+        >
+          {loading ? "Pensando…" : "Pedir consejo"}
+        </button>
+      </div>
+      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      {result ? (
+        <div className="space-y-3">
+          <p className="text-sm italic">«{result.summary}»</p>
+          {[...result.recommendations]
+            .sort((a, b) => a.priority - b.priority)
+            .map((r) => {
+              const item = EQUIPMENT.find((e) => e.id === r.itemId);
+              const price = item ? Math.round(item.price * discount) : 0;
+              const full = item ? ownedCount(state.club, item.id) >= item.max : true;
+              return (
+                <div key={r.itemId + r.priority} className="flex items-start gap-3">
+                  <span className="font-display text-2xl text-primary">{r.priority}</span>
+                  <div className="flex-1">
+                    <p className="font-display text-xl leading-none">
+                      {item?.icon} {r.name} × {r.quantity} · {eur(r.totalCost)}
+                    </p>
+                    <p className="mt-1 text-sm opacity-90">{r.benefit}</p>
+                  </div>
+                  {item ? (
+                    <button
+                      onClick={() => buyEquipment(item.id)}
+                      disabled={full || team.budget < price}
+                      className="rounded-md bg-primary px-3 py-1 font-display text-primary-foreground disabled:opacity-40"
+                    >
+                      Comprar 1
+                    </button>
+                  ) : null}
+                </div>
+              );
+            })}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function History() {
+  const { state } = useGame();
+  const log = state?.club.purchaseLog ?? [];
+  const total = log.reduce((s, p) => s + p.cost, 0);
+  return (
+    <section className="space-y-2">
+      <h2 className="text-3xl leading-none">Historial de compras</h2>
+      {log.length === 0 ? (
+        <p className="text-sm opacity-80">Todavía no has comprado nada en el bazar.</p>
+      ) : (
+        <>
+          <p className="text-sm opacity-80">
+            {log.length} operaciones · gasto total {eur(total)}
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="text-left text-[10px] uppercase tracking-widest opacity-70">
+                <tr>
+                  <th className="py-1 pr-3">Fecha</th>
+                  <th className="py-1 pr-3">Artículo</th>
+                  <th className="py-1 pr-3 text-right">Cant.</th>
+                  <th className="py-1 text-right">Coste</th>
+                </tr>
+              </thead>
+              <tbody>
+                {log.map((p, i) => (
+                  <tr key={i} className="border-t border-foreground/10">
+                    <td className="py-1 pr-3 whitespace-nowrap">
+                      {new Date(p.date).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" })}
+                      <span className="ml-1 opacity-60">T{p.season}·J{p.round}</span>
+                    </td>
+                    <td className="py-1 pr-3">{p.name}</td>
+                    <td className="py-1 pr-3 text-right tabular-nums">{p.quantity}</td>
+                    <td className="py-1 text-right tabular-nums">{eur(p.cost)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+

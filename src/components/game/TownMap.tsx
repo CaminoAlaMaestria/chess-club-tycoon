@@ -99,7 +99,22 @@ const DOORS: Door[] = [
       { to: "/ligas", label: "Todas las ligas" },
     ],
   },
+  {
+    id: "tienda",
+    name: "Bazar de las 64 Casillas",
+    npc: "Cosme, el tendero",
+    npcImg: shopkeeperImg,
+    greeting:
+      "Buenas. Tengo tableros recién barnizados, relojes, libros de aperturas y hasta sillas buenas. Pasa y mira.",
+    x: 42,
+    y: 84,
+    links: [
+      { to: "/tienda", label: "Comprar material" },
+      { to: "/club", label: "Sala de juego" },
+    ],
+  },
 ];
+
 
 const SPEED = 26; // % de ancho por segundo
 const NEAR = 12;

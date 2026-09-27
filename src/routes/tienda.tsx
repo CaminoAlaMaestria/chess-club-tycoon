@@ -60,7 +60,7 @@ function Shop() {
 
   const club = state.club;
   const discount = buyDiscount(state);
-  const cats = useMemo(() => ["Todo", ...new Set(EQUIPMENT.map((e) => e.category))], []);
+  const cats = CATS;
   const items = EQUIPMENT.filter((e) => cat === "Todo" || e.category === cat);
 
   return (

@@ -112,7 +112,6 @@ const BUILDINGS: Record<InteriorId, Building> = {
       "Si compras relojes, los chavales dejan de discutir por el tiempo.",
       "Los libros de aperturas salen caros, pero se notan en la mesa.",
       "Llévate algo y te pongo un café de la máquina, ¿eh?",
-etiqueta
     ],
     rooms: [
       { to: "/tienda", label: "Mostrador y estantes" },

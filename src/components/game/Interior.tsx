@@ -102,6 +102,24 @@ const BUILDINGS: Record<InteriorId, Building> = {
       { to: "/campana", label: "Campaña de objetivos" },
     ],
   },
+  tienda: {
+    place: "Bazar de las 64 Casillas",
+    npc: "Cosme, el tendero",
+    npcImg: shopkeeper,
+    scene: intTienda,
+    lines: [
+      "Buenas, buenas. Tengo tableros nuevos recién barnizados.",
+      "Si compras relojes, los chavales dejan de discutir por el tiempo.",
+      "Los libros de aperturas salen caros, pero se notan en la mesa.",
+      "Llévate algo y te pongo un café de la máquina, ¿eh?",
+etiqueta
+    ],
+    rooms: [
+      { to: "/tienda", label: "Mostrador y estantes" },
+      { to: "/club", label: "Sala de juego" },
+      { to: "/", label: "Oficina del club" },
+    ],
+  },
   pabellon: {
     place: "Pabellón de Torneos",
     npc: "Ramón, árbitro del pueblo",

@@ -6,13 +6,21 @@ import npc2 from "@/assets/staff/s2.jpg";
 import npc3 from "@/assets/staff/s3.jpg";
 import npc4 from "@/assets/staff/s4.jpg";
 import npc5 from "@/assets/staff/s5.jpg";
+import shopkeeper from "@/assets/town/shopkeeper.jpg";
 import intSede from "@/assets/town/int-sede.jpg";
 import intTaberna from "@/assets/town/int-taberna.jpg";
 import intEscuela from "@/assets/town/int-escuela.jpg";
 import intAcademia from "@/assets/town/int-academia.jpg";
 import intPabellon from "@/assets/town/int-pabellon.jpg";
+import intTienda from "@/assets/town/int-tienda.jpg";
 
-export type InteriorId = "sede" | "taberna" | "escuela" | "academia" | "pabellon";
+export type InteriorId =
+  | "sede"
+  | "taberna"
+  | "escuela"
+  | "academia"
+  | "pabellon"
+  | "tienda";
 
 type Room = { to: string; label: string };
 
@@ -92,6 +100,23 @@ const BUILDINGS: Record<InteriorId, Building> = {
     rooms: [
       { to: "/entrenamiento", label: "Entrenamiento semanal" },
       { to: "/campana", label: "Campaña de objetivos" },
+    ],
+  },
+  tienda: {
+    place: "Bazar de las 64 Casillas",
+    npc: "Cosme, el tendero",
+    npcImg: shopkeeper,
+    scene: intTienda,
+    lines: [
+      "Buenas, buenas. Tengo tableros nuevos recién barnizados.",
+      "Si compras relojes, los chavales dejan de discutir por el tiempo.",
+      "Los libros de aperturas salen caros, pero se notan en la mesa.",
+      "Llévate algo y te pongo un café de la máquina, ¿eh?",
+    ],
+    rooms: [
+      { to: "/tienda", label: "Mostrador y estantes" },
+      { to: "/club", label: "Sala de juego" },
+      { to: "/", label: "Oficina del club" },
     ],
   },
   pabellon: {

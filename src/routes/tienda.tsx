@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { GameLayout } from "@/components/game/Layout";
+import { Interior } from "@/components/game/Interior";
 import { useGame, useUserTeam } from "@/game/store";
 import {
   EQUIPMENT,
@@ -12,7 +13,6 @@ import {
   trainingBonus,
 } from "@/game/club";
 import { buyDiscount } from "@/game/staff";
-import shopkeeper from "@/assets/town/shopkeeper.jpg";
 import { useServerFn } from "@tanstack/react-start";
 import { getShopAdvice } from "@/lib/shop-advisor.functions";
 import type { AdvisorResult } from "@/lib/shop-advisor.server";
@@ -44,20 +44,12 @@ export const Route = createFileRoute("/tienda")({
 
 const eur = (n: number) => `${n.toLocaleString("es-ES")} €`;
 
-const LINES = [
-  "Buenas, buenas. Tengo tableros nuevos recién barnizados.",
-  "Si compras relojes, los chavales dejan de discutir por el tiempo.",
-  "Los libros de aperturas salen caros, pero se notan en la mesa.",
-  "Llévate algo y te pongo un café de la máquina, ¿eh?",
-];
-
 const CATS = ["Todo", ...Array.from(new Set(EQUIPMENT.map((e) => e.category)))];
 
 function Shop() {
   const { state, buyEquipment } = useGame();
   const team = useUserTeam();
   const [cat, setCat] = useState<string>("Todo");
-  const [line, setLine] = useState(0);
   if (!state || !team) return null;
 
 
@@ -84,32 +76,13 @@ function Shop() {
         </div>
       </header>
 
-      {/* Mostrador con el tendero */}
-      <section className="flex flex-wrap items-center gap-4">
-        <img
-          src={shopkeeper}
-          alt="Cosme, el tendero"
-          loading="lazy"
-          width={816}
-          height={816}
-          className="h-32 w-32 shrink-0 rounded-full object-cover"
-        />
-        <div className="min-w-[14rem] flex-1">
-          <p className="font-display text-2xl leading-none">Cosme, el tendero</p>
-          <p className="mt-2 text-sm">{LINES[line % LINES.length]}</p>
-          <button
-            onClick={() => setLine((n) => n + 1)}
-            className="mt-2 text-xs font-bold uppercase tracking-widest opacity-70 hover:opacity-100"
-          >
-            Seguir hablando →
-          </button>
-          {discount < 1 ? (
-            <p className="mt-2 text-xs text-primary">
-              El director de marketing te consigue un {Math.round((1 - discount) * 100)}% de descuento.
-            </p>
-          ) : null}
-        </div>
-      </section>
+      {/* Interior ilustrado con Cosme en el mostrador */}
+      <Interior id="tienda" active="/tienda" />
+      {discount < 1 ? (
+        <p className="-mt-4 text-xs text-primary">
+          El director de marketing te consigue un {Math.round((1 - discount) * 100)}% de descuento.
+        </p>
+      ) : null}
 
       {/* Estantes */}
       <div className="flex flex-wrap gap-2">

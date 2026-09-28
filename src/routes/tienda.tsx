@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { GameLayout } from "@/components/game/Layout";
+import { Interior } from "@/components/game/Interior";
 import { useGame, useUserTeam } from "@/game/store";
 import {
   EQUIPMENT,
@@ -12,7 +13,6 @@ import {
   trainingBonus,
 } from "@/game/club";
 import { buyDiscount } from "@/game/staff";
-import shopkeeper from "@/assets/town/shopkeeper.jpg";
 import { useServerFn } from "@tanstack/react-start";
 import { getShopAdvice } from "@/lib/shop-advisor.functions";
 import type { AdvisorResult } from "@/lib/shop-advisor.server";
@@ -42,22 +42,12 @@ export const Route = createFileRoute("/tienda")({
   ),
 });
 
-const eur = (n: number) => `${n.toLocaleString("es-ES")} €`;
-
-const LINES = [
-  "Buenas, buenas. Tengo tableros nuevos recién barnizados.",
-  "Si compras relojes, los chavales dejan de discutir por el tiempo.",
-  "Los libros de aperturas salen caros, pero se notan en la mesa.",
-  "Llévate algo y te pongo un café de la máquina, ¿eh?",
-];
-
 const CATS = ["Todo", ...Array.from(new Set(EQUIPMENT.map((e) => e.category)))];
 
 function Shop() {
   const { state, buyEquipment } = useGame();
   const team = useUserTeam();
   const [cat, setCat] = useState<string>("Todo");
-  const [line, setLine] = useState(0);
   if (!state || !team) return null;
 
 

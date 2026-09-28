@@ -42,6 +42,8 @@ export const Route = createFileRoute("/tienda")({
   ),
 });
 
+const eur = (n: number) => `${n.toLocaleString("es-ES")} €`;
+
 const CATS = ["Todo", ...Array.from(new Set(EQUIPMENT.map((e) => e.category)))];
 
 function Shop() {
@@ -74,32 +76,13 @@ function Shop() {
         </div>
       </header>
 
-      {/* Mostrador con el tendero */}
-      <section className="flex flex-wrap items-center gap-4">
-        <img
-          src={shopkeeper}
-          alt="Cosme, el tendero"
-          loading="lazy"
-          width={816}
-          height={816}
-          className="h-32 w-32 shrink-0 rounded-full object-cover"
-        />
-        <div className="min-w-[14rem] flex-1">
-          <p className="font-display text-2xl leading-none">Cosme, el tendero</p>
-          <p className="mt-2 text-sm">{LINES[line % LINES.length]}</p>
-          <button
-            onClick={() => setLine((n) => n + 1)}
-            className="mt-2 text-xs font-bold uppercase tracking-widest opacity-70 hover:opacity-100"
-          >
-            Seguir hablando →
-          </button>
-          {discount < 1 ? (
-            <p className="mt-2 text-xs text-primary">
-              El director de marketing te consigue un {Math.round((1 - discount) * 100)}% de descuento.
-            </p>
-          ) : null}
-        </div>
-      </section>
+      {/* Interior ilustrado con Cosme en el mostrador */}
+      <Interior id="tienda" active="/tienda" />
+      {discount < 1 ? (
+        <p className="-mt-4 text-xs text-primary">
+          El director de marketing te consigue un {Math.round((1 - discount) * 100)}% de descuento.
+        </p>
+      ) : null}
 
       {/* Estantes */}
       <div className="flex flex-wrap gap-2">

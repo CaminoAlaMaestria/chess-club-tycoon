@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { GameLayout } from "@/components/game/Layout";
+import { Interior } from "@/components/game/Interior";
 import { PlayerCard } from "@/components/game/PlayerCard";
 import { useGame, useUserTeam } from "@/game/store";
 import { SCOUT_COST, squadLimit, youthLimit } from "@/game/engine";
@@ -20,6 +21,7 @@ export const Route = createFileRoute("/cantera")({
   }),
   component: () => (
     <GameLayout>
+      <Interior id="escuela" active="/cantera" />
       <Academy />
     </GameLayout>
   ),

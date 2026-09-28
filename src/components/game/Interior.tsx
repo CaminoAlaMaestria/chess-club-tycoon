@@ -6,13 +6,21 @@ import npc2 from "@/assets/staff/s2.jpg";
 import npc3 from "@/assets/staff/s3.jpg";
 import npc4 from "@/assets/staff/s4.jpg";
 import npc5 from "@/assets/staff/s5.jpg";
+import shopkeeper from "@/assets/town/shopkeeper.jpg";
 import intSede from "@/assets/town/int-sede.jpg";
 import intTaberna from "@/assets/town/int-taberna.jpg";
 import intEscuela from "@/assets/town/int-escuela.jpg";
 import intAcademia from "@/assets/town/int-academia.jpg";
 import intPabellon from "@/assets/town/int-pabellon.jpg";
+import intTienda from "@/assets/town/int-tienda.jpg";
 
-export type InteriorId = "sede" | "taberna" | "escuela" | "academia" | "pabellon";
+export type InteriorId =
+  | "sede"
+  | "taberna"
+  | "escuela"
+  | "academia"
+  | "pabellon"
+  | "tienda";
 
 type Room = { to: string; label: string };
 

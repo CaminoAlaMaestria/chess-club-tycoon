@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { GameLayout } from "@/components/game/Layout";
+import { Interior } from "@/components/game/Interior";
 import { useGame, useUserTeam } from "@/game/store";
 import { BOARDS, bestPiece, strength } from "@/game/engine";
 import { PIECE_LABEL } from "@/game/types";
@@ -18,6 +19,7 @@ export const Route = createFileRoute("/alineacion")({
   }),
   component: () => (
     <GameLayout>
+      <Interior id="sede" active="/alineacion" />
       <Lineup />
     </GameLayout>
   ),

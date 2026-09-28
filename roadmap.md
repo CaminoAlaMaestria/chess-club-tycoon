@@ -43,3 +43,8 @@
 - [x] Pantalla de tienda con mostrador, diálogos y catálogo por estantes
 - [x] Descuento visible del director de marketing y barras de unidades compradas
 - [x] Acceso desde la oficina además del mapa
+
+## Interiores ilustrados (Fase 3)
+- [x] Escena ilustrada de cada edificio (Sede, Taberna, Escuela, Academia, Pabellón)
+- [x] Responsable con retrato y charlas propias en cada pantalla
+- [x] Navegación entre las salas del mismo edificio y salida a la calle

@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { GameLayout } from "@/components/game/Layout";
+import { Interior } from "@/components/game/Interior";
 import { useGame } from "@/game/store";
 import { divisionName, standings } from "@/game/engine";
 import { filialMinRankLabel } from "@/game/staff";
@@ -18,6 +19,7 @@ export const Route = createFileRoute("/liga")({
   }),
   component: () => (
     <GameLayout>
+      <Interior id="pabellon" active="/liga" />
       <League />
     </GameLayout>
   ),

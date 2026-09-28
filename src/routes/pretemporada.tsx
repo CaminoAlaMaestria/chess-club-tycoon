@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { GameLayout } from "@/components/game/Layout";
+import { Interior } from "@/components/game/Interior";
 import { useGame, useUserTeam } from "@/game/store";
 import { FATIGUE_LIMIT } from "@/game/engine";
 
@@ -24,6 +25,7 @@ export const Route = createFileRoute("/pretemporada")({
   }),
   component: () => (
     <GameLayout>
+      <Interior id="sede" active="/pretemporada" />
       <Preseason />
     </GameLayout>
   ),

@@ -62,7 +62,7 @@ function Shop() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-4xl leading-none">Bazar de las 64 Casillas</h1>
+          <h1 className="text-4xl leading-none">Mostrador y estantes</h1>
           <p className="mt-1 text-sm opacity-80">
             Material del club · atractivo {comfortScore(club)} · entrenamiento +
             {Math.round(trainingBonus(club) * 100)}% · fatiga −{fatigueRelief(club)} · moral +{moraleBonus(club)}

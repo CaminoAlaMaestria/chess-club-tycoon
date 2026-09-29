@@ -332,8 +332,22 @@
   25% { transform: translateY(-9px) rotate(-1.2deg); }
   75% { transform: translateY(-3px) rotate(1.2deg); }
 }
+@keyframes npc-enter {
+  0% { transform: translateX(-28%) translateY(8px); opacity: 0; }
+  100% { transform: translateX(0) translateY(0); opacity: 1; }
+}
+@keyframes scene-in {
+  0% { opacity: 0; transform: scale(1.04); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes bubble-in {
+  0% { opacity: 0; transform: translateY(10px) scale(0.94); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
 .npc-sprite { animation: npc-idle 3.6s ease-in-out infinite; transform-origin: bottom center; }
 .npc-sprite-talk { animation: npc-talk 0.7s ease-in-out 2; transform-origin: bottom center; }
+.npc-stage { animation: npc-enter 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.interior-scene { animation: scene-in 0.6s ease-out both; }
 
 .npc-bubble {
   position: relative;
@@ -342,6 +356,7 @@
   border: 2px solid oklch(0.45 0.06 58);
   border-radius: 18px;
   box-shadow: 0 14px 30px -14px oklch(0 0 0 / 80%);
+  animation: bubble-in 0.3s ease-out both;
 }
 .npc-bubble::after {
   content: "";
@@ -352,3 +367,4 @@
   border-top-color: oklch(0.95 0.03 88 / 94%);
   border-right-width: 14px;
 }
+

@@ -48,3 +48,8 @@
 - [x] Escena ilustrada de cada edificio (Sede, Taberna, Escuela, Academia, Pabellón)
 - [x] Responsable con retrato y charlas propias en cada pantalla
 - [x] Navegación entre las salas del mismo edificio y salida a la calle
+
+## Interiores inmersivos (Fase 4)
+- [x] Escena del edificio a pantalla completa
+- [x] Personajes de cuerpo entero animados dentro de la escena
+- [x] Bocadillos de dialogo junto al personaje

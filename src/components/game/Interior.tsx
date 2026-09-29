@@ -205,7 +205,7 @@ export function Interior({ id, active }: { id: InteriorId; active?: string }) {
             height={1152}
             className={`npc-sprite ${talking ? "npc-sprite-talk" : ""} h-[30vh] w-auto max-h-[380px] drop-shadow-[0_18px_28px_oklch(0_0_0/0.65)] sm:h-[52vh] sm:max-h-[600px]`}
           />
-          <div className="pointer-events-auto mb-[14vh] flex max-w-[15rem] flex-col items-start gap-1 sm:mb-[28vh] sm:max-w-sm">
+          <div className="pointer-events-auto mb-[16vh] flex max-w-[15rem] flex-col items-start gap-1 sm:mb-[38vh] sm:max-w-sm">
             <button
               onClick={speak}
               className="npc-bubble px-3 py-2.5 text-left text-[13px] sm:px-4 sm:py-3 sm:text-base"

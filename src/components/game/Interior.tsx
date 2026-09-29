@@ -144,6 +144,7 @@ export function Interior({ id, active }: { id: InteriorId; active?: string }) {
   const b = BUILDINGS[id];
   const [line, setLine] = useState(0);
   const [talking, setTalking] = useState(0);
+  const [open, setOpen] = useState(true);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => setMounted(true), []);
@@ -151,42 +152,77 @@ export function Interior({ id, active }: { id: InteriorId; active?: string }) {
   // La estancia ocupa toda la pantalla: da la sensación de estar dentro.
   useEffect(() => {
     const body = document.body;
-    const prev = body.style.backgroundImage;
-    const prevPos = body.style.backgroundPosition;
-    body.style.backgroundImage = `linear-gradient(oklch(0.12 0.02 60 / 34%), oklch(0.1 0.02 50 / 46%)), url(${b.scene})`;
-    body.style.backgroundPosition = "center center";
+    const prevImg = body.style.backgroundImage;
+    const prevPad = body.style.paddingBottom;
+    body.style.backgroundImage = "none";
+    body.style.paddingBottom = "6rem";
     return () => {
-      body.style.backgroundImage = prev;
-      body.style.backgroundPosition = prevPos;
+      body.style.backgroundImage = prevImg;
+      body.style.paddingBottom = prevPad;
     };
-  }, [b.scene]);
+  }, []);
 
   const speak = () => {
     setLine((n) => n + 1);
     setTalking((n) => n + 1);
   };
 
+  const scene = (
+    <div className="interior-scene pointer-events-none fixed inset-0 z-0 overflow-hidden">
+      <img src={b.scene} alt="" className="h-full w-full object-cover" />
+      {/* luz de lámpara y penumbra de la estancia */}
+      <div className="absolute inset-0 bg-[radial-gradient(120%_85%_at_50%_18%,transparent_20%,oklch(0.08_0.02_50/0.55)_100%)]" />
+      <div className="absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-[oklch(0.1_0.02_50/0.72)] to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[oklch(0.09_0.02_45/0.68)] to-transparent" />
+    </div>
+  );
+
   const character = (
-    <div className="pointer-events-none fixed bottom-0 left-0 z-[5] flex max-w-[92vw] items-end gap-2 sm:gap-4">
-      <img
-        key={talking}
-        src={b.npcImg}
-        alt={b.npc}
-        loading="lazy"
-        width={768}
-        height={1152}
-        className={`npc-sprite ${talking ? "npc-sprite-talk" : ""} h-[34vh] w-auto max-h-[420px] drop-shadow-[0_18px_28px_oklch(0_0_0/0.65)] sm:h-[48vh] sm:max-h-[560px]`}
-      />
-      <button
-        onClick={speak}
-        className="npc-bubble pointer-events-auto mb-[16vh] max-w-[16rem] px-4 py-3 text-left text-sm sm:mb-[26vh] sm:max-w-sm sm:text-base"
-      >
-        <span className="block font-display text-base leading-none text-[oklch(0.3_0.06_40)] sm:text-lg">{b.npc}</span>
-        <span className="mt-1.5 block leading-snug">{b.lines[line % b.lines.length]}</span>
-        <span className="mt-1.5 block text-[10px] font-bold uppercase tracking-widest opacity-60">
-          Seguir hablando →
-        </span>
-      </button>
+    <div className="pointer-events-none fixed bottom-0 left-0 z-[5] flex max-w-[96vw] items-end">
+      {open ? (
+        <div className="npc-stage flex items-end gap-1 sm:gap-3">
+          <img
+            key={talking}
+            src={b.npcImg}
+            alt={b.npc}
+            width={768}
+            height={1152}
+            className={`npc-sprite ${talking ? "npc-sprite-talk" : ""} h-[30vh] w-auto max-h-[380px] drop-shadow-[0_18px_28px_oklch(0_0_0/0.65)] sm:h-[52vh] sm:max-h-[600px]`}
+          />
+          <div className="pointer-events-auto mb-[14vh] flex max-w-[15rem] flex-col items-start gap-1 sm:mb-[28vh] sm:max-w-sm">
+            <button
+              onClick={speak}
+              className="npc-bubble px-3 py-2.5 text-left text-[13px] sm:px-4 sm:py-3 sm:text-base"
+            >
+              <span className="block font-display text-sm leading-none text-[oklch(0.3_0.06_40)] sm:text-lg">
+                {b.npc}
+              </span>
+              <span className="mt-1.5 block leading-snug">{b.lines[line % b.lines.length]}</span>
+              <span className="mt-1.5 block text-[10px] font-bold uppercase tracking-widest opacity-60">
+                Seguir hablando →
+              </span>
+            </button>
+            <button
+              onClick={() => setOpen(false)}
+              className="ml-1 text-[10px] font-bold uppercase tracking-widest text-white/70 drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)] hover:text-white"
+            >
+              Dejar de hablar
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          onClick={() => setOpen(true)}
+          className="pointer-events-auto m-3 flex items-center gap-2 rounded-full pr-3"
+        >
+          <img
+            src={b.npcImg}
+            alt={b.npc}
+            className="h-12 w-12 rounded-full object-cover object-top ring-2 ring-white/70"
+          />
+          <span className="font-display text-sm text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.9)]">Hablar</span>
+        </button>
+      )}
     </div>
   );
 
@@ -201,20 +237,24 @@ export function Interior({ id, active }: { id: InteriorId; active?: string }) {
           <Link
             key={r.to}
             to={r.to}
-            className={`font-display text-lg tracking-wide ${
-              active === r.to ? "text-primary underline" : "opacity-75 hover:opacity-100"
+            className={`font-display text-lg tracking-wide text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.9)] ${
+              active === r.to ? "text-primary underline" : "opacity-80 hover:opacity-100"
             }`}
           >
             {r.label}
           </Link>
         ))}
-        <Link to="/pueblo" className="text-xs font-bold uppercase tracking-widest opacity-70 hover:opacity-100">
+        <Link
+          to="/pueblo"
+          className="text-xs font-bold uppercase tracking-widest text-white/75 drop-shadow-[0_2px_5px_rgba(0,0,0,0.9)] hover:text-white"
+        >
           ← Salir a la calle
         </Link>
       </nav>
 
-      {mounted ? createPortal(character, document.body) : null}
+      {mounted ? createPortal(<>{scene}{character}</>, document.body) : null}
     </section>
   );
 }
+
 

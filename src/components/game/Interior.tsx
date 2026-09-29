@@ -143,43 +143,58 @@ const BUILDINGS: Record<InteriorId, Building> = {
 export function Interior({ id, active }: { id: InteriorId; active?: string }) {
   const b = BUILDINGS[id];
   const [line, setLine] = useState(0);
+  const [talking, setTalking] = useState(0);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => setMounted(true), []);
+
+  // La estancia ocupa toda la pantalla: da la sensación de estar dentro.
+  useEffect(() => {
+    const body = document.body;
+    const prev = body.style.backgroundImage;
+    const prevPos = body.style.backgroundPosition;
+    body.style.backgroundImage = `linear-gradient(oklch(0.12 0.02 60 / 34%), oklch(0.1 0.02 50 / 46%)), url(${b.scene})`;
+    body.style.backgroundPosition = "center center";
+    return () => {
+      body.style.backgroundImage = prev;
+      body.style.backgroundPosition = prevPos;
+    };
+  }, [b.scene]);
+
+  const speak = () => {
+    setLine((n) => n + 1);
+    setTalking((n) => n + 1);
+  };
+
+  const character = (
+    <div className="pointer-events-none fixed bottom-0 left-0 z-[5] flex max-w-[92vw] items-end gap-2 sm:gap-4">
+      <img
+        key={talking}
+        src={b.npcImg}
+        alt={b.npc}
+        loading="lazy"
+        width={768}
+        height={1152}
+        className={`npc-sprite ${talking ? "npc-sprite-talk" : ""} h-[34vh] w-auto max-h-[420px] drop-shadow-[0_18px_28px_oklch(0_0_0/0.65)] sm:h-[48vh] sm:max-h-[560px]`}
+      />
+      <button
+        onClick={speak}
+        className="npc-bubble pointer-events-auto mb-[16vh] max-w-[16rem] px-4 py-3 text-left text-sm sm:mb-[26vh] sm:max-w-sm sm:text-base"
+      >
+        <span className="block font-display text-base leading-none text-[oklch(0.3_0.06_40)] sm:text-lg">{b.npc}</span>
+        <span className="mt-1.5 block leading-snug">{b.lines[line % b.lines.length]}</span>
+        <span className="mt-1.5 block text-[10px] font-bold uppercase tracking-widest opacity-60">
+          Seguir hablando →
+        </span>
+      </button>
+    </div>
+  );
 
   return (
     <section className="mb-6">
-      <div className="relative overflow-hidden rounded-lg">
-        <img
-          src={b.scene}
-          alt={b.place}
-          loading="lazy"
-          width={1088}
-          height={608}
-          className="h-36 w-full object-cover opacity-70 sm:h-48"
-        />
-        <p className="absolute left-4 top-3 font-display text-2xl text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
-          {b.place}
-        </p>
-      </div>
-
-      <div className="mt-3 flex flex-wrap items-start gap-4">
-        <img
-          src={b.npcImg}
-          alt={b.npc}
-          loading="lazy"
-          width={512}
-          height={512}
-          className="h-24 w-24 shrink-0 rounded-full object-cover"
-        />
-        <div className="min-w-[14rem] flex-1">
-          <p className="font-display text-xl leading-none text-white">{b.npc}</p>
-          <p className="mt-2 text-sm">{b.lines[line % b.lines.length]}</p>
-          <button
-            onClick={() => setLine((n) => n + 1)}
-            className="mt-2 text-xs font-bold uppercase tracking-widest opacity-70 hover:opacity-100"
-          >
-            Seguir hablando →
-          </button>
-        </div>
-      </div>
+      <p className="font-display text-3xl leading-none text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
+        {b.place}
+      </p>
 
       <nav className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
         {b.rooms.map((r) => (
@@ -197,6 +212,9 @@ export function Interior({ id, active }: { id: InteriorId; active?: string }) {
           ← Salir a la calle
         </Link>
       </nav>
+
+      {mounted ? createPortal(character, document.body) : null}
     </section>
   );
 }
+

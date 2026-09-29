@@ -29,8 +29,9 @@ export function GameLayout({ children }: { children: ReactNode }) {
   const date = formatLong(currentDate(state));
 
   return (
-    <div className="min-h-screen">
+    <div className="relative z-[1] min-h-screen">
       <div className="mx-auto max-w-7xl px-4 py-5">
+
         <header className="flex flex-wrap items-center gap-3">
           <Link to="/" className="wood-sign px-5 py-2.5 font-display text-2xl leading-none brass-text">
             INTERCLUBS MANAGER 26

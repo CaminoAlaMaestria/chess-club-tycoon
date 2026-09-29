@@ -321,3 +321,34 @@
   box-shadow: none !important;
   backdrop-filter: none !important;
 }
+
+/* Interiores: personajes animados dentro de la escena */
+@keyframes npc-idle {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  50% { transform: translateY(-6px) scaleY(1.012); }
+}
+@keyframes npc-talk {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-9px) rotate(-1.2deg); }
+  75% { transform: translateY(-3px) rotate(1.2deg); }
+}
+.npc-sprite { animation: npc-idle 3.6s ease-in-out infinite; transform-origin: bottom center; }
+.npc-sprite-talk { animation: npc-talk 0.7s ease-in-out 2; transform-origin: bottom center; }
+
+.npc-bubble {
+  position: relative;
+  background: oklch(0.95 0.03 88 / 94%);
+  color: oklch(0.22 0.03 55);
+  border: 2px solid oklch(0.45 0.06 58);
+  border-radius: 18px;
+  box-shadow: 0 14px 30px -14px oklch(0 0 0 / 80%);
+}
+.npc-bubble::after {
+  content: "";
+  position: absolute;
+  left: 34px;
+  bottom: -14px;
+  border: 8px solid transparent;
+  border-top-color: oklch(0.95 0.03 88 / 94%);
+  border-right-width: 14px;
+}

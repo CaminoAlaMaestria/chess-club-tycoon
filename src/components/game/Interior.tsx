@@ -168,7 +168,7 @@ export function Interior({ id, active }: { id: InteriorId; active?: string }) {
   };
 
   const scene = (
-    <div className="interior-scene pointer-events-none fixed inset-0 z-0 overflow-hidden">
+    <div className="interior-scene pointer-events-none fixed inset-0 -z-10 overflow-hidden">
       <img src={b.scene} alt="" className="h-full w-full object-cover" />
       {/* luz de lámpara y penumbra de la estancia */}
       <div className="absolute inset-0 bg-[radial-gradient(120%_85%_at_50%_18%,transparent_20%,oklch(0.08_0.02_50/0.55)_100%)]" />

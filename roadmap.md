@@ -53,3 +53,8 @@
 - [x] Escena del edificio a pantalla completa
 - [x] Personajes de cuerpo entero animados dentro de la escena
 - [x] Bocadillos de dialogo junto al personaje
+
+## Interiores mejorados (Fase 5)
+- Escena a pantalla completa con penumbra y luz de lampara.
+- Personaje entra en escena, se puede cerrar y volver a llamar ("Hablar").
+- Espacio reservado a la izquierda en pantallas anchas; en movil empieza cerrado.

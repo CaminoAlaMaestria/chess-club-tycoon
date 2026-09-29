@@ -144,10 +144,16 @@ export function Interior({ id, active }: { id: InteriorId; active?: string }) {
   const b = BUILDINGS[id];
   const [line, setLine] = useState(0);
   const [talking, setTalking] = useState(0);
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
 
-  useEffect(() => setMounted(true), []);
+  // En pantallas grandes el personaje aparece hablando; en móvil, para no tapar el texto,
+  // espera a que le toques.
+  useEffect(() => {
+    setMounted(true);
+    if (typeof window !== "undefined" && window.innerWidth >= 640) setOpen(true);
+  }, []);
+
 
   // La estancia ocupa toda la pantalla: da la sensación de estar dentro.
   useEffect(() => {

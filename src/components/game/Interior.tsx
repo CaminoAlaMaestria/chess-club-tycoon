@@ -156,17 +156,27 @@ export function Interior({ id, active }: { id: InteriorId; active?: string }) {
 
 
   // La estancia ocupa toda la pantalla: da la sensación de estar dentro.
+  // En pantallas anchas se reserva sitio a la izquierda para que el personaje no tape el texto.
   useEffect(() => {
     const body = document.body;
     const prevImg = body.style.backgroundImage;
-    const prevPad = body.style.paddingBottom;
+    const prevPadB = body.style.paddingBottom;
+    const prevPadL = body.style.paddingLeft;
     body.style.backgroundImage = "none";
     body.style.paddingBottom = "6rem";
+    const fit = () => {
+      body.style.paddingLeft = window.innerWidth >= 900 ? "240px" : "";
+    };
+    fit();
+    window.addEventListener("resize", fit);
     return () => {
+      window.removeEventListener("resize", fit);
       body.style.backgroundImage = prevImg;
-      body.style.paddingBottom = prevPad;
+      body.style.paddingBottom = prevPadB;
+      body.style.paddingLeft = prevPadL;
     };
   }, []);
+
 
   const speak = () => {
     setLine((n) => n + 1);

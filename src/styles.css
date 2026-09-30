@@ -368,3 +368,14 @@
   border-right-width: 14px;
 }
 
+
+/* Pueblo con vida */
+@keyframes vill-walk { 0% { left: -12%; } 100% { left: 112%; } }
+@keyframes vill-walk-back { 0% { left: 112%; } 100% { left: -12%; } }
+@keyframes vill-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3%); } }
+@keyframes leaf-fall { 0% { transform: translate(0,-10vh) rotate(0); opacity: 0; } 10% { opacity: .9; } 100% { transform: translate(18vw,105vh) rotate(540deg); opacity: 0; } }
+@keyframes lamp-flicker { 0%,100% { opacity: .85; } 45% { opacity: .65; } 55% { opacity: .95; } }
+.villager { position: absolute; animation-timing-function: linear; animation-iteration-count: infinite; }
+.villager > img { animation: vill-bob .55s ease-in-out infinite; }
+.leaf { position: absolute; top: 0; width: 14px; height: 9px; border-radius: 60% 0; animation: leaf-fall linear infinite; pointer-events: none; }
+.lamp-glow { position: absolute; border-radius: 9999px; pointer-events: none; background: radial-gradient(circle, oklch(0.9 0.15 80 / 0.55), transparent 70%); animation: lamp-flicker 3s ease-in-out infinite; }

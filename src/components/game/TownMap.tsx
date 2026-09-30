@@ -12,6 +12,7 @@ import npc3 from "@/assets/staff/s3.jpg";
 import npc4 from "@/assets/staff/s4.jpg";
 import npc5 from "@/assets/staff/s5.jpg";
 import shopkeeperImg from "@/assets/town/shopkeeper.jpg";
+import { TownLife } from "./TownLife";
 
 
 type Door = {
@@ -227,6 +228,8 @@ export function TownMap() {
         height={1088}
         className="absolute inset-0 h-full w-full object-cover"
       />
+      <TownLife />
+
 
       {/* Cabecera */}
       <div className="relative z-20 flex flex-wrap items-center gap-2 p-3 sm:p-4">

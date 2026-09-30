@@ -64,7 +64,7 @@ export function TownLife() {
       {WALKERS.map((w, i) => (
         <button
           key={w.name}
-          onClick={() => setTalk({ i, line: w.lines[Math.floor(Math.random() * w.lines.length)] })}
+          onClick={() => setTalk({ i, line: w.lines[Math.floor(Math.random() * w.lines.length)] ?? "" })}
           className="villager z-[9] -translate-x-1/2 -translate-y-full"
           style={{
             top: `${w.y}%`,

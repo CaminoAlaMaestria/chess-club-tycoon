@@ -65,13 +65,13 @@ export function TownLife() {
         <button
           key={w.name}
           onClick={() => setTalk({ i, line: w.lines[Math.floor(Math.random() * w.lines.length)] ?? "" })}
-          className="villager z-[9] -translate-x-1/2 -translate-y-full"
+          className="villager z-[9] -translate-x-1/2 -translate-y-full p-3 hover:[animation-play-state:paused] focus:[animation-play-state:paused]"
           style={{
             top: `${w.y}%`,
             animationName: w.back ? "vill-walk-back" : "vill-walk",
             animationDuration: `${w.dur}s`,
             animationDelay: `${w.delay}s`,
-            animationPlayState: talk?.i === i ? "paused" : "running",
+            animationPlayState: talk?.i === i ? "paused" : undefined,
           }}
           aria-label={`Hablar con ${w.name}`}
         >

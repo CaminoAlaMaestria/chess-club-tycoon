@@ -58,3 +58,8 @@
 - Escena a pantalla completa con penumbra y luz de lampara.
 - Personaje entra en escena, se puede cerrar y volver a llamar ("Hablar").
 - Espacio reservado a la izquierda en pantallas anchas; en movil empieza cerrado.
+
+## Vida en el pueblo (Fase 6)
+- [x] Vecinos paseando (Tío Paco, Lucía) y Peón el perro, con frases al tocarlos
+- [x] Hojas de otoño cayendo y luz según la hora real (día/tarde/noche) con farolas
+- [x] Los vecinos se paran al pasar el ratón o el dedo para poder hablar con ellos

@@ -183,6 +183,18 @@ export function play(name: Sfx) {
   }
 }
 
+// Secuencia corta de partida: piezas de madera y pulsaciones del reloj.
+export function playMatch() {
+  if (!isSoundOn()) return;
+  const beats = [0, 220, 430, 690, 950, 1180];
+  beats.forEach((ms, i) => {
+    window.setTimeout(() => {
+      play(i === beats.length - 1 ? "capture" : "piece");
+      window.setTimeout(() => play("clock"), 90);
+    }, ms);
+  });
+}
+
 // Brisa de montaña y campanadas lejanas del pueblo.
 export function startAmbient() {
   if (ambientOn) return;

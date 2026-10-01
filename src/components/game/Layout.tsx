@@ -10,6 +10,8 @@ import icEntreno from "@/assets/icons/entrenamiento.png";
 import icMercado from "@/assets/icons/mercado.png";
 import icTecnico from "@/assets/icons/tecnico.png";
 import icLiga from "@/assets/icons/liga.png";
+import { SoundToggle } from "./SoundToggle";
+import { play } from "@/game/sound";
 
 const SECTIONS = [
   { to: "/temporada", label: "Temporada", icon: icTemporada },
@@ -40,7 +42,8 @@ export function GameLayout({ children }: { children: ReactNode }) {
             {team.name} · {divisionName(state.division)} · Temporada {state.season} ·{" "}
             {state.phase === "pretemporada" ? "Pretemporada" : `Jornada ${Math.min(state.round, 14)}/14`}
           </span>
-          <Link to="/pueblo" className="wood-sign ml-auto px-3 py-1.5 text-xs font-semibold hover:-translate-y-0.5">
+          <SoundToggle className="ml-auto text-xl" />
+          <Link to="/pueblo" onClick={() => play("door")} className="wood-sign px-3 py-1.5 text-xs font-semibold hover:-translate-y-0.5">
             Vista mapa
           </Link>
           <button onClick={reset} className="wood-sign px-3 py-1.5 text-xs font-semibold hover:-translate-y-0.5">
@@ -54,6 +57,7 @@ export function GameLayout({ children }: { children: ReactNode }) {
             <Link
               key={s.to}
               to={s.to}
+              onClick={() => play("page")}
               className="main-menu-item flex flex-col items-center gap-1.5 px-2 py-3 transition-transform hover:-translate-y-1"
               activeProps={{
                 className:

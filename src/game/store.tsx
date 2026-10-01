@@ -76,6 +76,7 @@ type Ctx = {
   renewStaff: (role: StaffRole, years?: number) => { ok: boolean; message: string };
   fireStaff: (role: StaffRole) => void;
   toggleAutoTraining: () => void;
+  solvePlaza: (week: string, puzzleId: string, correct: boolean) => void;
 };
 
 
@@ -416,11 +417,35 @@ export function GameProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const solvePlaza = useCallback(
+    (week: string, puzzleId: string, correct: boolean) =>
+      setState((s) => {
+        if (!s) return s;
+        const p = s.plaza && s.plaza.week === week ? s.plaza : { week, tried: [], streak: s.plaza?.streak ?? 0 };
+        if (p.tried.includes(puzzleId)) return s;
+        const streak = correct ? p.streak + 1 : 0;
+        const prize = correct ? 1500 + Math.min(streak, 10) * 500 : 0;
+        return {
+          ...s,
+          plaza: { week, tried: [...p.tried, puzzleId], streak },
+          teams: prize ? s.teams.map((t) => (t.isUser ? { ...t, budget: t.budget + prize } : t)) : s.teams,
+          news: [
+            correct
+              ? `Reto de la plaza resuelto: +${prize.toLocaleString("es-ES")} € del patrocinio local (racha ${streak}).`
+              : "Fallaste el reto de la plaza; la racha vuelve a cero.",
+            ...s.news,
+          ].slice(0, 25),
+        };
+      }),
+    [],
+  );
+
   const value = useMemo(
     () => ({
       state, start, reset, next, setTraining, setLineup, signPlayer, sellPlayer, promoteYouth, scoutYouth,
       acceptInvite, holdFestival, holdTribute, beginLeague, newSeason, buyFilial,
       buyEquipment, signSponsor, holdEvent, claimGrant, hireStaff, renewStaff, fireStaff, toggleAutoTraining,
+      solvePlaza,
     }),
     [state, start, reset, next, setTraining, setLineup, signPlayer, sellPlayer, promoteYouth, scoutYouth,
       acceptInvite, holdFestival, holdTribute, beginLeague, newSeason, buyFilial,

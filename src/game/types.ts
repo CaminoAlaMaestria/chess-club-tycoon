@@ -185,6 +185,8 @@ export type UnlockedAchievement = {
 };
 
 export type GameState = {
+  /** Retos tácticos de la plaza: semana actual, retos intentados y racha. */
+  plaza?: { week: string; tried: string[]; streak: number };
   clubName: string;
   managerName: string;
   season: number;

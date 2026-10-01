@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useGame } from "@/game/store";
+import { play } from "@/game/sound";
 
 type Puzzle = { id: string; title: string; fen: string; options: string[]; answer: string; why: string };
 
@@ -42,10 +43,10 @@ export function PlazaTable() {
   return (
     <>
       <button
-        onClick={() => { setOpen(true); setFeedback(null); }}
+        onClick={() => { play("piece"); setOpen(true); setFeedback(null); }}
         aria-label="Mesa de retos de la plaza"
         className="absolute z-10 flex flex-col items-center"
-        style={{ left: "38%", top: "62%" }}
+        style={{ left: "63%", top: "55%" }}
       >
         <span className="text-4xl drop-shadow-[0_2px_6px_oklch(0_0_0_/_0.9)]">♞</span>
         <span className="font-display text-sm text-[oklch(0.99_0_0)] drop-shadow-[0_2px_6px_oklch(0_0_0_/_0.9)]">Mesa de la plaza</span>
@@ -65,6 +66,9 @@ export function PlazaTable() {
                     <button key={o} className="rounded border border-[oklch(0.99_0_0_/_0.6)] px-3 py-1 font-display"
                       onClick={() => {
                         const ok = o === current.answer;
+                        play(ok ? "capture" : "piece");
+                        window.setTimeout(() => play(ok ? "success" : "fail"), 180);
+                        if (ok) window.setTimeout(() => play("coins"), 480);
                         solvePlaza(week, current.id, ok);
                         setFeedback(ok ? `¡Correcto! ${current.why}` : `No era eso: la buena era ${current.answer}. ${current.why}`);
                       }}>

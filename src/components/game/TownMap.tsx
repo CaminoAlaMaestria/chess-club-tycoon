@@ -14,6 +14,8 @@ import npc5 from "@/assets/staff/s5.jpg";
 import shopkeeperImg from "@/assets/town/shopkeeper.jpg";
 import { TownLife } from "./TownLife";
 import { PlazaTable } from "./PlazaTable";
+import { SoundToggle } from "./SoundToggle";
+import { play, startAmbient, stopAmbient } from "@/game/sound";
 
 
 type Door = {
@@ -149,6 +151,24 @@ export function TownMap() {
   const nearRef = useRef<Door | null>(null);
   nearRef.current = near;
 
+  // Crujido de puerta al entrar y brisa del pueblo de fondo.
+  useEffect(() => {
+    if (open) play("door");
+  }, [open]);
+
+  useEffect(() => {
+    const go = () => startAmbient();
+    startAmbient();
+    window.addEventListener("pointerdown", go, { once: true });
+    window.addEventListener("keydown", go, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", go);
+      window.removeEventListener("keydown", go);
+      stopAmbient();
+    };
+  }, []);
+
+
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
@@ -242,9 +262,10 @@ export function TownMap() {
           {team.name} · {divisionName(state.division)} · Temporada {state.season} ·{" "}
           {state.phase === "pretemporada" ? "Pretemporada" : `Jornada ${Math.min(state.round, 14)}/14`} · {date}
         </span>
+        <SoundToggle className="ml-auto text-xl" />
         <Link
           to="/"
-          className="ml-auto font-display text-base leading-none text-[oklch(0.99_0_0)] underline decoration-2 underline-offset-4 drop-shadow-[0_2px_6px_oklch(0_0_0_/_0.9)]"
+          className="font-display text-base leading-none text-[oklch(0.99_0_0)] underline decoration-2 underline-offset-4 drop-shadow-[0_2px_6px_oklch(0_0_0_/_0.9)]"
         >
           Menú directo
         </Link>

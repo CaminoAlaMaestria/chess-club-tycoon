@@ -3,6 +3,7 @@ import { GameLayout } from "@/components/game/Layout";
 import { Interior } from "@/components/game/Interior";
 import { useGame, useUserTeam } from "@/game/store";
 import { formatShort, preseasonDate, roundDate } from "@/game/calendar";
+import { play, playMatch } from "@/game/sound";
 
 export const Route = createFileRoute("/temporada")({
   head: () => ({
@@ -51,15 +52,24 @@ function Season() {
           ALINEACIÓN
         </Link>
         {preseason ? (
-          <button onClick={beginLeague} className="wood-sign px-4 py-3 font-display text-xl brass-text">
+          <button
+            onClick={() => { play("bell"); beginLeague(); }}
+            className="wood-sign px-4 py-3 font-display text-xl brass-text"
+          >
             EMPEZAR LA LIGA
           </button>
         ) : seasonOver ? (
-          <button onClick={newSeason} className="wood-sign px-4 py-3 font-display text-xl brass-text">
+          <button
+            onClick={() => { play("bell"); newSeason(); }}
+            className="wood-sign px-4 py-3 font-display text-xl brass-text"
+          >
             TEMPORADA {state.season + 1}
           </button>
         ) : (
-          <button onClick={next} className="wood-sign px-4 py-3 font-display text-xl brass-text">
+          <button
+            onClick={() => { playMatch(); next(); }}
+            className="wood-sign px-4 py-3 font-display text-xl brass-text"
+          >
             JUGAR JORNADA
           </button>
         )}

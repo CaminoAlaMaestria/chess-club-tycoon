@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "@tanstack/react-router";
+import { play } from "@/game/sound";
 
 import npc1 from "@/assets/town/sprite-vicente.png";
 import npc2 from "@/assets/town/sprite-amparo.png";
@@ -179,6 +180,7 @@ export function Interior({ id, active }: { id: InteriorId; active?: string }) {
 
 
   const speak = () => {
+    play("talk");
     setLine((n) => n + 1);
     setTalking((n) => n + 1);
   };

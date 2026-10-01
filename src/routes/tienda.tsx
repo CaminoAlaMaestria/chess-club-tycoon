@@ -13,6 +13,7 @@ import {
   trainingBonus,
 } from "@/game/club";
 import { buyDiscount } from "@/game/staff";
+import { play } from "@/game/sound";
 import { useServerFn } from "@tanstack/react-start";
 import { getShopAdvice } from "@/lib/shop-advisor.functions";
 import type { AdvisorResult } from "@/lib/shop-advisor.server";
@@ -128,7 +129,7 @@ function Shop() {
                     {discount < 1 ? <span className="ml-1 line-through opacity-50">{eur(item.price)}</span> : null}
                   </span>
                   <button
-                    onClick={() => buyEquipment(item.id)}
+                    onClick={() => { play("coins"); buyEquipment(item.id); }}
                     disabled={!canBuy}
                     className="rounded-md bg-primary px-3 py-1.5 font-display text-base tracking-wide text-primary-foreground disabled:opacity-40"
                   >
@@ -240,7 +241,7 @@ function Advisor() {
                   </div>
                   {item ? (
                     <button
-                      onClick={() => buyEquipment(item.id)}
+                      onClick={() => { play("coins"); buyEquipment(item.id); }}
                       disabled={full || team.budget < price}
                       className="rounded-md bg-primary px-3 py-1 font-display text-primary-foreground disabled:opacity-40"
                     >

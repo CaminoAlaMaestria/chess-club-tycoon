@@ -34,7 +34,7 @@ export function PlazaTable() {
   if (!state) return null;
   const week = `${state.season}-${state.phase}-${state.round}`;
   const idx = (state.season * 15 + state.round) % PUZZLES.length;
-  const weekly = [PUZZLES[idx], PUZZLES[(idx + 1) % PUZZLES.length]];
+  const weekly = [PUZZLES[idx], PUZZLES[(idx + 1) % PUZZLES.length]].filter((p): p is Puzzle => !!p);
   const tried = state.plaza?.week === week ? state.plaza.tried : [];
   const current = weekly.find((p) => !tried.includes(p.id));
   const streak = state.plaza?.streak ?? 0;

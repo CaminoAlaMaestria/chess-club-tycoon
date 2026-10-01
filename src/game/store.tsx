@@ -76,6 +76,7 @@ type Ctx = {
   renewStaff: (role: StaffRole, years?: number) => { ok: boolean; message: string };
   fireStaff: (role: StaffRole) => void;
   toggleAutoTraining: () => void;
+  solvePlaza: (week: string, puzzleId: string, correct: boolean) => void;
 };
 
 

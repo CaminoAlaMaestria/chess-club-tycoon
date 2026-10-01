@@ -13,6 +13,7 @@ import {
   trainingBonus,
 } from "@/game/club";
 import { buyDiscount } from "@/game/staff";
+import { play } from "@/game/sound";
 import { useServerFn } from "@tanstack/react-start";
 import { getShopAdvice } from "@/lib/shop-advisor.functions";
 import type { AdvisorResult } from "@/lib/shop-advisor.server";

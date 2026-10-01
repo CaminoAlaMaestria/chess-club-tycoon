@@ -149,6 +149,24 @@ export function TownMap() {
   const nearRef = useRef<Door | null>(null);
   nearRef.current = near;
 
+  // Crujido de puerta al entrar y brisa del pueblo de fondo.
+  useEffect(() => {
+    if (open) play("door");
+  }, [open]);
+
+  useEffect(() => {
+    const go = () => startAmbient();
+    startAmbient();
+    window.addEventListener("pointerdown", go, { once: true });
+    window.addEventListener("keydown", go, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", go);
+      window.removeEventListener("keydown", go);
+      stopAmbient();
+    };
+  }, []);
+
+
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();

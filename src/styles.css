@@ -376,9 +376,9 @@
 @keyframes leaf-fall { 0% { transform: translate(0,-10vh) rotate(0); opacity: 0; } 10% { opacity: .9; } 100% { transform: translate(18vw,105vh) rotate(540deg); opacity: 0; } }
 @keyframes lamp-flicker { 0%,100% { opacity: .85; } 45% { opacity: .65; } 55% { opacity: .95; } }
 .villager { position: absolute; animation-timing-function: linear; animation-iteration-count: infinite; }
-.villager > img { animation: vill-bob .55s ease-in-out infinite; }
+@keyframes step-sway { 0%,100% { rotate: -4deg; translate: 0 0; } 25% { translate: 0 -1px; } 50% { rotate: 4deg; translate: 0 0; } 75% { translate: 0 -1px; } }
+.villager > img { transform-origin: bottom center; animation: step-sway .6s ease-in-out infinite; }
 .leaf { position: absolute; top: 0; width: 14px; height: 9px; border-radius: 60% 0; animation: leaf-fall linear infinite; pointer-events: none; }
 .lamp-glow { position: absolute; border-radius: 9999px; pointer-events: none; background: radial-gradient(circle, oklch(0.9 0.15 80 / 0.55), transparent 70%); animation: lamp-flicker 3s ease-in-out infinite; }
 
-@keyframes walk-bob { 0%,100% { margin-top: 0 } 50% { margin-top: -0.6% } }
-.walk-bob { animation: walk-bob 0.32s ease-in-out infinite; }
+.walk-bob { transform-origin: bottom center; animation: step-sway 0.42s ease-in-out infinite; }

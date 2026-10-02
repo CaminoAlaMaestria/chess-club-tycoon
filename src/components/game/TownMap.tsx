@@ -13,6 +13,7 @@ import npc4 from "@/assets/staff/s4.jpg";
 import npc5 from "@/assets/staff/s5.jpg";
 import shopkeeperImg from "@/assets/town/shopkeeper.jpg";
 import { PlazaTable } from "./PlazaTable";
+import { TownLife } from "./TownLife";
 import { SoundToggle } from "./SoundToggle";
 import { play, startAmbient, stopAmbient } from "@/game/sound";
 
@@ -145,6 +146,7 @@ export function TownMap() {
   const [face, setFace] = useState<"down" | "up" | "left" | "right">("down");
   const [moving, setMoving] = useState(false);
   const [open, setOpen] = useState<Door | null>(null);
+  const [miniOpen, setMiniOpen] = useState(false);
   const keys = useRef<Set<string>>(new Set());
   const stick = useRef({ x: 0, y: 0 });
   const raf = useRef<number | null>(null);
@@ -271,6 +273,7 @@ export function TownMap() {
         style={{ transform: `translate(${(50 - pos.x) * 0.0}%, 0)` }}
       >
       <img src={townBg} alt="Mapa del pueblo visto desde arriba" width={1600} height={1008} className="absolute inset-0 h-full w-full" />
+      <TownLife />
       <PlazaTable />
 
 
@@ -340,7 +343,22 @@ export function TownMap() {
       </div>
 
       {/* Minimapa */}
-      <div className="absolute right-3 top-14 z-20 w-40 overflow-hidden rounded-md border-2 border-[oklch(0.75_0.12_80)] shadow-lg sm:w-56">
+      {!miniOpen ? (
+        <button
+          onClick={() => setMiniOpen(true)}
+          className="absolute bottom-36 right-3 z-20 font-display text-sm text-[oklch(0.99_0_0)] underline decoration-2 underline-offset-4 drop-shadow-[0_2px_6px_oklch(0_0_0_/_0.9)] sm:bottom-10"
+        >
+          🗺️ Minimapa
+        </button>
+      ) : (
+      <div className="absolute bottom-36 right-3 z-20 w-40 overflow-hidden rounded-md border-2 border-[oklch(0.75_0.12_80)] shadow-lg sm:bottom-10 sm:w-56">
+        <button
+          onClick={() => setMiniOpen(false)}
+          aria-label="Minimizar minimapa"
+          className="absolute right-1 top-1 z-10 rounded bg-[oklch(0.15_0.02_60_/_0.75)] px-1.5 text-sm leading-5 text-[oklch(0.99_0_0)]"
+        >
+          —
+        </button>
         <div className="relative" style={{ aspectRatio: "1600 / 1008" }}>
           <img src={townBg} alt="Minimapa" width={1600} height={1008} className="absolute inset-0 h-full w-full opacity-90" />
           {DOORS.map((d) => (
@@ -357,6 +375,7 @@ export function TownMap() {
           />
         </div>
       </div>
+      )}
 
       {/* Mando táctil */}
       <div className="absolute bottom-4 left-4 z-20 sm:hidden">

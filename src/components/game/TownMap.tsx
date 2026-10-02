@@ -6,6 +6,7 @@ import { currentDate, formatLong } from "@/game/calendar";
 import { NewGameScreen } from "./NewGameScreen";
 import townBg from "@/assets/town/town-topdown.jpg";
 import delegateImg from "@/assets/town/delegate.png";
+import delegateStepImg from "@/assets/town/delegate-step.png";
 import npc1 from "@/assets/staff/s1.jpg";
 import npc2 from "@/assets/staff/s2.jpg";
 import npc3 from "@/assets/staff/s3.jpg";
@@ -16,6 +17,7 @@ import { PlazaTable } from "./PlazaTable";
 import { TownLife } from "./TownLife";
 import { SoundToggle } from "./SoundToggle";
 import { play, startAmbient, stopAmbient } from "@/game/sound";
+import { isTownWalkable, TOWN_RATIO } from "@/game/townGeometry";
 
 
 type Door = {
@@ -122,20 +124,6 @@ const DOORS: Door[] = [
 
 const SPEED = 22; // % de ancho por segundo
 const NEAR = 6;
-const RATIO = 1600 / 1008;
-
-// Zonas no transitables (x1, x2, y1, y2 en % del mapa)
-const BLOCKS: [number, number, number, number][] = [
-  [7, 26, 3, 35], [31, 52, 6, 30], [55, 69, 6, 31],
-  [5, 27, 46, 73], [37, 58, 65, 84], [79, 99, 33, 60],
-];
-function walkable(x: number, y: number) {
-  if (x < 3 || x > 97 || y < 6 || y > 94) return false;
-  for (const [a, b, c, d] of BLOCKS) if (x > a && x < b && y > c && y < d) return false;
-  // Río: solo se cruza por el puente
-  if (x > 63.5 && x < 78.5 && !(y > 49 && y < 59)) return false;
-  return true;
-}
 
 export function TownMap() {
   const { state, reset } = useGame();
@@ -157,7 +145,7 @@ export function TownMap() {
     let best: Door | null = null;
     let bestD = Infinity;
     for (const d of DOORS) {
-      const dist = Math.hypot(d.x - pos.x, (d.y - pos.y) / RATIO);
+      const dist = Math.hypot(d.x - pos.x, (d.y - pos.y) / TOWN_RATIO);
       if (dist < NEAR && dist < bestD) {
         best = d;
         bestD = dist;
@@ -228,10 +216,10 @@ export function TownMap() {
           setMoving(true);
           setPos((p) => {
             const nx = p.x + (dx / len) * SPEED * dt;
-            const ny = p.y + (dy / len) * SPEED * RATIO * dt;
-            if (walkable(nx, ny)) return { x: nx, y: ny };
-            if (walkable(nx, p.y)) return { x: nx, y: p.y };
-            if (walkable(p.x, ny)) return { x: p.x, y: ny };
+            const ny = p.y + (dy / len) * SPEED * TOWN_RATIO * dt;
+            if (isTownWalkable(nx, ny)) return { x: nx, y: ny };
+            if (isTownWalkable(nx, p.y)) return { x: nx, y: p.y };
+            if (isTownWalkable(p.x, ny)) return { x: p.x, y: ny };
             return p;
           });
         } else setMoving(false);
@@ -324,13 +312,9 @@ export function TownMap() {
         </button>
       ))}
 
-      {/* Personaje */}
-      <img
-        src={delegateImg}
-        alt="Delegado del club"
-        width={672}
-        height={992}
-        className={`absolute z-[15] w-auto drop-shadow-[0_6px_6px_oklch(0_0_0_/_0.5)] ${moving ? "walk-bob" : ""}`}
+      {/* Personaje: dos dibujos de piernas alternan durante la marcha. */}
+      <div
+        className={`absolute z-[15] ${moving ? "walk-cycle" : ""}`}
         style={{
           left: `${pos.x}%`,
           top: `${pos.y}%`,
@@ -338,7 +322,10 @@ export function TownMap() {
           transform: `translate(-50%, -100%) scaleX(${face === "left" ? -1 : 1})${face === "up" ? " scaleY(0.96)" : ""}`,
           filter: face === "up" ? "brightness(0.8)" : undefined,
         }}
-      />
+      >
+        <img src={delegateImg} alt="Delegado del club" width={672} height={992} className="walk-frame walk-frame-a h-full w-auto drop-shadow-[0_6px_6px_oklch(0_0_0_/_0.5)]" />
+        <img src={delegateStepImg} alt="" aria-hidden="true" className="walk-frame walk-frame-b absolute bottom-0 left-1/2 h-full w-auto -translate-x-1/2 drop-shadow-[0_6px_6px_oklch(0_0_0_/_0.5)]" />
+      </div>
       </div>
       </div>
 

@@ -46,7 +46,7 @@ export function PlazaTable() {
         onClick={() => { play("piece"); setOpen(true); setFeedback(null); }}
         aria-label="Mesa de retos de la plaza"
         className="absolute z-10 flex flex-col items-center"
-        style={{ left: "63%", top: "55%" }}
+        style={{ left: "41%", top: "44%" }}
       >
         <span className="text-4xl drop-shadow-[0_2px_6px_oklch(0_0_0_/_0.9)]">♞</span>
         <span className="font-display text-sm text-[oklch(0.99_0_0)] drop-shadow-[0_2px_6px_oklch(0_0_0_/_0.9)]">Mesa de la plaza</span>

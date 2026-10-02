@@ -4,7 +4,7 @@ import { useGame, useUserTeam } from "@/game/store";
 import { divisionName } from "@/game/engine";
 import { currentDate, formatLong } from "@/game/calendar";
 import { NewGameScreen } from "./NewGameScreen";
-import townBg from "@/assets/town/town-street.jpg";
+import townBg from "@/assets/town/town-topdown.jpg";
 import delegateImg from "@/assets/town/delegate.png";
 import npc1 from "@/assets/staff/s1.jpg";
 import npc2 from "@/assets/staff/s2.jpg";
@@ -12,7 +12,6 @@ import npc3 from "@/assets/staff/s3.jpg";
 import npc4 from "@/assets/staff/s4.jpg";
 import npc5 from "@/assets/staff/s5.jpg";
 import shopkeeperImg from "@/assets/town/shopkeeper.jpg";
-import { TownLife } from "./TownLife";
 import { PlazaTable } from "./PlazaTable";
 import { SoundToggle } from "./SoundToggle";
 import { play, startAmbient, stopAmbient } from "@/game/sound";
@@ -37,8 +36,8 @@ const DOORS: Door[] = [
     npcImg: npc1,
     greeting:
       "Pasa, pasa. Aquí llevamos la temporada, la alineación de los tableros y las cuentas del club. ¿Qué miramos hoy?",
-    x: 9,
-    y: 76,
+    x: 16.5,
+    y: 38,
     links: [
       { to: "/temporada", label: "Temporada y calendario" },
       { to: "/alineacion", label: "Preparar alineación" },
@@ -52,8 +51,8 @@ const DOORS: Door[] = [
     npcImg: npc2,
     greeting:
       "Siéntate y escucha. Hay fichas libres por ahí, y también técnicos buscando equipo. Te lo cuento todo.",
-    x: 31,
-    y: 71,
+    x: 40,
+    y: 32.5,
     links: [
       { to: "/mercado", label: "Mercado de fichajes" },
       { to: "/tecnico", label: "Departamento técnico" },
@@ -66,8 +65,8 @@ const DOORS: Door[] = [
     npcImg: npc3,
     greeting:
       "Los chavales están dando guerra en las mesas. Mira cómo crecen y dime a quién subimos al primer equipo.",
-    x: 52,
-    y: 70,
+    x: 62,
+    y: 34,
     links: [
       { to: "/cantera", label: "Cantera" },
       { to: "/liga-cantera", label: "Liga de cantera" },
@@ -81,8 +80,8 @@ const DOORS: Door[] = [
     npcImg: npc4,
     greeting:
       "Aquí se estudian aperturas hasta que duele la cabeza. Repartimos el trabajo de la semana, ¿te parece?",
-    x: 73,
-    y: 73,
+    x: 16,
+    y: 76,
     links: [
       { to: "/entrenamiento", label: "Entrenamiento semanal" },
       { to: "/campana", label: "Campaña de objetivos" },
@@ -95,8 +94,8 @@ const DOORS: Door[] = [
     npcImg: npc5,
     greeting:
       "Las clasificaciones están puestas en el tablón. También las de los filiales y las demás categorías.",
-    x: 92,
-    y: 77,
+    x: 88,
+    y: 63,
     links: [
       { to: "/liga", label: "Clasificación de liga" },
       { to: "/categorias", label: "Categorías y filiales" },
@@ -110,8 +109,8 @@ const DOORS: Door[] = [
     npcImg: shopkeeperImg,
     greeting:
       "Buenas. Tengo tableros recién barnizados, relojes, libros de aperturas y hasta sillas buenas. Pasa y mira.",
-    x: 42,
-    y: 84,
+    x: 44.5,
+    y: 87,
     links: [
       { to: "/tienda", label: "Comprar material" },
       { to: "/club", label: "Sala de juego" },
@@ -120,15 +119,31 @@ const DOORS: Door[] = [
 ];
 
 
-const SPEED = 26; // % de ancho por segundo
-const NEAR = 12;
+const SPEED = 22; // % de ancho por segundo
+const NEAR = 6;
+const RATIO = 1600 / 1008;
+
+// Zonas no transitables (x1, x2, y1, y2 en % del mapa)
+const BLOCKS: [number, number, number, number][] = [
+  [7, 26, 3, 35], [31, 52, 6, 30], [55, 69, 6, 31],
+  [5, 27, 46, 73], [37, 58, 65, 84], [79, 99, 33, 60],
+];
+function walkable(x: number, y: number) {
+  if (x < 3 || x > 97 || y < 6 || y > 94) return false;
+  for (const [a, b, c, d] of BLOCKS) if (x > a && x < b && y > c && y < d) return false;
+  // Río: solo se cruza por el puente
+  if (x > 63.5 && x < 78.5 && !(y > 49 && y < 59)) return false;
+  return true;
+}
 
 export function TownMap() {
   const { state, reset } = useGame();
   const team = useUserTeam();
   const navigate = useNavigate();
 
-  const [pos, setPos] = useState({ x: 50, y: 86 });
+  const [pos, setPos] = useState({ x: 41, y: 60 });
+  const [face, setFace] = useState<"down" | "up" | "left" | "right">("down");
+  const [moving, setMoving] = useState(false);
   const [open, setOpen] = useState<Door | null>(null);
   const keys = useRef<Set<string>>(new Set());
   const stick = useRef({ x: 0, y: 0 });
@@ -140,7 +155,7 @@ export function TownMap() {
     let best: Door | null = null;
     let bestD = Infinity;
     for (const d of DOORS) {
-      const dist = Math.hypot((d.x - pos.x) * 0.7, d.y - pos.y);
+      const dist = Math.hypot(d.x - pos.x, (d.y - pos.y) / RATIO);
       if (dist < NEAR && dist < bestD) {
         best = d;
         bestD = dist;
@@ -207,11 +222,17 @@ export function TownMap() {
         if (k.has("arrowdown") || k.has("s")) dy += 1;
         if (dx || dy) {
           const len = Math.hypot(dx, dy) || 1;
-          setPos((p) => ({
-            x: Math.min(97, Math.max(3, p.x + (dx / len) * SPEED * dt)),
-            y: Math.min(95, Math.max(68, p.y + (dy / len) * SPEED * 0.55 * dt)),
-          }));
-        }
+          setFace(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "left" : "right") : dy < 0 ? "up" : "down");
+          setMoving(true);
+          setPos((p) => {
+            const nx = p.x + (dx / len) * SPEED * dt;
+            const ny = p.y + (dy / len) * SPEED * RATIO * dt;
+            if (walkable(nx, ny)) return { x: nx, y: ny };
+            if (walkable(nx, p.y)) return { x: nx, y: p.y };
+            if (walkable(p.x, ny)) return { x: p.x, y: ny };
+            return p;
+          });
+        } else setMoving(false);
       }
       raf.current = requestAnimationFrame(loop);
     };
@@ -224,7 +245,6 @@ export function TownMap() {
   if (!state || !team) return <NewGameScreen />;
 
   const date = formatLong(currentDate(state));
-  const scale = 0.62 + ((pos.y - 68) / 27) * 0.5;
 
   const onStick = (e: React.PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -241,15 +261,16 @@ export function TownMap() {
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden select-none">
-      <img
-        src={townBg}
-        alt=""
-        width={1920}
-        height={1088}
-        className="absolute inset-0 h-full w-full object-cover"
-      />
-      <TownLife />
+    <div className="relative min-h-screen overflow-hidden bg-[oklch(0.2_0.03_150)] select-none">
+      <div
+        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+        style={{ width: "max(100vw, calc(100vh * 1.5873))", aspectRatio: "1600 / 1008" }}
+      >
+      <div
+        className="absolute inset-0"
+        style={{ transform: `translate(${(50 - pos.x) * 0.0}%, 0)` }}
+      >
+      <img src={townBg} alt="Mapa del pueblo visto desde arriba" width={1600} height={1008} className="absolute inset-0 h-full w-full" />
       <PlazaTable />
 
 
@@ -283,7 +304,7 @@ export function TownMap() {
           key={d.id}
           onClick={() => setOpen(d)}
           className="absolute z-10 -translate-x-1/2 -translate-y-full text-center"
-          style={{ left: `${d.x}%`, top: `${d.y - 4}%` }}
+          style={{ left: `${d.x}%`, top: `${d.y - 3}%` }}
         >
           <span
             className={`block font-display text-sm leading-tight text-[oklch(0.99_0_0)] drop-shadow-[0_2px_6px_oklch(0_0_0_/_0.9)] sm:text-lg ${
@@ -306,9 +327,36 @@ export function TownMap() {
         alt="Delegado del club"
         width={672}
         height={992}
-        className="absolute z-10 w-auto -translate-x-1/2 -translate-y-full drop-shadow-[0_8px_10px_oklch(0_0_0_/_0.45)]"
-        style={{ left: `${pos.x}%`, top: `${pos.y}%`, height: `${scale * 24}vh` }}
+        className={`absolute z-10 w-auto -translate-x-1/2 -translate-y-full drop-shadow-[0_6px_6px_oklch(0_0_0_/_0.5)] ${moving ? "walk-bob" : ""}`}
+        style={{
+          left: `${pos.x}%`,
+          top: `${pos.y}%`,
+          height: "9%",
+          transform: `translate(-50%, -100%) scaleX(${face === "left" ? -1 : 1})${face === "up" ? " scaleY(0.96)" : ""}`,
+          filter: face === "up" ? "brightness(0.8)" : undefined,
+        }}
       />
+      </div>
+      </div>
+
+      {/* Minimapa */}
+      <div className="absolute right-3 top-14 z-20 w-40 overflow-hidden rounded-md border-2 border-[oklch(0.75_0.12_80)] shadow-lg sm:w-56">
+        <div className="relative" style={{ aspectRatio: "1600 / 1008" }}>
+          <img src={townBg} alt="Minimapa" width={1600} height={1008} className="absolute inset-0 h-full w-full opacity-90" />
+          {DOORS.map((d) => (
+            <span
+              key={d.id}
+              title={d.name}
+              className="absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-sm bg-[oklch(0.85_0.15_85)] ring-1 ring-[oklch(0.2_0_0)]"
+              style={{ left: `${d.x}%`, top: `${d.y}%` }}
+            />
+          ))}
+          <span
+            className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 animate-pulse rounded-full bg-[oklch(0.65_0.22_25)] ring-2 ring-[oklch(0.99_0_0)]"
+            style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
+          />
+        </div>
+      </div>
 
       {/* Mando táctil */}
       <div className="absolute bottom-4 left-4 z-20 sm:hidden">

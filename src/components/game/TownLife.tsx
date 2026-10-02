@@ -6,9 +6,9 @@ import dog from "@/assets/town/dog.png";
 type Walker = { img: string; name: string; y: number; h: number; dur: number; delay: number; back?: boolean; lines: string[] };
 
 const WALKERS: Walker[] = [
-  { img: v1, name: "Tío Paco", y: 80, h: 17, dur: 46, delay: -8, lines: ["¡Menudo final de torre hicisteis el domingo!", "Dicen en el periódico que el rival viene fuerte.", "Yo a tu edad jugaba la siciliana con los ojos cerrados."] },
-  { img: v2, name: "Lucía", y: 88, h: 21, dur: 34, delay: -20, back: true, lines: ["Voy al club a repasar aperturas, ¿te vienes?", "¿Habéis fichado a alguien nuevo? ¡Cuéntame!", "Este tablero me lo vendió Cosme, es una joya."] },
-  { img: dog, name: "Peón, el perro", y: 92, h: 8, dur: 22, delay: -5, lines: ["¡Guau!", "*mueve la cola y te sigue un rato*", "*olfatea tu bolsillo buscando galletas*"] },
+  { img: v1, name: "Tío Paco", y: 60, h: 7, dur: 46, delay: -8, lines: ["¡Menudo final de torre hicisteis el domingo!", "Dicen en el periódico que el rival viene fuerte.", "Yo a tu edad jugaba la siciliana con los ojos cerrados."] },
+  { img: v2, name: "Lucía", y: 52, h: 8, dur: 34, delay: -20, back: true, lines: ["Voy al club a repasar aperturas, ¿te vienes?", "¿Habéis fichado a alguien nuevo? ¡Cuéntame!", "Este tablero me lo vendió Cosme, es una joya."] },
+  { img: dog, name: "Peón, el perro", y: 64, h: 3.5, dur: 22, delay: -5, lines: ["¡Guau!", "*mueve la cola y te sigue un rato*", "*olfatea tu bolsillo buscando galletas*"] },
 ];
 
 function phaseOf(h: number) {

@@ -131,7 +131,7 @@ export function MatchLive({
         </div>
 
         <div className="mt-4 flex justify-end gap-2">
-          <button className="px-3 py-2 text-sm opacity-70" onClick={onClose}>Cancelar</button>
+          {t === 0 && <button className="px-3 py-2 text-sm opacity-70" onClick={onClose}>Cancelar</button>}
           <button
             disabled={t < TOTAL}
             onClick={finish}

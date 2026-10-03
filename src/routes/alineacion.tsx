@@ -2,8 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { GameLayout } from "@/components/game/Layout";
 import { Interior } from "@/components/game/Interior";
 import { useGame, useUserTeam } from "@/game/store";
-import { BOARDS, bestPiece, strength } from "@/game/engine";
-import { PIECE_LABEL } from "@/game/types";
+import { BOARDS, strength } from "@/game/engine";
+import { PlayerTraits } from "@/components/game/PlayerTraits";
 
 export const Route = createFileRoute("/alineacion")({
   head: () => ({
@@ -84,11 +84,7 @@ function Lineup() {
                   </option>
                 ))}
               </select>
-              {player ? (
-                <p className="mt-2 text-xs text-muted-foreground">
-                  Mejor pieza: {PIECE_LABEL[bestPiece(player)] ?? ""} · {player.combo}
-                </p>
-              ) : null}
+              {player ? <PlayerTraits player={player} /> : null}
             </div>
           );
         })}
@@ -100,8 +96,9 @@ function Lineup() {
           {team.players
             .filter((p) => !lineup.includes(p.id))
             .map((p) => (
-              <li key={p.id}>
-                {p.name} · Elo {p.elo} · fatiga {Math.round(p.fatigue)}
+              <li key={p.id} className="pb-2">
+                {p.name} · Elo {p.elo}
+                <PlayerTraits player={p} />
               </li>
             ))}
         </ul>

@@ -880,7 +880,23 @@ function aiLineup(t: Team) {
   return [...t.players].sort((a, b) => strength(b) - strength(a)).slice(0, BOARDS);
 }
 
-export function playRound(state: GameState): GameState {
+/** Mejor sección (de aperturas a resistencia) del jugador. */
+export function bestSkill(p: Player): SkillKey {
+  return SKILL_KEYS.reduce((a, k) => (p.skills[k] > p.skills[a] ? k : a), SKILL_KEYS[0]!);
+}
+
+/** Alineación que presentará un rival controlado por la máquina. */
+export function rivalLineup(t: Team) {
+  return aiLineup(t);
+}
+
+/** El rival acepta tablas si no tiene clara ventaja o llega muy cansado. */
+export function drawAccepted(mine: Player, rival: Player, eval_: number) {
+  const edge = strength(rival) - strength(mine) - eval_ * 4;
+  return edge < 3 || rival.fatigue > 65;
+}
+
+export function playRound(state: GameState, agreedDraws?: number[]): GameState {
   const s: GameState = structuredClone(state);
   const fixtures = s.fixtures.filter((f) => f.round === s.round);
   const byId = new Map(s.teams.map((t) => [t.id, t]));
@@ -919,8 +935,18 @@ export function playRound(state: GameState): GameState {
 
     const boards: MatchResult["boards"] = [];
     let hs = 0;
+    const userMatch = home.isUser || away.isUser;
     for (let b = 0; b < BOARDS; b++) {
-      const res = simulateBoard(hLine[b]!, aLine[b]!, b + 1);
+      const res =
+        userMatch && agreedDraws?.includes(b + 1)
+          ? {
+              board: b + 1,
+              homePlayer: hLine[b]!.name,
+              awayPlayer: aLine[b]!.name,
+              score: 0.5,
+              story: "Tablas pactadas a propuesta del capitán del equipo.",
+            }
+          : simulateBoard(hLine[b]!, aLine[b]!, b + 1);
       hs += res.score;
       boards.push(res);
       [hLine[b]!, aLine[b]!].forEach((p, i) => {

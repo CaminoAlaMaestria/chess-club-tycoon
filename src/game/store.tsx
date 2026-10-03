@@ -55,7 +55,7 @@ type Ctx = {
   state: GameState | null;
   start: (club: string, manager: string) => void;
   reset: () => void;
-  next: () => void;
+  next: (agreedDraws?: number[]) => void;
   setTraining: (playerId: string, key: TrainingKey) => void;
   setLineup: (ids: string[]) => void;
   signPlayer: (playerId: string, years?: number) => { ok: boolean; message: string };
@@ -149,7 +149,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem(KEY);
     setState(null);
   }, []);
-  const next = useCallback(() => setState((s) => (s ? checkAchievements(playRound(s)) : s)), []);
+  const next = useCallback(
+    (agreedDraws?: number[]) => setState((s) => (s ? checkAchievements(playRound(s, agreedDraws)) : s)),
+    [],
+  );
   const setTraining = useCallback(
     (playerId: string, key: TrainingKey) =>
       setState((s) => (s ? { ...s, training: { ...s.training, [playerId]: key } } : s)),

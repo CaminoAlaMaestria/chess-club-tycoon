@@ -149,7 +149,7 @@ function Office() {
                 EMPEZAR TEMPORADA {state.season + 1}
               </button>
             ) : (
-              <button onClick={next} className="wood-sign px-4 py-2 font-display text-lg tracking-wide brass-text">
+              <button onClick={() => next()} className="wood-sign px-4 py-2 font-display text-lg tracking-wide brass-text">
                 JUGAR JORNADA
               </button>
             )}

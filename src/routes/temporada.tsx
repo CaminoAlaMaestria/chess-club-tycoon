@@ -3,7 +3,9 @@ import { GameLayout } from "@/components/game/Layout";
 import { Interior } from "@/components/game/Interior";
 import { useGame, useUserTeam } from "@/game/store";
 import { formatShort, preseasonDate, roundDate } from "@/game/calendar";
-import { play, playMatch } from "@/game/sound";
+import { play } from "@/game/sound";
+import { useState } from "react";
+import { MatchLive } from "@/components/game/MatchLive";
 
 export const Route = createFileRoute("/temporada")({
   head: () => ({
@@ -31,6 +33,7 @@ export const Route = createFileRoute("/temporada")({
 function Season() {
   const { state, next, beginLeague, newSeason } = useGame();
   const team = useUserTeam();
+  const [live, setLive] = useState(false);
   if (!state || !team) return null;
 
   const preseason = state.phase === "pretemporada";
@@ -39,6 +42,9 @@ function Season() {
 
   return (
     <div>
+      {live && (
+        <MatchLive state={state} onClose={() => setLive(false)} onFinish={(d) => { next(d); setLive(false); }} />
+      )}
       <h1 className="text-4xl leading-none">Temporada {state.season}</h1>
       <p className="mt-1 text-sm opacity-75">
         Calendario de torneos. Los alineados suman fatiga, moral y mejoras; los suplentes pierden moral cada semana.
@@ -67,7 +73,7 @@ function Season() {
           </button>
         ) : (
           <button
-            onClick={() => { playMatch(); next(); }}
+            onClick={() => { play("clock"); setLive(true); }}
             className="wood-sign px-4 py-3 font-display text-xl brass-text"
           >
             JUGAR JORNADA

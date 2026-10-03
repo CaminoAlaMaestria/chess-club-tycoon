@@ -1,3 +1,4 @@
+import type React from "react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   FILIAL_LETTERS,
@@ -80,7 +81,8 @@ type Ctx = {
 };
 
 
-const GameContext = createContext<Ctx | null>(null);
+const g = globalThis as { __icm26Ctx?: React.Context<Ctx | null> };
+const GameContext = (g.__icm26Ctx ??= createContext<Ctx | null>(null));
 
 export function GameProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<GameState | null>(null);

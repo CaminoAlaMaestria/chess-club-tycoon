@@ -388,3 +388,9 @@
   .walk-cycle .walk-frame-a { opacity: 1; }
   .walk-cycle .walk-frame-b { opacity: 0; }
 }
+
+/* Zancada marcada para los vecinos */
+@keyframes stride { 0%,100% { transform: rotate(-6deg) translateY(0); } 25% { transform: rotate(0) translateY(-2px); } 50% { transform: rotate(6deg) translateY(0); } 75% { transform: rotate(0) translateY(-2px); } }
+.villager .walk-cycle { animation: stride .4s ease-in-out infinite; transform-origin: bottom center; }
+.villager .walk-cycle .walk-frame-a { animation-duration: .4s; }
+.villager .walk-cycle .walk-frame-b { animation-duration: .4s; }

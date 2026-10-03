@@ -10,6 +10,8 @@ export const TOWN_BLOCKS: [number, number, number, number][] = [
   [5, 27, 46, 73],
   [37, 58, 65, 84],
   [79, 99, 33, 60],
+  // Mesa de ajedrez de la plaza.
+  [39.5, 47, 42, 52],
 ];
 
 export function isTownWalkable(x: number, y: number) {

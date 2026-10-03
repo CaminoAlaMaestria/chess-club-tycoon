@@ -138,6 +138,15 @@ export function TownMap() {
   const keys = useRef<Set<string>>(new Set());
   const stick = useRef({ x: 0, y: 0 });
   const raf = useRef<number | null>(null);
+  const [vp, setVp] = useState({ w: 1280, h: 800 });
+  const [touch, setTouch] = useState(false);
+  useEffect(() => {
+    const upd = () => setVp({ w: window.innerWidth, h: window.innerHeight });
+    upd();
+    setTouch(window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0);
+    window.addEventListener("resize", upd);
+    return () => window.removeEventListener("resize", upd);
+  }, []);
   const openRef = useRef<Door | null>(null);
   openRef.current = open;
 
@@ -250,44 +259,25 @@ export function TownMap() {
     stick.current = { x: 0, y: 0 };
   };
 
+  // Cámara: el mapa se desplaza para mantener al delegado centrado.
+  const mapW = Math.max(vp.w, vp.h * TOWN_RATIO);
+  const mapH = mapW / TOWN_RATIO;
+  const camX = Math.min(0, Math.max(vp.w - mapW, vp.w / 2 - (pos.x / 100) * mapW));
+  const camY = Math.min(0, Math.max(vp.h - mapH, vp.h / 2 - (pos.y / 100) * mapH));
+
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[oklch(0.2_0.03_150)] select-none">
+    <div className="relative h-screen min-h-screen overflow-hidden bg-[oklch(0.2_0.03_150)] select-none">
       <div
-        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
-        style={{ width: "max(100vw, calc(100vh * 1.5873))", aspectRatio: "1600 / 1008" }}
+        className="absolute left-0 top-0"
+        style={{ width: mapW, height: mapH, transform: `translate3d(${camX}px, ${camY}px, 0)` }}
       >
-      <div
-        className="absolute inset-0"
-        style={{ transform: `translate(${(50 - pos.x) * 0.0}%, 0)` }}
-      >
+      <div className="absolute inset-0">
       <img src={townBg} alt="Mapa del pueblo visto desde arriba" width={1600} height={1008} className="absolute inset-0 h-full w-full" />
       <TownLife />
       <PlazaTable />
 
 
-      {/* Cabecera */}
-      <div className="relative z-20 flex flex-wrap items-center gap-2 p-3 sm:p-4">
-        <span className="font-display text-xl leading-none text-[oklch(0.99_0_0)] drop-shadow-[0_2px_6px_oklch(0_0_0_/_0.85)] sm:text-2xl">
-          INTERCLUBS MANAGER 26
-        </span>
-        <span className="text-[11px] font-semibold text-[oklch(0.98_0_0)] drop-shadow-[0_2px_6px_oklch(0_0_0_/_0.9)]">
-          {team.name} · {divisionName(state.division)} · Temporada {state.season} ·{" "}
-          {state.phase === "pretemporada" ? "Pretemporada" : `Jornada ${Math.min(state.round, 14)}/14`} · {date}
-        </span>
-        <SoundToggle className="ml-auto text-xl" />
-        <Link
-          to="/"
-          className="font-display text-base leading-none text-[oklch(0.99_0_0)] underline decoration-2 underline-offset-4 drop-shadow-[0_2px_6px_oklch(0_0_0_/_0.9)]"
-        >
-          Menú directo
-        </Link>
-        <button
-          onClick={reset}
-          className="font-display text-base leading-none text-[oklch(0.99_0_0)] underline decoration-2 underline-offset-4 drop-shadow-[0_2px_6px_oklch(0_0_0_/_0.9)]"
-        >
-          Nueva partida
-        </button>
-      </div>
+
 
       {/* Carteles de los edificios */}
       {DOORS.map((d) => (
@@ -329,6 +319,30 @@ export function TownMap() {
       </div>
       </div>
 
+      {/* Cabecera */}
+      <div className="absolute inset-x-0 top-0 z-20 flex flex-wrap items-center gap-2 p-3 sm:p-4">
+        <span className="font-display text-xl leading-none text-[oklch(0.99_0_0)] drop-shadow-[0_2px_6px_oklch(0_0_0_/_0.85)] sm:text-2xl">
+          INTERCLUBS MANAGER 26
+        </span>
+        <span className="text-[11px] font-semibold text-[oklch(0.98_0_0)] drop-shadow-[0_2px_6px_oklch(0_0_0_/_0.9)]">
+          {team.name} · {divisionName(state.division)} · Temporada {state.season} ·{" "}
+          {state.phase === "pretemporada" ? "Pretemporada" : `Jornada ${Math.min(state.round, 14)}/14`} · {date}
+        </span>
+        <SoundToggle className="ml-auto text-xl" />
+        <Link
+          to="/"
+          className="font-display text-base leading-none text-[oklch(0.99_0_0)] underline decoration-2 underline-offset-4 drop-shadow-[0_2px_6px_oklch(0_0_0_/_0.9)]"
+        >
+          Menú directo
+        </Link>
+        <button
+          onClick={reset}
+          className="font-display text-base leading-none text-[oklch(0.99_0_0)] underline decoration-2 underline-offset-4 drop-shadow-[0_2px_6px_oklch(0_0_0_/_0.9)]"
+        >
+          Nueva partida
+        </button>
+      </div>
+
       {/* Minimapa */}
       {!miniOpen ? (
         <button
@@ -365,7 +379,7 @@ export function TownMap() {
       )}
 
       {/* Mando táctil */}
-      <div className="absolute bottom-4 left-4 z-20 sm:hidden">
+      <div className={`absolute bottom-4 left-4 z-20 ${touch ? "" : "sm:hidden"}`}>
         <div
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture(e.pointerId);
@@ -384,7 +398,7 @@ export function TownMap() {
       {near && !open && (
         <button
           onClick={() => setOpen(near)}
-          className="absolute bottom-8 right-6 z-20 font-display text-xl text-[oklch(0.99_0_0)] underline decoration-2 underline-offset-4 drop-shadow-[0_2px_6px_oklch(0_0_0_/_0.9)] sm:hidden"
+          className={`absolute bottom-8 right-6 z-20 font-display text-xl text-[oklch(0.99_0_0)] underline decoration-2 underline-offset-4 drop-shadow-[0_2px_6px_oklch(0_0_0_/_0.9)] ${touch ? "" : "sm:hidden"}`}
         >
           Entrar
         </button>

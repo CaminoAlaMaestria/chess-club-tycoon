@@ -49,7 +49,7 @@ import {
   saleMultiplier,
   type StaffRole,
 } from "./staff";
-import type { GameState, TrainingKey } from "./types";
+import type { GameState, Player, TrainingKey } from "./types";
 
 const KEY = "interclubs-manager-26";
 

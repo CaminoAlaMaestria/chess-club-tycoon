@@ -13,7 +13,7 @@ const PHASE = (ply: number) => (ply < 24 ? "Apertura" : ply < 70 ? "Medio juego"
 type DbGame = { r: "1-0" | "0-1" | "1/2-1/2"; w: string; b: string; y: string; m: string; x: number };
 type BoardLive = {
   eval: number; draw: "none" | "accepted" | "rejected"; msg?: string;
-  moves: string[]; ply: number; pos: Board; last?: string; sans: string[];
+  moves: string[]; ply: number; pos: Board; last?: string | undefined; sans: string[];
   score: number; mate: boolean; src: string; over: boolean;
 };
 

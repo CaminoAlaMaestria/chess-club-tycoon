@@ -38,9 +38,14 @@ function Training() {
             Cada jornada disputada aplica una sesión. La mejora depende del potencial restante del jugador.
           </p>
         </div>
+        <div className="flex gap-2">
+        <Link to="/recompensas" className="wood-sign px-4 py-2 font-display text-lg tracking-wide brass-text">
+          CANJEAR QR
+        </Link>
         <Link to="/campana" className="wood-sign px-4 py-2 font-display text-lg tracking-wide brass-text">
           CAMPAÑA DE OBJETIVOS
         </Link>
+        </div>
       </div>
 
       <div className="panel mt-6 overflow-x-auto">

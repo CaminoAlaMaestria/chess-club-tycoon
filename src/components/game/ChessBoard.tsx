@@ -26,8 +26,13 @@ export function applyMove(b: Board, uci: string): { board: Board; san: string } 
   const tc = uci.charCodeAt(2) - 97, tr = 8 - Number(uci[3]);
   const nb = b.map((r) => [...r]);
   const piece = nb[fr]![fc]!;
-  const capture = !!nb[tr]![tc];
-  nb[tr]![tc] = piece;
+  let capture = !!nb[tr]![tc];
+  if (piece.toUpperCase() === "P" && fc !== tc && !nb[tr]![tc]) {
+    nb[fr]![tc] = null; // captura al paso
+    capture = true;
+  }
+  const promo = uci[4];
+  nb[tr]![tc] = promo ? (piece === "P" ? promo.toUpperCase() : promo.toLowerCase()) : piece;
   nb[fr]![fc] = null;
   const up = piece.toUpperCase();
   if (up === "K" && Math.abs(tc - fc) === 2) {
@@ -37,7 +42,7 @@ export function applyMove(b: Board, uci: string): { board: Board; san: string } 
     return { board: nb, san: tc > fc ? "O-O" : "O-O-O" };
   }
   const dest = uci.slice(2, 4);
-  const san = up === "P" ? (capture ? `${uci[0]}x${dest}` : dest) : `${ES[up]}${capture ? "x" : ""}${dest}`;
+  const san = up === "P" ? (capture ? `${uci[0]}x${dest}` : dest) + (promo ? `=${ES[promo.toUpperCase()]}` : "") : `${ES[up]}${capture ? "x" : ""}${dest}`;
   return { board: nb, san };
 }
 

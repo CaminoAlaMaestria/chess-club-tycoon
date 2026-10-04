@@ -896,7 +896,7 @@ export function drawAccepted(mine: Player, rival: Player, eval_: number) {
   return edge < 3 || rival.fatigue > 65;
 }
 
-export function playRound(state: GameState, agreedDraws?: number[]): GameState {
+export function playRound(state: GameState, agreedDraws?: number[], userScores?: number[]): GameState {
   const s: GameState = structuredClone(state);
   const fixtures = s.fixtures.filter((f) => f.round === s.round);
   const byId = new Map(s.teams.map((t) => [t.id, t]));
@@ -946,7 +946,15 @@ export function playRound(state: GameState, agreedDraws?: number[]): GameState {
               score: 0.5,
               story: "Tablas pactadas a propuesta del capitán del equipo.",
             }
-          : simulateBoard(hLine[b]!, aLine[b]!, b + 1);
+          : userMatch && userScores?.[b] !== undefined
+            ? {
+                board: b + 1,
+                homePlayer: hLine[b]!.name,
+                awayPlayer: aLine[b]!.name,
+                score: home.isUser ? userScores[b]! : 1 - userScores[b]!,
+                story: userScores[b] === 0.5 ? "Tablas tras una partida disputada en directo." : "Partida decidida en directo ante el público.",
+              }
+            : simulateBoard(hLine[b]!, aLine[b]!, b + 1);
       hs += res.score;
       boards.push(res);
       [hLine[b]!, aLine[b]!].forEach((p, i) => {

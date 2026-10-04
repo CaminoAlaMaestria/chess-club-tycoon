@@ -43,7 +43,7 @@ function Season() {
   return (
     <div>
       {live && (
-        <MatchLive state={state} onClose={() => setLive(false)} onFinish={(d) => { next(d); setLive(false); }} />
+        <MatchLive state={state} onClose={() => setLive(false)} onFinish={(d, sc) => { next(d, sc); setLive(false); }} />
       )}
       <h1 className="text-4xl leading-none">Temporada {state.season}</h1>
       <p className="mt-1 text-sm opacity-75">

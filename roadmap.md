@@ -65,3 +65,8 @@
 - [x] Los vecinos se paran al pasar el ratón o el dedo para poder hablar con ellos
 - [x] Ciclos de piernas dibujados para el delegado, Tío Paco, Lucía y Peón
 - [x] Rutas con colisiones: casas bloqueadas y río cruzable solo por el puente
+
+## Partido en directo (tableros)
+- [x] Tablero reglamentario estilo Fritz (a1 oscura, coordenadas 1-8 / A-H) con piezas
+- [x] Jugadas reales en directo con notación en cada mesa
+- [x] Foto en miniatura de cada jugador junto al tablero

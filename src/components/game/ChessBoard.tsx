@@ -43,7 +43,7 @@ export function applyMove(b: Board, uci: string): { board: Board; san: string } 
 
 const GLYPH: Record<string, string> = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
 
-export function ChessBoard({ board, last, size = 220 }: { board: Board; last?: string; size?: number }) {
+export function ChessBoard({ board, last, size = 220 }: { board: Board; last?: string | undefined; size?: number }) {
   const hl = last ? [last.slice(0, 2), last.slice(2, 4)] : [];
   return (
     <div className="inline-block rounded-sm bg-[oklch(0.38_0.11_30)] p-[3px] shadow-lg" style={{ width: size + 22 }}>

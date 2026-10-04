@@ -46,7 +46,7 @@ const GLYPH: Record<string, string> = { k: "♚", q: "♛", r: "♜", b: "♝", 
 export function ChessBoard({ board, last, size = 220 }: { board: Board; last?: string | undefined; size?: number }) {
   const hl = last ? [last.slice(0, 2), last.slice(2, 4)] : [];
   return (
-    <div className="inline-block rounded-sm bg-[oklch(0.38_0.11_30)] p-[3px] shadow-lg" style={{ width: size + 22 }}>
+    <div className="inline-block rounded-sm p-[3px] shadow-lg" style={{ width: size + 22, backgroundColor: "#5a3418" }}>
       <div className="flex">
         <div className="flex w-[14px] flex-col">
           {[8, 7, 6, 5, 4, 3, 2, 1].map((n) => (
@@ -65,10 +65,7 @@ export function ChessBoard({ board, last, size = 220 }: { board: Board; last?: s
                   key={sq}
                   className="relative flex items-center justify-center leading-none"
                   style={{
-                    background: dark
-                      ? "linear-gradient(135deg, oklch(0.6 0.15 45), oklch(0.55 0.15 40))"
-                      : "linear-gradient(135deg, oklch(0.9 0.05 75), oklch(0.86 0.06 70))",
-                    boxShadow: lit ? "inset 0 0 0 100px oklch(0.85 0.15 95 / 0.45)" : undefined,
+                    backgroundColor: lit ? (dark ? "#c9a13f" : "#f2dc7a") : dark ? "#b58863" : "#f0d9b5",
                     fontSize: size / 8 * 0.82,
                   }}
                 >

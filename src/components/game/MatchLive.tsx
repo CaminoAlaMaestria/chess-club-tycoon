@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { BOARDS, drawAccepted, rivalLineup, strength } from "@/game/engine";
 import type { GameState, Player } from "@/game/types";
 import { play } from "@/game/sound";
@@ -83,8 +84,9 @@ export function MatchLive({
 
   const agreed = boards.filter((b) => b.draw === "accepted").length * 0.5;
 
-  return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-background/85 p-3 backdrop-blur-sm">
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <div className="fixed inset-0 z-[100] overflow-y-auto p-3" style={{ backgroundColor: "#1a120c", color: "#f3e6cf" }}>
       <div className="mx-auto max-w-4xl">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -113,7 +115,7 @@ export function MatchLive({
             const b = boards[i]!;
             const pct = 50 + b.eval * 10;
             return (
-              <div key={p.id} className="rounded-lg border border-foreground/20 p-3">
+              <div key={p.id} className="rounded-lg border p-3" style={{ backgroundColor: "#2e1f14", borderColor: "#7a5a36" }}>
                 <div className="flex items-center justify-between text-xs uppercase tracking-widest opacity-75">
                   <span>Mesa {i + 1}</span>
                   <span>{b.draw === "accepted" ? "Tablas" : PHASE(t)}</span>
@@ -170,6 +172,7 @@ export function MatchLive({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

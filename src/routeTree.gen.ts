@@ -25,6 +25,7 @@ import { Route as MercadoRouteImport } from './routes/mercado'
 import { Route as PlantillaRouteImport } from './routes/plantilla'
 import { Route as PretemporadaRouteImport } from './routes/pretemporada'
 import { Route as PuebloRouteImport } from './routes/pueblo'
+import { Route as RecompensasRouteImport } from './routes/recompensas'
 import { Route as TecnicoRouteImport } from './routes/tecnico'
 import { Route as TemporadaRouteImport } from './routes/temporada'
 import { Route as TiendaRouteImport } from './routes/tienda'
@@ -109,6 +110,11 @@ const PuebloRoute = PuebloRouteImport.update({
   path: '/pueblo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RecompensasRoute = RecompensasRouteImport.update({
+  id: '/recompensas',
+  path: '/recompensas',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TecnicoRoute = TecnicoRouteImport.update({
   id: '/tecnico',
   path: '/tecnico',
@@ -142,6 +148,7 @@ export interface FileRoutesByFullPath {
   '/plantilla': typeof PlantillaRoute
   '/pretemporada': typeof PretemporadaRoute
   '/pueblo': typeof PuebloRoute
+  '/recompensas': typeof RecompensasRoute
   '/tecnico': typeof TecnicoRoute
   '/temporada': typeof TemporadaRoute
   '/tienda': typeof TiendaRoute
@@ -163,6 +170,7 @@ export interface FileRoutesByTo {
   '/plantilla': typeof PlantillaRoute
   '/pretemporada': typeof PretemporadaRoute
   '/pueblo': typeof PuebloRoute
+  '/recompensas': typeof RecompensasRoute
   '/tecnico': typeof TecnicoRoute
   '/temporada': typeof TemporadaRoute
   '/tienda': typeof TiendaRoute
@@ -185,6 +193,7 @@ export interface FileRoutesById {
   '/plantilla': typeof PlantillaRoute
   '/pretemporada': typeof PretemporadaRoute
   '/pueblo': typeof PuebloRoute
+  '/recompensas': typeof RecompensasRoute
   '/tecnico': typeof TecnicoRoute
   '/temporada': typeof TemporadaRoute
   '/tienda': typeof TiendaRoute
@@ -208,6 +217,7 @@ export interface FileRouteTypes {
     | '/plantilla'
     | '/pretemporada'
     | '/pueblo'
+    | '/recompensas'
     | '/tecnico'
     | '/temporada'
     | '/tienda'
@@ -229,6 +239,7 @@ export interface FileRouteTypes {
     | '/plantilla'
     | '/pretemporada'
     | '/pueblo'
+    | '/recompensas'
     | '/tecnico'
     | '/temporada'
     | '/tienda'
@@ -250,6 +261,7 @@ export interface FileRouteTypes {
     | '/plantilla'
     | '/pretemporada'
     | '/pueblo'
+    | '/recompensas'
     | '/tecnico'
     | '/temporada'
     | '/tienda'
@@ -272,6 +284,7 @@ export interface RootRouteChildren {
   PlantillaRoute: typeof PlantillaRoute
   PretemporadaRoute: typeof PretemporadaRoute
   PuebloRoute: typeof PuebloRoute
+  RecompensasRoute: typeof RecompensasRoute
   TecnicoRoute: typeof TecnicoRoute
   TemporadaRoute: typeof TemporadaRoute
   TiendaRoute: typeof TiendaRoute
@@ -391,6 +404,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PuebloRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/recompensas': {
+      id: '/recompensas'
+      path: '/recompensas'
+      fullPath: '/recompensas'
+      preLoaderRoute: typeof RecompensasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tecnico': {
       id: '/tecnico'
       path: '/tecnico'
@@ -432,6 +452,7 @@ const rootRouteChildren: RootRouteChildren = {
   PlantillaRoute: PlantillaRoute,
   PretemporadaRoute: PretemporadaRoute,
   PuebloRoute: PuebloRoute,
+  RecompensasRoute: RecompensasRoute,
   TecnicoRoute: TecnicoRoute,
   TemporadaRoute: TemporadaRoute,
   TiendaRoute: TiendaRoute,

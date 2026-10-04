@@ -187,6 +187,8 @@ export type UnlockedAchievement = {
 export type GameState = {
   /** Retos tácticos de la plaza: semana actual, retos intentados y racha. */
   plaza?: { week: string; tried: string[]; streak: number };
+  /** Códigos QR de recompensa ya canjeados (no se pueden repetir). */
+  redeemed?: string[];
   clubName: string;
   managerName: string;
   season: number;

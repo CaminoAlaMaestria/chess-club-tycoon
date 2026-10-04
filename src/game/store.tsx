@@ -78,6 +78,7 @@ type Ctx = {
   fireStaff: (role: StaffRole) => void;
   toggleAutoTraining: () => void;
   solvePlaza: (week: string, puzzleId: string, correct: boolean) => void;
+  redeemReward: (reward: Reward, target: string) => { ok: boolean; message: string };
 };
 
 
@@ -445,16 +446,55 @@ export function GameProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const redeemReward = useCallback(
+    (reward: Reward, target: string): { ok: boolean; message: string } => {
+      let result = { ok: false, message: "No hay partida." };
+      setState((s) => {
+        if (!s) return s;
+        if ((s.redeemed ?? []).includes(reward.id)) {
+          result = { ok: false, message: "Este código ya fue canjeado." };
+          return s;
+        }
+        const team = s.teams.find((t) => t.isUser)!;
+        const group = target === "cantera" || target === "plantilla";
+        const lines: string[] = [];
+        const upd = (p: Player) => {
+          const ok = group ? (target === "cantera" ? team.youth.includes(p) : team.players.includes(p)) : p.id === target;
+          if (!ok) return p;
+          const { player, gained } = applyReward(p, reward, group);
+          lines.push(`${p.name} +${gained}`);
+          return player;
+        };
+        const teams = s.teams.map((t) => (t.isUser ? { ...t, players: t.players.map(upd), youth: t.youth.map(upd) } : t));
+        if (!lines.length) {
+          result = { ok: false, message: "Elige un jugador válido." };
+          return s;
+        }
+        const who = group ? (target === "cantera" ? "toda la cantera" : "toda la plantilla") : lines[0]!.split(" +")[0];
+        result = { ok: true, message: `${reward.label}: ${lines.join(", ")}.` };
+        return {
+          ...s,
+          teams,
+          redeemed: [...(s.redeemed ?? []), reward.id],
+          news: [`Recompensa QR canjeada (${reward.label} nivel ${reward.fuerza}) para ${who}.`, ...s.news].slice(0, 25),
+        };
+      });
+      return result;
+    },
+    [],
+  );
+
   const value = useMemo(
     () => ({
       state, start, reset, next, setTraining, setLineup, signPlayer, sellPlayer, promoteYouth, scoutYouth,
       acceptInvite, holdFestival, holdTribute, beginLeague, newSeason, buyFilial,
       buyEquipment, signSponsor, holdEvent, claimGrant, hireStaff, renewStaff, fireStaff, toggleAutoTraining,
-      solvePlaza,
+      solvePlaza, redeemReward,
     }),
     [state, start, reset, next, setTraining, setLineup, signPlayer, sellPlayer, promoteYouth, scoutYouth,
       acceptInvite, holdFestival, holdTribute, beginLeague, newSeason, buyFilial,
-      buyEquipment, signSponsor, holdEvent, claimGrant, hireStaff, renewStaff, fireStaff, toggleAutoTraining],
+      buyEquipment, signSponsor, holdEvent, claimGrant, hireStaff, renewStaff, fireStaff, toggleAutoTraining,
+      solvePlaza, redeemReward],
   );
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;

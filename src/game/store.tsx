@@ -1,3 +1,4 @@
+import { applyReward, type Reward } from "./rewards";
 import type React from "react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
@@ -449,7 +450,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const redeemReward = useCallback(
     (reward: Reward, target: string): { ok: boolean; message: string } => {
       let result = { ok: false, message: "No hay partida." };
-      setState((s) => {
+      const s = state;
+      const run = (): GameState | null => {
         if (!s) return s;
         if ((s.redeemed ?? []).includes(reward.id)) {
           result = { ok: false, message: "Este código ya fue canjeado." };
@@ -478,10 +480,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
           redeemed: [...(s.redeemed ?? []), reward.id],
           news: [`Recompensa QR canjeada (${reward.label} nivel ${reward.fuerza}) para ${who}.`, ...s.news].slice(0, 25),
         };
-      });
+      };
+      const ns = run();
+      if (ns && ns !== s) setState(ns);
       return result;
     },
-    [],
+    [state],
   );
 
   const value = useMemo(

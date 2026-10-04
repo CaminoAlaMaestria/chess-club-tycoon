@@ -53,12 +53,12 @@ export function ChessBoard({ board, last, size = 220 }: { board: Board; last?: s
   return (
     <div className="inline-block rounded-sm p-[3px] shadow-lg" style={{ width: size + 22, backgroundColor: "#5a3418" }}>
       <div className="flex">
-        <div className="flex w-[14px] flex-col">
+        <div className="flex w-[14px] flex-col" style={{ height: size }}>
           {[8, 7, 6, 5, 4, 3, 2, 1].map((n) => (
             <span key={n} className="flex flex-1 items-center justify-center text-[9px] font-semibold text-[oklch(0.97_0_0)]">{n}</span>
           ))}
         </div>
-        <div className="grid grid-cols-8" style={{ width: size, height: size }}>
+        <div className="grid" style={{ width: size, height: size, gridTemplateColumns: "repeat(8, minmax(0, 1fr))", gridTemplateRows: "repeat(8, minmax(0, 1fr))" }}>
           {board.flatMap((row, r) =>
             row.map((c, f) => {
               const sq = `${String.fromCharCode(97 + f)}${8 - r}`;
@@ -68,10 +68,12 @@ export function ChessBoard({ board, last, size = 220 }: { board: Board; last?: s
               return (
                 <div
                   key={sq}
-                  className="relative flex items-center justify-center leading-none"
+                  className="relative flex items-center justify-center overflow-hidden leading-none"
                   style={{
                     backgroundColor: lit ? (dark ? "#c9a13f" : "#f2dc7a") : dark ? "#b58863" : "#f0d9b5",
                     fontSize: size / 8 * 0.82,
+                    width: size / 8,
+                    height: size / 8,
                   }}
                 >
                   {c && (

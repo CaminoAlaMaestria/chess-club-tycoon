@@ -26,7 +26,7 @@ function Privacidad() {
         <p className="text-sm">Última actualización: 5 de octubre de 2026</p>
 
         <h2 className="text-xl font-semibold">1. Responsable</h2>
-        <p>Esta política se aplica a la aplicación Interclubs Manager 26 (web y Android). Contacto: <a className="underline" href="mailto:privacidad@interclubsmanager26.app">privacidad@interclubsmanager26.app</a>.</p>
+        <p>Esta política se aplica a la aplicación Interclubs Manager 26 (web y Android). Contacto: <a className="underline" href="mailto:juanrafael@lacoladacrespins.es">juanrafael@lacoladacrespins.es</a>.</p>
 
         <h2 className="text-xl font-semibold">2. Datos que recogemos</h2>
         <p>No recogemos datos personales. No pedimos registro, nombre, correo, ubicación ni contactos. La partida (club, jugadores, ligas, compras y progreso) se guarda únicamente en el almacenamiento local de tu dispositivo y nunca se envía a nuestros servidores.</p>

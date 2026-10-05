@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "app.lovable.chess_club_tycoon.twa",
+    "sha256_cert_fingerprints": ["96:3D:EF:87:D9:89:89:DE:F2:56:05:3B:98:4D:4C:15:52:B1:EE:BC:EF:CA:DA:FF:C4:92:CC:E2:77:6A:A7:3C"]
+  }
+}]

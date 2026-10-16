@@ -52,7 +52,7 @@ function Academy() {
           </div>
           <button
             onClick={() => setMsg(scoutYouth().message)}
-            className="rounded-md border border-primary/60 bg-primary/10 px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/20"
+            className="gold-button rounded-md px-4 py-2 text-sm font-semibold"
           >
             Captar joven ({SCOUT_COST.toLocaleString("es-ES")} €)
           </button>
@@ -75,7 +75,7 @@ function Academy() {
                 <button
                   onClick={() => setMsg(promoteYouth(p.id).message)}
                   disabled={p.age < 16 || team.players.length >= squadLimit(state)}
-                  className="rounded-md border border-primary/60 px-3 py-1 font-semibold text-primary hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="gold-button rounded-md px-3 py-1 font-semibold disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Promocionar
                 </button>

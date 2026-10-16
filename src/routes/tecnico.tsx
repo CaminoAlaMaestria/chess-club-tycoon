@@ -138,7 +138,7 @@ function Staff() {
                         </button>
                         <button
                           onClick={() => fireStaff(role.id as StaffRole)}
-                          className="rounded-md border border-border px-3 py-1 text-xs font-semibold"
+                          className="wood-sign rounded-md px-3 py-1 text-xs font-semibold brass-text"
                         >
                           Despedir
                         </button>

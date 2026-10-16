@@ -70,3 +70,8 @@
 - [x] Tablero reglamentario estilo Fritz (a1 oscura, coordenadas 1-8 / A-H) con piezas
 - [x] Jugadas reales en directo con notación en cada mesa
 - [x] Foto en miniatura de cada jugador junto al tablero
+
+## Mesa de la plaza
+- [x] Problemas reales de Mate_en_Dos.pgn, interactivos jugada a jugada
+- [x] Tablero verde torneo con piezas Mérida
+- [x] Formato preparado para mates en 1, 3 o más (campo `mate`)

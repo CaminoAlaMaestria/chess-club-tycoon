@@ -99,7 +99,7 @@ function Market() {
                   <button
                     onClick={() => setMsg(signPlayer(p.id, years[p.id] ?? 2))}
                     disabled={!affordable}
-                    className="rounded-md bg-primary px-4 py-2 font-display text-lg tracking-wide text-primary-foreground disabled:opacity-40"
+                    className="gold-button rounded-md px-4 py-2 font-display text-lg tracking-wide disabled:opacity-40"
                   >
                     FICHAR
                   </button>

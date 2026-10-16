@@ -131,7 +131,7 @@ function Shop() {
                   <button
                     onClick={() => { play("coins"); buyEquipment(item.id); }}
                     disabled={!canBuy}
-                    className="rounded-md bg-primary px-3 py-1.5 font-display text-base tracking-wide text-primary-foreground disabled:opacity-40"
+                    className="gold-button rounded-md px-3 py-1.5 font-display text-base tracking-wide disabled:opacity-40"
                   >
                     {full ? "COMPLETO" : "COMPRAR"}
                   </button>
@@ -215,7 +215,7 @@ function Advisor() {
         <button
           onClick={ask}
           disabled={loading}
-          className="rounded-md bg-primary px-4 py-2 font-display text-lg text-primary-foreground disabled:opacity-50"
+          className="gold-button rounded-md px-4 py-2 font-display text-lg disabled:opacity-50"
         >
           {loading ? "Pensando…" : "Pedir consejo"}
         </button>
@@ -243,7 +243,7 @@ function Advisor() {
                     <button
                       onClick={() => { play("coins"); buyEquipment(item.id); }}
                       disabled={full || team.budget < price}
-                      className="rounded-md bg-primary px-3 py-1 font-display text-primary-foreground disabled:opacity-40"
+                      className="gold-button rounded-md px-3 py-1 font-display disabled:opacity-40"
                     >
                       Comprar 1
                     </button>

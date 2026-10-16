@@ -76,3 +76,8 @@
 - [x] Tablero verde torneo con piezas Mérida
 - [x] Formato preparado para mates en 1, 3 o más (campo `mate`)
 - [x] Créditos del autor de las piezas Mérida
+
+## Botones dorados (legibilidad)
+- [x] Estilo `gold-button`: fondo crema-dorado sólido que el periódico transparente no borra
+- [x] Aplicado en Pretemporada, Departamento técnico, Cantera, Mercado, Club, Categorías y Tienda
+- [x] "Despedir" pasa a cartel de madera y "Dejar de hablar" sube de contraste

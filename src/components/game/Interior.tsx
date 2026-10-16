@@ -222,7 +222,7 @@ export function Interior({ id, active }: { id: InteriorId; active?: string }) {
             </button>
             <button
               onClick={() => setOpen(false)}
-              className="ml-1 text-[10px] font-bold uppercase tracking-widest text-white/70 drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)] hover:text-white"
+              className="ml-1 text-[10px] font-bold uppercase tracking-widest text-white drop-shadow-[0_1px_5px_rgba(0,0,0,1)] hover:text-[oklch(0.92_0.12_84)]"
             >
               Dejar de hablar
             </button>

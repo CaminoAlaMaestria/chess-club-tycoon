@@ -186,7 +186,7 @@ function Staff() {
                             <button
                               onClick={() => setMsg(hireStaff(c.id, y).message)}
                               disabled={team.budget < cost}
-                              className="rounded-md bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground disabled:opacity-40"
+                              className="gold-button rounded-md px-3 py-1 text-xs font-semibold disabled:opacity-40"
                             >
                               Fichar
                             </button>

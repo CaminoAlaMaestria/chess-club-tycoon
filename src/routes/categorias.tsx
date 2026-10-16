@@ -133,7 +133,7 @@ function Categories() {
           <button
             onClick={() => setMsg(buyFilial().message)}
             disabled={team.budget < cost}
-            className="mt-4 w-full rounded-md bg-primary px-3 py-2 font-semibold text-primary-foreground disabled:opacity-40"
+            className="gold-button mt-4 w-full rounded-md px-3 py-2 font-semibold disabled:opacity-40"
           >
             Inscribir equipo {nextLetter} · {eur(cost)}
           </button>

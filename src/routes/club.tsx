@@ -150,7 +150,7 @@ function ClubRoom() {
                     <button
                       onClick={() => buyEquipment(item.id)}
                       disabled={!canBuy}
-                      className="rounded-md bg-primary px-3 py-1.5 font-display text-base tracking-wide text-primary-foreground disabled:opacity-40"
+                      className="gold-button rounded-md px-3 py-1.5 font-display text-base tracking-wide disabled:opacity-40"
                     >
                       {full ? "COMPLETO" : "COMPRAR"}
                     </button>
@@ -225,7 +225,7 @@ function ClubRoom() {
             <button
               onClick={() => holdEvent(eventKind)}
               disabled={team.budget < EVENT_COST}
-              className="rounded-md bg-primary px-4 py-2 font-display text-lg tracking-wide text-primary-foreground disabled:opacity-40"
+              className="gold-button rounded-md px-4 py-2 font-display text-lg tracking-wide disabled:opacity-40"
             >
               ORGANIZAR
             </button>

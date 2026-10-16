@@ -1,49 +1,40 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import { Chess, type Square } from "chess.js";
 import { useGame } from "@/game/store";
 import { play } from "@/game/sound";
+import { MeridaBoard } from "./MeridaBoard";
 
-type Puzzle = { id: string; title: string; fen: string; options: string[]; answer: string; why: string };
+/** Problema de mate: `moves` en UCI alternando blancas/negras; `mate` = nº de jugadas blancas (1, 2, 3...). */
+export type MatePuzzle = { id: string; fen: string; mate: number; moves: string[]; author: string; source: string; year: string };
 
-const PUZZLES: Puzzle[] = [
-  { id: "p1", title: "El pasillo trasero", fen: "6k1/5ppp/8/8/8/8/5PPP/3R2K1", options: ["Td7", "Td8#", "f4"], answer: "Td8#", why: "El rey negro está encerrado por sus propios peones: mate del pasillo." },
-  { id: "p2", title: "El pastor despistado", fen: "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR", options: ["Dxf7#", "Dxe5+", "Ag5"], answer: "Dxf7#", why: "La dama apoyada por el alfil remata en f7, el punto débil." },
-  { id: "p3", title: "La ahogadita", fen: "6rk/6pp/7N/8/8/8/8/6K1", options: ["Cg4", "Cf7#", "Rf2"], answer: "Cf7#", why: "El rey está rodeado por sus piezas: el caballo da mate ahogado." },
-  { id: "p4", title: "Rey en la esquina", fen: "k7/8/1K6/8/8/8/8/7Q", options: ["Da1+", "Dh7", "Dh8#"], answer: "Dh8#", why: "La dama controla la octava y el rey blanco cubre a7 y b7." },
-];
-
-const GLYPH: Record<string, string> = { K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙", k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
-
-function Board({ fen }: { fen: string }) {
-  const rows = fen.split("/").map((r) => r.replace(/\d/g, (d) => ".".repeat(Number(d))).split(""));
-  return (
-    <div className="grid w-56 grid-cols-8 overflow-hidden rounded-sm">
-      {rows.flatMap((row, r) =>
-        row.map((c, f) => (
-          <div key={`${r}-${f}`} className={`flex aspect-square items-center justify-center text-2xl leading-none ${(r + f) % 2 ? "bg-[oklch(0.55_0.08_55)]" : "bg-[oklch(0.86_0.05_80)]"} ${c === c.toUpperCase() ? "text-[oklch(0.99_0_0)] [text-shadow:0_0_2px_oklch(0_0_0)]" : "text-[oklch(0.15_0_0)]"}`}>
-            {c !== "." ? GLYPH[c] : ""}
-          </div>
-        )),
-      )}
-    </div>
-  );
-}
+const ES: Record<string, string> = { K: "R", Q: "D", R: "T", B: "A", N: "C" };
+const toEs = (san: string) => san.replace(/[KQRBN]/g, (p) => ES[p] ?? p);
 
 export function PlazaTable() {
   const { state, solvePlaza } = useGame();
   const [open, setOpen] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [all, setAll] = useState<MatePuzzle[] | null>(null);
+
+  useEffect(() => {
+    if (open && !all) import("@/game/matePuzzles.json").then((m) => setAll(m.default as MatePuzzle[]));
+  }, [open, all]);
+
   if (!state) return null;
   const week = `${state.season}-${state.phase}-${state.round}`;
-  const idx = (state.season * 15 + state.round) % PUZZLES.length;
-  const weekly = [PUZZLES[idx], PUZZLES[(idx + 1) % PUZZLES.length]].filter((p): p is Puzzle => !!p);
   const tried = state.plaza?.week === week ? state.plaza.tried : [];
-  const current = weekly.find((p) => !tried.includes(p.id));
   const streak = state.plaza?.streak ?? 0;
+  let weekly: MatePuzzle[] = [];
+  if (all) {
+    const idx = ((state.season * 31 + state.round * 2) % all.length + all.length) % all.length;
+    weekly = [all[idx]!, all[(idx + 1) % all.length]!];
+  }
+  const current = weekly.find((p) => !tried.includes(p.id));
 
   return (
     <>
       <button
-        onClick={() => { play("piece"); setOpen(true); setFeedback(null); }}
+        onClick={() => { play("piece"); setOpen(true); }}
         aria-label="Mesa de retos de la plaza"
         className="absolute z-10 flex flex-col items-center"
         style={{ left: "41%", top: "44%" }}
@@ -51,39 +42,93 @@ export function PlazaTable() {
         <span className="text-4xl drop-shadow-[0_2px_6px_oklch(0_0_0_/_0.9)]">♞</span>
         <span className="font-display text-sm text-[oklch(0.99_0_0)] drop-shadow-[0_2px_6px_oklch(0_0_0_/_0.9)]">Mesa de la plaza</span>
       </button>
-      {open && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-[oklch(0_0_0_/_0.6)] p-4" onClick={() => setOpen(false)}>
-          <div className="max-w-sm space-y-3 text-[oklch(0.99_0_0)]" onClick={(e) => e.stopPropagation()}>
+      {open && typeof document !== "undefined" && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto p-3" style={{ backgroundColor: "rgba(10,14,10,0.88)" }} onClick={() => setOpen(false)}>
+          <div className="w-full max-w-md space-y-3 rounded-xl border-2 p-4 shadow-2xl" style={{ backgroundColor: "#2a1f15", borderColor: "#c9a35a", color: "#fbf6ea" }} onClick={(e) => e.stopPropagation()}>
             <p className="font-display text-xl">Abuelo Ernesto, el retador</p>
-            <p className="text-sm">"Juegan blancas. Si aciertas, el pueblo habla bien del club." Racha: {streak}</p>
-            {feedback && <p className="text-sm font-semibold">{feedback}</p>}
-            {current ? (
-              <>
-                <p className="font-display text-lg">{current.title}</p>
-                <Board fen={current.fen} />
-                <div className="flex flex-wrap gap-2">
-                  {current.options.map((o) => (
-                    <button key={o} className="rounded border border-[oklch(0.99_0_0_/_0.6)] px-3 py-1 font-display"
-                      onClick={() => {
-                        const ok = o === current.answer;
-                        play(ok ? "capture" : "piece");
-                        window.setTimeout(() => play(ok ? "success" : "fail"), 180);
-                        if (ok) window.setTimeout(() => play("coins"), 480);
-                        solvePlaza(week, current.id, ok);
-                        setFeedback(ok ? `¡Correcto! ${current.why}` : `No era eso: la buena era ${current.answer}. ${current.why}`);
-                      }}>
-                      {o}
-                    </button>
-                  ))}
-                </div>
-              </>
+            <p className="text-sm">"Juegan blancas y dan mate. Si aciertas, el pueblo habla bien del club." Racha: {streak}</p>
+            {!all ? (
+              <p className="text-sm">Colocando las piezas…</p>
+            ) : current ? (
+              <PuzzlePlayer key={current.id} puzzle={current} onDone={(ok) => solvePlaza(week, current.id, ok)} />
             ) : (
               <p className="text-sm">Ya no quedan retos esta semana. Vuelve tras la próxima jornada.</p>
             )}
-            <button className="font-display underline" onClick={() => setOpen(false)}>Volver a la calle</button>
+            <button className="w-full rounded-md py-2 font-display" style={{ backgroundColor: "#c9a35a", color: "#2a1f15" }} onClick={() => setOpen(false)}>
+              Volver a la calle
+            </button>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
+  );
+}
+
+function PuzzlePlayer({ puzzle, onDone }: { puzzle: MatePuzzle; onDone: (ok: boolean) => void }) {
+  const game = useMemo(() => new Chess(puzzle.fen), [puzzle.fen]);
+  const [fen, setFen] = useState(puzzle.fen);
+  const [ply, setPly] = useState(0);
+  const [sel, setSel] = useState<string | null>(null);
+  const [last, setLast] = useState<string[]>([]);
+  const [log, setLog] = useState<string[]>([]);
+  const [status, setStatus] = useState<"play" | "won" | "lost">("play");
+  const [msg, setMsg] = useState<string | null>(null);
+  const size = typeof window !== "undefined" ? Math.min(340, window.innerWidth - 56) : 320;
+
+  const targets = sel ? game.moves({ square: sel as Square, verbose: true }).map((m) => m.to) : [];
+
+  const finish = (ok: boolean, text: string) => {
+    setStatus(ok ? "won" : "lost");
+    setMsg(text);
+    play(ok ? "success" : "fail");
+    if (ok) window.setTimeout(() => play("coins"), 350);
+    onDone(ok);
+  };
+
+  const solution = () => {
+    const c = new Chess(puzzle.fen);
+    return puzzle.moves.map((u) => toEs(c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }).san)).join(" ");
+  };
+
+  const onSquare = (sq: string) => {
+    if (status !== "play" || game.turn() !== "w") return;
+    const piece = game.get(sq as Square);
+    if (!sel || (piece && piece.color === "w")) { setSel(piece?.color === "w" ? sq : null); return; }
+    const expected = puzzle.moves[ply]!;
+    const promo = expected.slice(0, 4) === sel + sq ? expected[4] : "q";
+    let mv;
+    try { mv = game.move({ from: sel, to: sq, promotion: promo }); } catch { setSel(null); return; }
+    setSel(null);
+    const uci = mv.from + mv.to + (mv.promotion ?? "");
+    setFen(game.fen()); setLast([mv.from, mv.to]); setLog((l) => [...l, toEs(mv.san)]);
+    play(mv.captured ? "capture" : "piece");
+    const isFinal = ply === puzzle.moves.length - 1;
+    if (isFinal) {
+      if (game.isCheckmate()) finish(true, "¡Jaque mate! El abuelo te estrecha la mano.");
+      else finish(false, `No es mate. La solución era: ${solution()}`);
+      return;
+    }
+    if (uci !== expected) { finish(false, `Esa no era la clave. La solución era: ${solution()}`); return; }
+    // Respuesta de las negras
+    const reply = puzzle.moves[ply + 1]!;
+    window.setTimeout(() => {
+      const r = game.move({ from: reply.slice(0, 2), to: reply.slice(2, 4), promotion: reply[4] });
+      setFen(game.fen()); setLast([r.from, r.to]); setLog((l) => [...l, toEs(r.san)]);
+      play(r.captured ? "capture" : "piece");
+      setPly(ply + 2);
+    }, 600);
+  };
+
+  const left = Math.ceil((puzzle.moves.length - ply) / 2);
+  return (
+    <div className="space-y-2">
+      <p className="font-display text-lg">Mate en {puzzle.mate}</p>
+      <p className="text-xs" style={{ color: "#e7dcc4" }}>{puzzle.author}{puzzle.source && puzzle.source !== "?" ? ` · ${puzzle.source}` : ""}{puzzle.year ? ` · ${puzzle.year}` : ""}</p>
+      <div className="flex justify-center"><MeridaBoard fen={fen} size={size} selected={sel} targets={targets} last={last} onSquare={onSquare} /></div>
+      <p className="min-h-5 text-sm">{log.length ? log.join("  ") : "Toca una pieza blanca y luego su casilla."}</p>
+      {status === "play" && <p className="text-xs" style={{ color: "#e7dcc4" }}>{left === 1 ? "¡Ahora da mate!" : `Te quedan ${left} jugadas.`}</p>}
+      {msg && <p className="rounded-md p-2 text-sm font-semibold" style={{ backgroundColor: status === "won" ? "#2f5a2a" : "#5a2a22" }}>{msg}</p>}
+    </div>
   );
 }

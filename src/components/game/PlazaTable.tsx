@@ -9,6 +9,7 @@ import { MeridaBoard } from "./MeridaBoard";
 export type MatePuzzle = { id: string; fen: string; mate: number; moves: string[]; author: string; source: string; year: string };
 
 const ES: Record<string, string> = { K: "R", Q: "D", R: "T", B: "A", N: "C" };
+const uciObj = (u: string) => (u[4] ? { from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] } : { from: u.slice(0, 2), to: u.slice(2, 4) });
 const toEs = (san: string) => san.replace(/[KQRBN]/g, (p) => ES[p] ?? p);
 
 export function PlazaTable() {
@@ -88,7 +89,7 @@ function PuzzlePlayer({ puzzle, onDone }: { puzzle: MatePuzzle; onDone: (ok: boo
 
   const solution = () => {
     const c = new Chess(puzzle.fen);
-    return puzzle.moves.map((u) => toEs(c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }).san)).join(" ");
+    return puzzle.moves.map((u) => toEs(c.move(uciObj(u)).san)).join(" ");
   };
 
   const onSquare = (sq: string) => {
@@ -113,7 +114,7 @@ function PuzzlePlayer({ puzzle, onDone }: { puzzle: MatePuzzle; onDone: (ok: boo
     // Respuesta de las negras
     const reply = puzzle.moves[ply + 1]!;
     window.setTimeout(() => {
-      const r = game.move({ from: reply.slice(0, 2), to: reply.slice(2, 4), promotion: reply[4] });
+      const r = game.move(uciObj(reply));
       setFen(game.fen()); setLast([r.from, r.to]); setLog((l) => [...l, toEs(r.san)]);
       play(r.captured ? "capture" : "piece");
       setPly(ply + 2);

@@ -186,6 +186,52 @@
 
 /* ===== Estilo ilustrado: carteles de madera, pergamino y vitrina ===== */
 
+/* Botón blanco-dorado de alto contraste (funciona sobre el periódico transparente) */
+@utility gold-button {
+  background-image: linear-gradient(
+    180deg,
+    oklch(0.95 0.08 92) 0%,
+    oklch(0.88 0.12 84) 55%,
+    oklch(0.78 0.13 76) 100%
+  );
+  color: oklch(0.24 0.05 52);
+  border: 2px solid oklch(0.32 0.06 50);
+  text-shadow: 0 1px 0 oklch(1 0 0 / 65%);
+  box-shadow:
+    0 2px 0 0 oklch(1 0 0 / 55%) inset,
+    0 4px 0 0 oklch(0.3 0.06 50 / 65%),
+    0 10px 20px -10px oklch(0 0 0 / 70%);
+  transition: transform 120ms ease, filter 120ms ease;
+
+  &:hover:not(:disabled) {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+  }
+  &:disabled {
+    filter: grayscale(0.35) brightness(0.85);
+    opacity: 0.55;
+  }
+}
+
+/* El periódico transparente no puede borrar este botón */
+.newspaper-clear .gold-button {
+  background-color: oklch(0.88 0.12 84) !important;
+  background-image: linear-gradient(
+    180deg,
+    oklch(0.95 0.08 92) 0%,
+    oklch(0.88 0.12 84) 55%,
+    oklch(0.78 0.13 76) 100%
+  ) !important;
+  color: oklch(0.24 0.05 52) !important;
+  border: 2px solid oklch(0.32 0.06 50) !important;
+  box-shadow:
+    0 2px 0 0 oklch(1 0 0 / 55%) inset,
+    0 4px 0 0 oklch(0.3 0.06 50 / 65%),
+    0 10px 20px -10px oklch(0 0 0 / 70%) !important;
+  text-shadow: 0 1px 0 oklch(1 0 0 / 65%) !important;
+  backdrop-filter: none !important;
+}
+
 @utility wood-sign {
   position: relative;
   background-color: oklch(0.36 0.06 58 / 42%);

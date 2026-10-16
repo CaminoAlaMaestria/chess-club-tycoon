@@ -97,7 +97,7 @@ function PuzzlePlayer({ puzzle, onDone }: { puzzle: MatePuzzle; onDone: (ok: boo
     const piece = game.get(sq as Square);
     if (!sel || (piece && piece.color === "w")) { setSel(piece?.color === "w" ? sq : null); return; }
     const expected = puzzle.moves[ply]!;
-    const promo = expected.slice(0, 4) === sel + sq ? expected[4] : "q";
+    const promo = (expected.slice(0, 4) === sel + sq ? expected[4] : undefined) ?? "q";
     let mv;
     try { mv = game.move({ from: sel, to: sq, promotion: promo }); } catch { setSel(null); return; }
     setSel(null);

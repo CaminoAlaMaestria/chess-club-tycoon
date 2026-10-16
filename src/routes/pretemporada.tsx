@@ -83,7 +83,7 @@ function Preseason() {
                 <button
                   disabled={inv.done || inLeague || (called[inv.id]?.length ?? 0) === 0}
                   onClick={() => acceptInvite(inv.id, called[inv.id] ?? team.players.map((p) => p.id))}
-                  className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-40"
+                  className="gold-button rounded-md px-4 py-2 text-sm font-semibold"
                 >
                   {inv.done ? "Disputado" : "Aceptar"}
                 </button>
@@ -125,7 +125,7 @@ function Preseason() {
           <button
             disabled={pre.festivalDone || inLeague}
             onClick={holdFestival}
-            className="mt-4 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground disabled:opacity-40"
+            className="gold-button mt-4 rounded-md px-4 py-2 text-sm font-semibold"
           >
             {pre.festivalDone ? "Torneo celebrado" : "Celebrar el torneo de las fiestas"}
           </button>
@@ -137,7 +137,7 @@ function Preseason() {
               beginLeague();
               void navigate({ to: "/" });
             }}
-            className="mt-8 rounded-md bg-primary px-4 py-2 font-display text-lg tracking-wide text-primary-foreground"
+            className="gold-button mt-8 rounded-md px-4 py-2 font-display text-lg tracking-wide"
           >
             EMPEZAR LA LIGA {state.season}
           </button>

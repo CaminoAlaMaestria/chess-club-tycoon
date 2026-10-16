@@ -130,6 +130,7 @@ function PuzzlePlayer({ puzzle, onDone }: { puzzle: MatePuzzle; onDone: (ok: boo
       <p className="min-h-5 text-sm">{log.length ? log.join("  ") : "Toca una pieza blanca y luego su casilla."}</p>
       {status === "play" && <p className="text-xs" style={{ color: "#e7dcc4" }}>{left === 1 ? "¡Ahora da mate!" : `Te quedan ${left} jugadas.`}</p>}
       {msg && <p className="rounded-md p-2 text-sm font-semibold" style={{ backgroundColor: status === "won" ? "#2f5a2a" : "#5a2a22" }}>{msg}</p>}
+      <p className="pt-1 text-[10px] opacity-80" style={{ color: "#e7dcc4" }}>Piezas Mérida de Armando Hernández Marroquín (licencia GPL, vía Lichess).</p>
     </div>
   );
 }

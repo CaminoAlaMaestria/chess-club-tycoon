@@ -75,3 +75,4 @@
 - [x] Problemas reales de Mate_en_Dos.pgn, interactivos jugada a jugada
 - [x] Tablero verde torneo con piezas Mérida
 - [x] Formato preparado para mates en 1, 3 o más (campo `mate`)
+- [x] Créditos del autor de las piezas Mérida

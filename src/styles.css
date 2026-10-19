@@ -440,3 +440,17 @@
 .villager .walk-cycle { animation: stride .4s ease-in-out infinite; transform-origin: bottom center; }
 .villager .walk-cycle .walk-frame-a { animation-duration: .4s; }
 .villager .walk-cycle .walk-frame-b { animation-duration: .4s; }
+
+.newspaper-clear select.training-select, select.training-select {
+  background-color: transparent !important;
+  color: #ffffff !important;
+  border-color: #d9b45a !important;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+  box-shadow: inset 0 0 0 1px rgba(255,236,170,0.35);
+}
+.newspaper-clear select.training-select:focus { border-color: #f5d97a !important; }
+.newspaper-clear select.training-select option, .newspaper-clear select.training-select optgroup,
+select.training-select option, select.training-select optgroup {
+  background-color: #2a1f15 !important;
+  color: #ffffff !important;
+}

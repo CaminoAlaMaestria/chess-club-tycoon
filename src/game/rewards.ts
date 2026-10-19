@@ -6,8 +6,9 @@ import { PIECE_LABEL, SKILL_LABEL, type PieceKey, type Player, type SkillKey } f
 const schema = z.object({
   app: z.literal("interclubs26"),
   id: z.string().trim().min(4).max(80),
-  tipo: z.string().trim().min(2).max(30),
-  fuerza: z.coerce.number().int().min(1).max(5),
+  tipo: z.string().trim().min(2).max(30).optional(),
+  fuerza: z.coerce.number().int().min(1).max(5).optional(),
+  mejoras: z.array(z.object({ tipo: z.string().trim().min(2).max(30), fuerza: z.coerce.number().int().min(1).max(5) })).min(1).max(1).optional(),
 });
 
 const PIECE_MAP: Record<string, PieceKey> = {
@@ -36,16 +37,20 @@ export function parseReward(raw: string): { ok: true; reward: Reward } | { ok: f
   }
   const r = schema.safeParse(obj);
   if (!r.success) return { ok: false, error: "El código no pertenece a Interclubs Manager 26 o está incompleto." };
-  const tipo = r.data.tipo.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/^pieza_/, "");
+  const m = r.data.mejoras?.[0];
+  const rawTipo = m?.tipo ?? r.data.tipo;
+  const fuerza = m?.fuerza ?? r.data.fuerza;
+  if (!rawTipo || !fuerza) return { ok: false, error: "El código no trae ninguna mejora." };
+  const tipo = rawTipo.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/^pieza_/, "");
   if (PIECE_MAP[tipo]) {
     const key = PIECE_MAP[tipo];
-    return { ok: true, reward: { id: r.data.id, fuerza: r.data.fuerza, target: { kind: "piece", key }, label: PIECE_LABEL[key] } };
+    return { ok: true, reward: { id: r.data.id, fuerza, target: { kind: "piece", key }, label: PIECE_LABEL[key] } };
   }
   if (SKILL_MAP[tipo]) {
     const key = SKILL_MAP[tipo];
-    return { ok: true, reward: { id: r.data.id, fuerza: r.data.fuerza, target: { kind: "skill", key }, label: SKILL_LABEL[key] } };
+    return { ok: true, reward: { id: r.data.id, fuerza, target: { kind: "skill", key }, label: SKILL_LABEL[key] } };
   }
-  return { ok: false, error: `Tipo de mejora desconocido: "${r.data.tipo}".` };
+  return { ok: false, error: `Tipo de mejora desconocido: "${rawTipo}".` };
 }
 
 /** Cuanto más joven, más asimila: cantera 100%, jóvenes 75%, adultos 50%, veteranos 25%. */

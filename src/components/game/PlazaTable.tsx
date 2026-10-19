@@ -27,8 +27,8 @@ export function PlazaTable() {
   const streak = state.plaza?.streak ?? 0;
   let weekly: MatePuzzle[] = [];
   if (all) {
-    const idx = ((state.season * 31 + state.round * 2) % all.length + all.length) % all.length;
-    weekly = [all[idx]!, all[(idx + 1) % all.length]!];
+    const idx = ((state.season * 31 + state.round) % all.length + all.length) % all.length;
+    weekly = [0, 1, 2, 3, 4].map((i) => all[(idx * 5 + i) % all.length]!);
   }
   const current = weekly.find((p) => !tried.includes(p.id));
 
@@ -75,6 +75,16 @@ function PuzzlePlayer({ puzzle, onDone }: { puzzle: MatePuzzle; onDone: (ok: boo
   const [log, setLog] = useState<string[]>([]);
   const [status, setStatus] = useState<"play" | "won" | "lost">("play");
   const [msg, setMsg] = useState<string | null>(null);
+  const [secs, setSecs] = useState(60);
+  const [code, setCode] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (status !== "play") return;
+    if (secs <= 0) { finish(false, `¡Se acabó el tiempo! La solución era: ${solution()}`); return; }
+    const t = window.setTimeout(() => setSecs((x) => x - 1), 1000);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [secs, status]);
   const size = typeof window !== "undefined" ? Math.min(340, window.innerWidth - 56) : 320;
 
   const targets = sel ? game.moves({ square: sel as Square, verbose: true }).map((m) => m.to) : [];
@@ -83,7 +93,11 @@ function PuzzlePlayer({ puzzle, onDone }: { puzzle: MatePuzzle; onDone: (ok: boo
     setStatus(ok ? "won" : "lost");
     setMsg(text);
     play(ok ? "success" : "fail");
-    if (ok) window.setTimeout(() => play("coins"), 350);
+    if (ok) {
+      window.setTimeout(() => play("coins"), 350);
+      const rnd = Math.random().toString(36).slice(2, 10).toUpperCase();
+      setCode(JSON.stringify({ app: "interclubs26", id: `PLAZA_${puzzle.id}_${rnd}`, mejoras: [{ tipo: "problemista", fuerza: 1 }] }, null, 2));
+    }
     onDone(ok);
   };
 
@@ -128,8 +142,19 @@ function PuzzlePlayer({ puzzle, onDone }: { puzzle: MatePuzzle; onDone: (ok: boo
       <p className="text-xs" style={{ color: "#e7dcc4" }}>{puzzle.author}{puzzle.source && puzzle.source !== "?" ? ` · ${puzzle.source}` : ""}{puzzle.year ? ` · ${puzzle.year}` : ""}</p>
       <div className="flex justify-center"><MeridaBoard fen={fen} size={size} selected={sel} targets={targets} last={last} onSquare={onSquare} /></div>
       <p className="min-h-5 text-sm">{log.length ? log.join("  ") : "Toca una pieza blanca y luego su casilla."}</p>
+      {status === "play" && <p className="font-display text-lg" style={{ color: secs <= 10 ? "#ff8a7a" : "#f5d97a" }}>⏱ {secs}s</p>}
       {status === "play" && <p className="text-xs" style={{ color: "#e7dcc4" }}>{left === 1 ? "¡Ahora da mate!" : `Te quedan ${left} jugadas.`}</p>}
       {msg && <p className="rounded-md p-2 text-sm font-semibold" style={{ backgroundColor: status === "won" ? "#2f5a2a" : "#5a2a22" }}>{msg}</p>}
+      {code && (
+        <div className="space-y-2 rounded-md border p-2" style={{ borderColor: "#c9a35a", backgroundColor: "#1c140d" }}>
+          <p className="text-sm font-semibold">Código de entrenamiento (Problemista +1). Canjéalo en Recompensas:</p>
+          <pre className="overflow-x-auto whitespace-pre-wrap break-all text-[11px]" style={{ color: "#f5d97a" }}>{code}</pre>
+          <button className="w-full rounded-md py-1.5 text-sm font-semibold" style={{ backgroundColor: "#f5d97a", color: "#2a1f15" }}
+            onClick={() => { navigator.clipboard?.writeText(code).then(() => setCopied(true)); }}>
+            {copied ? "¡Copiado!" : "Copiar código"}
+          </button>
+        </div>
+      )}
       <p className="pt-1 text-[10px] opacity-80" style={{ color: "#e7dcc4" }}>Piezas Mérida de Armando Hernández Marroquín (licencia GPL, vía Lichess).</p>
     </div>
   );

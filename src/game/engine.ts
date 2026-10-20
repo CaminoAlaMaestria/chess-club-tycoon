@@ -2,6 +2,7 @@ import {
   PIECE_KEYS,
   SKILL_KEYS,
   SKILL_LABEL,
+  snapshotPlayer,
   PIECE_LABEL,
   type Fixture,
   type GameState,

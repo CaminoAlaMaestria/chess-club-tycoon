@@ -64,7 +64,19 @@ export type Player = {
   contractYears: number;
   played: number;
   points: number;
+  /** Foto del nivel al inicio de temporada (antes del envejecimiento) para ver la progresión. */
+  seasonStart?: PlayerSnapshot;
 };
+
+export type PlayerSnapshot = {
+  elo: number;
+  skills: Record<SkillKey, number>;
+  pieces: Record<PieceKey, number>;
+};
+
+export function snapshotPlayer(p: Player): PlayerSnapshot {
+  return { elo: p.elo, skills: { ...p.skills }, pieces: { ...p.pieces } };
+}
 
 export type Team = {
   id: string;

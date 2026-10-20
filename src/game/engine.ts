@@ -209,6 +209,7 @@ function makePlayer(level: number): Player {
   p.potential = Math.min(p.potential, Math.floor(p.pm));
   p.elo = computeElo(p);
   p.salary = Math.round((p.elo - 1000) * 9);
+  p.seasonStart = snapshotPlayer(p);
   return p;
 }
 
@@ -683,6 +684,7 @@ export function startNewSeason(state: GameState): GameState {
     f.rivalPts = Array.from({ length: 7 }, () => 0);
   });
   [club].forEach((t) => {
+    [...t.players, ...t.youth].forEach((p) => (p.seasonStart = snapshotPlayer(p)));
     t.players.forEach((p) => {
       p.age += 1;
       p.contractYears = Math.max(0, p.contractYears - 1);

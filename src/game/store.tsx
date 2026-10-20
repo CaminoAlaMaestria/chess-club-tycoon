@@ -106,6 +106,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
           });
         }
         if (!loaded.youthFixtures) loaded.youthFixtures = makeFixtures(loaded.teams);
+        // partidas guardadas antes de la progresión de temporada
+        loaded.teams.forEach((t) =>
+          [...t.players, ...(t.youth ?? [])].forEach((p) => {
+            if (!p.seasonStart) p.seasonStart = { elo: p.elo, skills: { ...p.skills }, pieces: { ...p.pieces } };
+          }),
+        );
         if (!loaded.youthResults) loaded.youthResults = [];
         // partidas guardadas antes de la campaña de entrenamientos
         if (!loaded.campaign) {

@@ -61,7 +61,7 @@ export function PlazaTable() {
             ) : current ? (
               <PuzzlePlayer key={current.id} puzzle={current} level={level} onDone={(ok) => solvePlaza(week, current.id, ok)} />
             ) : (
-              <p className="text-sm">Ya no quedan retos de este nivel esta semana. Prueba otro nivel o Vuelve tras la próxima jornada.</p>
+              <p className="text-sm">Ya no quedan retos de este nivel esta semana. Prueba otro nivel o vuelve tras la próxima jornada.</p>
             )}
             <button className="w-full rounded-md py-2 font-display" style={{ backgroundColor: "#c9a35a", color: "#2a1f15" }} onClick={() => setOpen(false)}>
               Volver a la calle

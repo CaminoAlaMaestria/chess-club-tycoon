@@ -136,12 +136,16 @@ export type Sfx =
   | "fail"
   | "coins"
   | "bell"
-  | "talk";
+  | "talk"
+  | "step";
 
 export function play(name: Sfx) {
   const c = audio();
   if (!c || !master) return;
   switch (name) {
+    case "step":
+      thud(c, 0, 0.16, 110 + Math.random() * 40);
+      break;
     case "piece":
       thud(c, 0, 0.42, 190);
       break;

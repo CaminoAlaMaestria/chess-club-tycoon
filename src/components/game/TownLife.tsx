@@ -12,14 +12,15 @@ type Walker = {
   stepImg: string;
   name: string;
   h: number;
+  pct?: number;
   speed: number;
   route: TownPoint[];
   lines: string[];
 };
 
 const WALKERS: Walker[] = [
-  { img: v1, stepImg: v1Step, name: "Tío Paco", h: 7, speed: 2.8, route: [{ x: 29, y: 58 }, { x: 35, y: 57 }, { x: 43, y: 55 }, { x: 53, y: 56 }, { x: 61, y: 54 }], lines: ["¡Menudo final de torre hicisteis el domingo!", "Dicen en el periódico que el rival viene fuerte.", "Yo a tu edad jugaba la siciliana con los ojos cerrados."] },
-  { img: v2, stepImg: v2Step, name: "Lucía", h: 8, speed: 3.2, route: [{ x: 57, y: 58 }, { x: 63, y: 56 }, { x: 71, y: 54 }, { x: 78.8, y: 58 }, { x: 78.8, y: 61 }, { x: 84, y: 64 }, { x: 91, y: 69 }], lines: ["Voy al club a repasar aperturas, ¿te vienes?", "¿Habéis fichado a alguien nuevo? ¡Cuéntame!", "Este tablero me lo vendió Cosme, es una joya."] },
+  { img: v1, stepImg: v1Step, name: "Tío Paco", h: 7, pct: 8.6, speed: 2.8, route: [{ x: 29, y: 58 }, { x: 35, y: 57 }, { x: 43, y: 55 }, { x: 53, y: 56 }, { x: 61, y: 54 }], lines: ["¡Menudo final de torre hicisteis el domingo!", "Dicen en el periódico que el rival viene fuerte.", "Yo a tu edad jugaba la siciliana con los ojos cerrados."] },
+  { img: v2, stepImg: v2Step, name: "Lucía", h: 8, pct: 8.4, speed: 3.2, route: [{ x: 57, y: 58 }, { x: 63, y: 56 }, { x: 71, y: 54 }, { x: 78.8, y: 58 }, { x: 78.8, y: 61 }, { x: 84, y: 64 }, { x: 91, y: 69 }], lines: ["Voy al club a repasar aperturas, ¿te vienes?", "¿Habéis fichado a alguien nuevo? ¡Cuéntame!", "Este tablero me lo vendió Cosme, es una joya."] },
   { img: dog, stepImg: dogStep, name: "Peón, el perro", h: 3.5, speed: 4.2, route: [{ x: 28, y: 77 }, { x: 29, y: 73.5 }, { x: 31, y: 68 }, { x: 34, y: 61 }, { x: 43, y: 58 }, { x: 54, y: 60 }, { x: 61, y: 58 }], lines: ["¡Guau!", "*mueve la cola y te sigue un rato*", "*olfatea tu bolsillo buscando galletas*"] },
 ];
 
@@ -129,10 +130,11 @@ export function TownLife() {
         <button
           key={w.name}
           onClick={() => setTalk({ i, line: w.lines[Math.floor(Math.random() * w.lines.length)] ?? "" })}
-          className="villager z-[9] -translate-x-1/2 -translate-y-full p-3"
+          className={`villager z-[9] -translate-x-1/2 -translate-y-full ${w.pct ? "" : "p-3"}`}
           style={{
             left: `${position.x}%`,
             top: `${position.y}%`,
+            height: w.pct ? `${w.pct}%` : undefined,
           }}
           aria-label={`Hablar con ${w.name}`}
         >
@@ -144,7 +146,7 @@ export function TownLife() {
           )}
           <span
             className={`relative block ${position.moving ? "walk-cycle" : ""}`}
-            style={{ height: `${w.h}vh`, transform: position.facingLeft ? "scaleX(-1)" : undefined }}
+            style={{ height: w.pct ? "100%" : `${w.h}vh`, transform: position.facingLeft ? "scaleX(-1)" : undefined }}
           >
             <img src={w.img} alt={w.name} loading="lazy" className="walk-frame walk-frame-a h-full w-auto drop-shadow-[0_6px_8px_oklch(0_0_0_/_0.45)]" />
             <img src={w.stepImg} alt="" aria-hidden="true" loading="lazy" className="walk-frame walk-frame-b absolute bottom-0 left-1/2 h-full w-auto -translate-x-1/2 drop-shadow-[0_6px_8px_oklch(0_0_0_/_0.45)]" />

@@ -122,7 +122,7 @@ const DOORS: Door[] = [
 ];
 
 
-const SPEED = 22; // % de ancho por segundo
+const SPEED = 12; // % de ancho por segundo (paseo)
 const NEAR = 6;
 
 export function TownMap() {

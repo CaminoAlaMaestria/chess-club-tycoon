@@ -129,10 +129,11 @@ export function TownLife() {
         <button
           key={w.name}
           onClick={() => setTalk({ i, line: w.lines[Math.floor(Math.random() * w.lines.length)] ?? "" })}
-          className="villager z-[9] -translate-x-1/2 -translate-y-full p-3"
+          className={`villager z-[9] -translate-x-1/2 -translate-y-full ${w.pct ? "" : "p-3"}`}
           style={{
             left: `${position.x}%`,
             top: `${position.y}%`,
+            height: w.pct ? `${w.pct}%` : undefined,
           }}
           aria-label={`Hablar con ${w.name}`}
         >
@@ -144,7 +145,7 @@ export function TownLife() {
           )}
           <span
             className={`relative block ${position.moving ? "walk-cycle" : ""}`}
-            style={{ height: `${w.h}vh`, transform: position.facingLeft ? "scaleX(-1)" : undefined }}
+            style={{ height: w.pct ? "100%" : `${w.h}vh`, transform: position.facingLeft ? "scaleX(-1)" : undefined }}
           >
             <img src={w.img} alt={w.name} loading="lazy" className="walk-frame walk-frame-a h-full w-auto drop-shadow-[0_6px_8px_oklch(0_0_0_/_0.45)]" />
             <img src={w.stepImg} alt="" aria-hidden="true" loading="lazy" className="walk-frame walk-frame-b absolute bottom-0 left-1/2 h-full w-auto -translate-x-1/2 drop-shadow-[0_6px_8px_oklch(0_0_0_/_0.45)]" />

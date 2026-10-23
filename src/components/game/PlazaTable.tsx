@@ -85,7 +85,7 @@ function PuzzlePlayer({ puzzle, level, onDone }: { puzzle: MatePuzzle; level: nu
   const [sel, setSel] = useState<string | null>(null);
   const [last, setLast] = useState<string[]>([]);
   const [log, setLog] = useState<string[]>([]);
-  const [status, setStatus] = useState<"play" | "won" | "lost">("play");
+  const [status, setStatus] = useState<"ready" | "play" | "won" | "lost">("ready");
   const [msg, setMsg] = useState<string | null>(null);
   const [secs, setSecs] = useState(limit);
   const [code, setCode] = useState<string | null>(null);
@@ -152,8 +152,18 @@ function PuzzlePlayer({ puzzle, level, onDone }: { puzzle: MatePuzzle; level: nu
     <div className="space-y-2">
       <p className="font-display text-lg">Juegan {side === "w" ? "blancas" : "negras"} · Mate en {puzzle.mate}</p>
       <p className="text-xs" style={{ color: "#e7dcc4" }}>{puzzle.author}{puzzle.source && puzzle.source !== "?" ? ` · ${puzzle.source}` : ""}{puzzle.year ? ` · ${puzzle.year}` : ""}</p>
-      <div className="flex justify-center"><MeridaBoard fen={fen} size={size} selected={sel} targets={targets} last={last} onSquare={onSquare} /></div>
-      <p className="min-h-5 text-sm">{log.length ? log.join("  ") : `Toca una pieza ${side === "w" ? "blanca" : "negra"} y luego su casilla.`}</p>
+      {status === "ready" ? (
+        <div className="flex flex-col items-center justify-center gap-3 rounded-md border p-6 text-center" style={{ minHeight: size, borderColor: "#c9a35a", backgroundColor: "#1c140d" }}>
+          <p className="text-sm">Tendrás {limit} segundos. El reloj empieza al pulsar.</p>
+          <button className="rounded-md px-6 py-3 font-display text-lg shadow-lg" style={{ backgroundColor: "#f5d97a", color: "#2a1f15" }}
+            onClick={() => { play("clock"); setStatus("play"); }}>
+            ▶ Comenzar problema
+          </button>
+        </div>
+      ) : (
+        <div className="flex justify-center"><MeridaBoard fen={fen} size={size} selected={sel} targets={targets} last={last} onSquare={onSquare} /></div>
+      )}
+      {status !== "ready" && <p className="min-h-5 text-sm">{log.length ? log.join("  ") : `Toca una pieza ${side === "w" ? "blanca" : "negra"} y luego su casilla.`}</p>}
       {status === "play" && <p className="font-display text-lg" style={{ color: secs <= 10 ? "#ff8a7a" : "#f5d97a" }}>⏱ {secs}s</p>}
       {status === "play" && <p className="text-xs" style={{ color: "#e7dcc4" }}>{left === 1 ? "¡Ahora da mate!" : `Te quedan ${left} jugadas.`}</p>}
       {msg && <p className="rounded-md p-2 text-sm font-semibold" style={{ backgroundColor: status === "won" ? "#2f5a2a" : "#5a2a22" }}>{msg}</p>}

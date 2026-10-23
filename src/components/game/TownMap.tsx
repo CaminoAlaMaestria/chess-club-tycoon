@@ -208,6 +208,7 @@ export function TownMap() {
 
   useEffect(() => {
     let last = performance.now();
+    let stepT = 0;
     const loop = (now: number) => {
       const dt = Math.min((now - last) / 1000, 0.05);
       last = now;
@@ -223,6 +224,8 @@ export function TownMap() {
           const len = Math.hypot(dx, dy) || 1;
           setFace(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "left" : "right") : dy < 0 ? "up" : "down");
           setMoving(true);
+          stepT -= dt;
+          if (stepT <= 0) { play("step"); stepT = 0.38; }
           setPos((p) => {
             const nx = p.x + (dx / len) * SPEED * dt;
             const ny = p.y + (dy / len) * SPEED * TOWN_RATIO * dt;

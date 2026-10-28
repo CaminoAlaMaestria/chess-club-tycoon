@@ -149,6 +149,7 @@ export function TownLife() {
             style={{ height: w.pct ? "100%" : `${w.h}vh`, transform: position.facingLeft ? "scaleX(-1)" : undefined }}
           >
             <img src={w.img} alt={w.name} loading="lazy" className="walk-frame walk-frame-a h-full w-auto drop-shadow-[0_6px_8px_oklch(0_0_0_/_0.45)]" />
+            <img src={w.passImg ?? w.img} alt="" aria-hidden="true" loading="lazy" className="walk-frame walk-frame-p absolute bottom-0 left-1/2 h-full w-auto -translate-x-1/2 drop-shadow-[0_6px_8px_oklch(0_0_0_/_0.45)]" />
             <img src={w.stepImg} alt="" aria-hidden="true" loading="lazy" className="walk-frame walk-frame-b absolute bottom-0 left-1/2 h-full w-auto -translate-x-1/2 drop-shadow-[0_6px_8px_oklch(0_0_0_/_0.45)]" />
           </span>
         </button>

@@ -7,6 +7,7 @@ import { NewGameScreen } from "./NewGameScreen";
 import townBg from "@/assets/town/town-topdown.jpg";
 import delegateImg from "@/assets/town/delegate.png";
 import delegateStepImg from "@/assets/town/delegate-step.png";
+import delegatePassImg from "@/assets/town/delegate-pass.png";
 import npc1 from "@/assets/staff/s1.jpg";
 import npc2 from "@/assets/staff/s2.jpg";
 import npc3 from "@/assets/staff/s3.jpg";
@@ -317,6 +318,7 @@ export function TownMap() {
         }}
       >
         <img src={delegateImg} alt="Delegado del club" width={672} height={992} className="walk-frame walk-frame-a h-full w-auto drop-shadow-[0_6px_6px_oklch(0_0_0_/_0.5)]" />
+        <img src={delegatePassImg} alt="" aria-hidden="true" className="walk-frame walk-frame-p absolute bottom-0 left-1/2 h-full w-auto -translate-x-1/2 drop-shadow-[0_6px_6px_oklch(0_0_0_/_0.5)]" />
         <img src={delegateStepImg} alt="" aria-hidden="true" className="walk-frame walk-frame-b absolute bottom-0 left-1/2 h-full w-auto -translate-x-1/2 drop-shadow-[0_6px_6px_oklch(0_0_0_/_0.5)]" />
       </div>
       </div>

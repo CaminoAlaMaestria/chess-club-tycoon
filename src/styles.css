@@ -441,9 +441,9 @@
 @keyframes breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.006, 1.018); } }
 .walk-frame { object-fit: contain; object-position: center bottom; transform-origin: 50% 100%; animation: breathe 3.2s ease-in-out infinite; }
 .walk-frame-b, .walk-frame-p { opacity: 0; }
-.walk-cycle .walk-frame-a { animation: walk-frame-a .76s linear infinite, gait .76s cubic-bezier(.45,0,.55,1) infinite; }
-.walk-cycle .walk-frame-p { animation: walk-frame-p .76s linear infinite, gait .76s cubic-bezier(.45,0,.55,1) infinite; }
-.walk-cycle .walk-frame-b { animation: walk-frame-b .76s linear infinite, gait .76s cubic-bezier(.45,0,.55,1) infinite; }
+.walk-cycle .walk-frame-a { animation: walk-frame-a .96s linear infinite, gait .96s cubic-bezier(.45,0,.55,1) infinite; }
+.walk-cycle .walk-frame-p { animation: walk-frame-p .96s linear infinite, gait .96s cubic-bezier(.45,0,.55,1) infinite; }
+.walk-cycle .walk-frame-b { animation: walk-frame-b .96s linear infinite, gait .96s cubic-bezier(.45,0,.55,1) infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   .walk-frame, .walk-cycle .walk-frame { animation: none; }
@@ -452,7 +452,7 @@
 }
 
 /* Vecinos: algo más de cadencia que el delegado */
-.villager .walk-cycle .walk-frame-a, .villager .walk-cycle .walk-frame-b, .villager .walk-cycle .walk-frame-p { animation-duration: .64s, .64s; }
+.villager .walk-cycle .walk-frame-a, .villager .walk-cycle .walk-frame-b, .villager .walk-cycle .walk-frame-p { animation-duration: .9s, .9s; }
 
 .newspaper-clear select.training-select, select.training-select {
   background-color: transparent !important;

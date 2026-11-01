@@ -235,7 +235,7 @@ export function TownMap() {
           const len = Math.hypot(dx, dy) || 1;
           const ang = (Math.atan2(dy, dx) * 180) / Math.PI; // 0=derecha, 90=abajo
           const dirs: Face[] = ["right", "down-right", "down", "down-left", "left", "up-left", "up", "up-right"];
-          setFace(dirs[((Math.round(ang / 45) % 8) + 8) % 8]);
+          setFace(dirs[((Math.round(ang / 45) % 8) + 8) % 8] ?? "down");
           setMoving(true);
           stepT -= dt;
           if (stepT <= 0) { play("step"); stepT = 0.48; }

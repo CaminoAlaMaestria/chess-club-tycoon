@@ -375,8 +375,8 @@
 }
 @keyframes npc-talk {
   0%, 100% { transform: translateY(0) rotate(0deg); }
-  25% { transform: translateY(-9px) rotate(-1.2deg); }
-  75% { transform: translateY(-3px) rotate(1.2deg); }
+  25% { transform: translateY(-9px) rotate(-.7deg); }
+  75% { transform: translateY(-3px) rotate(.7deg); }
 }
 @keyframes npc-enter {
   0% { transform: translateX(-28%) translateY(8px); opacity: 0; }
@@ -428,22 +428,22 @@
 @keyframes walk-frame-p { 0%, 24.9% { opacity: 0; } 25%, 49.9% { opacity: 1; } 50%, 74.9% { opacity: 0; } 75%, 100% { opacity: 1; } }
 @keyframes walk-frame-b { 0%, 49.9% { opacity: 0; } 50%, 74.9% { opacity: 1; } 75%, 100% { opacity: 0; } }
 @keyframes gait {
-  0%   { transform: translateY(0) rotate(-1.2deg) scale(1.01, .985); }
-  12%  { transform: translateY(-2.5%) rotate(-.4deg) scale(.995, 1.01); }
-  25%  { transform: translateY(-3.5%) rotate(0deg) scale(1, 1.015); }
+  0%   { transform: translateY(0) rotate(-.7deg) scale(1.01, .985); }
+  12%  { transform: translateY(-1.4%) rotate(-.4deg) scale(.995, 1.01); }
+  25%  { transform: translateY(-2%) rotate(0deg) scale(1, 1.015); }
   40%  { transform: translateY(-1%) rotate(.8deg) scale(1, 1); }
-  50%  { transform: translateY(0) rotate(1.2deg) scale(1.01, .985); }
-  62%  { transform: translateY(-2.5%) rotate(.4deg) scale(.995, 1.01); }
-  75%  { transform: translateY(-3.5%) rotate(0deg) scale(1, 1.015); }
+  50%  { transform: translateY(0) rotate(.7deg) scale(1.01, .985); }
+  62%  { transform: translateY(-1.4%) rotate(.4deg) scale(.995, 1.01); }
+  75%  { transform: translateY(-2%) rotate(0deg) scale(1, 1.015); }
   90%  { transform: translateY(-1%) rotate(-.8deg) scale(1, 1); }
-  100% { transform: translateY(0) rotate(-1.2deg) scale(1.01, .985); }
+  100% { transform: translateY(0) rotate(-.7deg) scale(1.01, .985); }
 }
 @keyframes breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.006, 1.018); } }
 .walk-frame { object-fit: contain; object-position: center bottom; transform-origin: 50% 100%; animation: breathe 3.2s ease-in-out infinite; }
 .walk-frame-b, .walk-frame-p { opacity: 0; }
-.walk-cycle .walk-frame-a { animation: walk-frame-a .96s linear infinite, gait .96s cubic-bezier(.45,0,.55,1) infinite; }
-.walk-cycle .walk-frame-p { animation: walk-frame-p .96s linear infinite, gait .96s cubic-bezier(.45,0,.55,1) infinite; }
-.walk-cycle .walk-frame-b { animation: walk-frame-b .96s linear infinite, gait .96s cubic-bezier(.45,0,.55,1) infinite; }
+.walk-cycle .walk-frame-a { animation: walk-frame-a 1.04s linear infinite, gait 1.04s cubic-bezier(.45,0,.55,1) infinite; }
+.walk-cycle .walk-frame-p { animation: walk-frame-p 1.04s linear infinite, gait 1.04s cubic-bezier(.45,0,.55,1) infinite; }
+.walk-cycle .walk-frame-b { animation: walk-frame-b 1.04s linear infinite, gait 1.04s cubic-bezier(.45,0,.55,1) infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   .walk-frame, .walk-cycle .walk-frame { animation: none; }

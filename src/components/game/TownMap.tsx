@@ -12,6 +12,12 @@ import delegateBackImg from "@/assets/town/delegate-back.png";
 import delegateBackStepImg from "@/assets/town/delegate-back-step.png";
 import delegateSideImg from "@/assets/town/delegate-side.png";
 import delegateSideStepImg from "@/assets/town/delegate-side-step.png";
+import delegateDiagImg from "@/assets/town/delegate-diag.png";
+import delegateDiagStepImg from "@/assets/town/delegate-diag-step.png";
+import delegateDiagBackImg from "@/assets/town/delegate-diag-back.png";
+import delegateDiagBackStepImg from "@/assets/town/delegate-diag-back-step.png";
+
+type Face = "down" | "up" | "left" | "right" | "down-right" | "down-left" | "up-right" | "up-left";
 import npc1 from "@/assets/staff/s1.jpg";
 import npc2 from "@/assets/staff/s2.jpg";
 import npc3 from "@/assets/staff/s3.jpg";
@@ -136,7 +142,7 @@ export function TownMap() {
   const navigate = useNavigate();
 
   const [pos, setPos] = useState({ x: 41, y: 60 });
-  const [face, setFace] = useState<"down" | "up" | "left" | "right">("down");
+  const [face, setFace] = useState<Face>("down");
   const [moving, setMoving] = useState(false);
   const [open, setOpen] = useState<Door | null>(null);
   const [miniOpen, setMiniOpen] = useState(false);
@@ -227,7 +233,9 @@ export function TownMap() {
         if (k.has("arrowdown") || k.has("s")) dy += 1;
         if (dx || dy) {
           const len = Math.hypot(dx, dy) || 1;
-          setFace(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "left" : "right") : dy < 0 ? "up" : "down");
+          const ang = (Math.atan2(dy, dx) * 180) / Math.PI; // 0=derecha, 90=abajo
+          const dirs: Face[] = ["right", "down-right", "down", "down-left", "left", "up-left", "up", "up-right"];
+          setFace(dirs[((Math.round(ang / 45) % 8) + 8) % 8] ?? "down");
           setMoving(true);
           stepT -= dt;
           if (stepT <= 0) { play("step"); stepT = 0.48; }
@@ -310,14 +318,19 @@ export function TownMap() {
         </button>
       ))}
 
-      {/* Personaje: dibujos distintos según la dirección (frente, espalda, perfil). */}
+      {/* Personaje: 8 direcciones (frente, espalda, perfiles y diagonales 3/4). */}
       {(() => {
         const frames =
           face === "up"
             ? [delegateBackImg, delegateBackImg, delegateBackStepImg]
             : face === "down"
               ? [delegateImg, delegatePassImg, delegateStepImg]
-              : [delegateSideImg, delegateSideImg, delegateSideStepImg];
+              : face === "up-right" || face === "up-left"
+                ? [delegateDiagBackImg, delegateDiagBackImg, delegateDiagBackStepImg]
+                : face === "down-right" || face === "down-left"
+                  ? [delegateDiagImg, delegateDiagImg, delegateDiagStepImg]
+                  : [delegateSideImg, delegateSideImg, delegateSideStepImg];
+        const flip = face === "left" || face === "up-left" || face === "down-left";
         const cls = "walk-frame absolute bottom-0 left-1/2 h-full w-auto -translate-x-1/2 drop-shadow-[0_6px_6px_oklch(0_0_0_/_0.5)]";
         return (
           <div
@@ -328,7 +341,7 @@ export function TownMap() {
               top: `${pos.y}%`,
               height: "9%",
               aspectRatio: "656 / 1024",
-              transform: `translate(-50%, -100%) scaleX(${face === "left" ? -1 : 1})`,
+              transform: `translate(-50%, -100%) scaleX(${flip ? -1 : 1})`,
             }}
           >
             <img src={frames[0]} alt="Delegado del club" className={`${cls} walk-frame-a`} />

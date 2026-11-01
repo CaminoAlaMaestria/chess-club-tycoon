@@ -22,9 +22,9 @@ type Walker = {
 };
 
 const WALKERS: Walker[] = [
-  { img: v1, stepImg: v1Step, passImg: v1Pass, name: "Tío Paco", h: 7, pct: 8.6, speed: 2.8, route: [{ x: 29, y: 58 }, { x: 35, y: 57 }, { x: 43, y: 55 }, { x: 53, y: 56 }, { x: 61, y: 54 }], lines: ["¡Menudo final de torre hicisteis el domingo!", "Dicen en el periódico que el rival viene fuerte.", "Yo a tu edad jugaba la siciliana con los ojos cerrados."] },
-  { img: v2, stepImg: v2Step, passImg: v2Pass, name: "Lucía", h: 8, pct: 8.4, speed: 3.2, route: [{ x: 57, y: 58 }, { x: 63, y: 56 }, { x: 71, y: 54 }, { x: 78.8, y: 58 }, { x: 78.8, y: 61 }, { x: 84, y: 64 }, { x: 91, y: 69 }], lines: ["Voy al club a repasar aperturas, ¿te vienes?", "¿Habéis fichado a alguien nuevo? ¡Cuéntame!", "Este tablero me lo vendió Cosme, es una joya."] },
-  { img: dog, stepImg: dogStep, name: "Peón, el perro", h: 3.5, speed: 4.2, route: [{ x: 28, y: 77 }, { x: 29, y: 73.5 }, { x: 31, y: 68 }, { x: 34, y: 61 }, { x: 43, y: 58 }, { x: 54, y: 60 }, { x: 61, y: 58 }], lines: ["¡Guau!", "*mueve la cola y te sigue un rato*", "*olfatea tu bolsillo buscando galletas*"] },
+  { img: v1, stepImg: v1Step, passImg: v1Pass, name: "Tío Paco", h: 7, pct: 8.6, speed: 1.7, route: [{ x: 29, y: 58 }, { x: 35, y: 57 }, { x: 43, y: 55 }, { x: 53, y: 56 }, { x: 61, y: 54 }], lines: ["¡Menudo final de torre hicisteis el domingo!", "Dicen en el periódico que el rival viene fuerte.", "Yo a tu edad jugaba la siciliana con los ojos cerrados."] },
+  { img: v2, stepImg: v2Step, passImg: v2Pass, name: "Lucía", h: 8, pct: 8.4, speed: 2.0, route: [{ x: 57, y: 58 }, { x: 63, y: 56 }, { x: 71, y: 54 }, { x: 78.8, y: 58 }, { x: 78.8, y: 61 }, { x: 84, y: 64 }, { x: 91, y: 69 }], lines: ["Voy al club a repasar aperturas, ¿te vienes?", "¿Habéis fichado a alguien nuevo? ¡Cuéntame!", "Este tablero me lo vendió Cosme, es una joya."] },
+  { img: dog, stepImg: dogStep, name: "Peón, el perro", h: 3.5, speed: 2.6, route: [{ x: 28, y: 77 }, { x: 29, y: 73.5 }, { x: 31, y: 68 }, { x: 34, y: 61 }, { x: 43, y: 58 }, { x: 54, y: 60 }, { x: 61, y: 58 }], lines: ["¡Guau!", "*mueve la cola y te sigue un rato*", "*olfatea tu bolsillo buscando galletas*"] },
 ];
 
 type WalkerState = TownPoint & { target: number; direction: 1 | -1; facingLeft: boolean; moving: boolean };

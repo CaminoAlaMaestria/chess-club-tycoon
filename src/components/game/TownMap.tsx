@@ -8,6 +8,10 @@ import townBg from "@/assets/town/town-topdown.jpg";
 import delegateImg from "@/assets/town/delegate.png";
 import delegateStepImg from "@/assets/town/delegate-step.png";
 import delegatePassImg from "@/assets/town/delegate-pass.png";
+import delegateBackImg from "@/assets/town/delegate-back.png";
+import delegateBackStepImg from "@/assets/town/delegate-back-step.png";
+import delegateSideImg from "@/assets/town/delegate-side.png";
+import delegateSideStepImg from "@/assets/town/delegate-side-step.png";
 import npc1 from "@/assets/staff/s1.jpg";
 import npc2 from "@/assets/staff/s2.jpg";
 import npc3 from "@/assets/staff/s3.jpg";
@@ -123,7 +127,7 @@ const DOORS: Door[] = [
 ];
 
 
-const SPEED = 12; // % de ancho por segundo (paseo)
+const SPEED = 7.5; // % de ancho por segundo (paseo)
 const NEAR = 6;
 
 export function TownMap() {
@@ -226,7 +230,7 @@ export function TownMap() {
           setFace(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "left" : "right") : dy < 0 ? "up" : "down");
           setMoving(true);
           stepT -= dt;
-          if (stepT <= 0) { play("step"); stepT = 0.38; }
+          if (stepT <= 0) { play("step"); stepT = 0.48; }
           setPos((p) => {
             const nx = p.x + (dx / len) * SPEED * dt;
             const ny = p.y + (dy / len) * SPEED * TOWN_RATIO * dt;
@@ -306,21 +310,33 @@ export function TownMap() {
         </button>
       ))}
 
-      {/* Personaje: dos dibujos de piernas alternan durante la marcha. */}
-      <div
-        className={`absolute z-[15] ${moving ? "walk-cycle" : ""}`}
-        style={{
-          left: `${pos.x}%`,
-          top: `${pos.y}%`,
-          height: "9%",
-          transform: `translate(-50%, -100%) scaleX(${face === "left" ? -1 : 1})${face === "up" ? " scaleY(0.96)" : ""}`,
-          filter: face === "up" ? "brightness(0.8)" : undefined,
-        }}
-      >
-        <img src={delegateImg} alt="Delegado del club" width={672} height={992} className="walk-frame walk-frame-a h-full w-auto drop-shadow-[0_6px_6px_oklch(0_0_0_/_0.5)]" />
-        <img src={delegatePassImg} alt="" aria-hidden="true" className="walk-frame walk-frame-p absolute bottom-0 left-1/2 h-full w-auto -translate-x-1/2 drop-shadow-[0_6px_6px_oklch(0_0_0_/_0.5)]" />
-        <img src={delegateStepImg} alt="" aria-hidden="true" className="walk-frame walk-frame-b absolute bottom-0 left-1/2 h-full w-auto -translate-x-1/2 drop-shadow-[0_6px_6px_oklch(0_0_0_/_0.5)]" />
-      </div>
+      {/* Personaje: dibujos distintos según la dirección (frente, espalda, perfil). */}
+      {(() => {
+        const frames =
+          face === "up"
+            ? [delegateBackImg, delegateBackImg, delegateBackStepImg]
+            : face === "down"
+              ? [delegateImg, delegatePassImg, delegateStepImg]
+              : [delegateSideImg, delegateSideImg, delegateSideStepImg];
+        const cls = "walk-frame absolute bottom-0 left-1/2 h-full w-auto -translate-x-1/2 drop-shadow-[0_6px_6px_oklch(0_0_0_/_0.5)]";
+        return (
+          <div
+            key={face}
+            className={`absolute z-[15] ${moving ? "walk-cycle" : ""}`}
+            style={{
+              left: `${pos.x}%`,
+              top: `${pos.y}%`,
+              height: "9%",
+              aspectRatio: "656 / 1024",
+              transform: `translate(-50%, -100%) scaleX(${face === "left" ? -1 : 1})`,
+            }}
+          >
+            <img src={frames[0]} alt="Delegado del club" className={`${cls} walk-frame-a`} />
+            <img src={frames[1]} alt="" aria-hidden="true" className={`${cls} walk-frame-p`} />
+            <img src={frames[2]} alt="" aria-hidden="true" className={`${cls} walk-frame-b`} />
+          </div>
+        );
+      })()}
       </div>
       </div>
 

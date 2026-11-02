@@ -467,3 +467,10 @@ select.training-select option, select.training-select optgroup {
   background-color: #2a1f15 !important;
   color: #ffffff !important;
 }
+
+/* Delegado: dibujo de reposo aparte; al andar, ciclo contacto A → paso → contacto B → paso */
+.delegate-sprite .walk-frame-a { opacity: 0; }
+.delegate-sprite.walk-cycle .walk-frame-idle { opacity: 0; animation: none; }
+.delegate-sprite.walk-cycle .walk-frame-a,
+.delegate-sprite.walk-cycle .walk-frame-p,
+.delegate-sprite.walk-cycle .walk-frame-b { animation-duration: .9s, .9s; }

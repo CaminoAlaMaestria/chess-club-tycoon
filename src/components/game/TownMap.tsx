@@ -16,6 +16,15 @@ import delegateDiagImg from "@/assets/town/delegate-diag.png";
 import delegateDiagStepImg from "@/assets/town/delegate-diag-step.png";
 import delegateDiagBackImg from "@/assets/town/delegate-diag-back.png";
 import delegateDiagBackStepImg from "@/assets/town/delegate-diag-back-step.png";
+import delegateStep2Img from "@/assets/town/delegate-step2.png";
+import delegateBackPassImg from "@/assets/town/delegate-back-pass.png";
+import delegateBackStep2Img from "@/assets/town/delegate-back-step2.png";
+import delegateSidePassImg from "@/assets/town/delegate-side-pass.png";
+import delegateSideStep2Img from "@/assets/town/delegate-side-step2.png";
+import delegateDiagPassImg from "@/assets/town/delegate-diag-pass.png";
+import delegateDiagStep2Img from "@/assets/town/delegate-diag-step2.png";
+import delegateDiagBackPassImg from "@/assets/town/delegate-diag-back-pass.png";
+import delegateDiagBackStep2Img from "@/assets/town/delegate-diag-back-step2.png";
 
 type Face = "down" | "up" | "left" | "right" | "down-right" | "down-left" | "up-right" | "up-left";
 import npc1 from "@/assets/staff/s1.jpg";
@@ -320,22 +329,23 @@ export function TownMap() {
 
       {/* Personaje: 8 direcciones (frente, espalda, perfiles y diagonales 3/4). */}
       {(() => {
+        // [reposo, contacto A, paso, contacto B]
         const frames =
           face === "up"
-            ? [delegateBackImg, delegateBackImg, delegateBackStepImg]
+            ? [delegateBackImg, delegateBackStepImg, delegateBackPassImg, delegateBackStep2Img]
             : face === "down"
-              ? [delegateImg, delegatePassImg, delegateStepImg]
+              ? [delegateImg, delegateStepImg, delegatePassImg, delegateStep2Img]
               : face === "up-right" || face === "up-left"
-                ? [delegateDiagBackImg, delegateDiagBackImg, delegateDiagBackStepImg]
+                ? [delegateDiagBackImg, delegateDiagBackStepImg, delegateDiagBackPassImg, delegateDiagBackStep2Img]
                 : face === "down-right" || face === "down-left"
-                  ? [delegateDiagImg, delegateDiagImg, delegateDiagStepImg]
-                  : [delegateSideImg, delegateSideImg, delegateSideStepImg];
+                  ? [delegateDiagImg, delegateDiagStepImg, delegateDiagPassImg, delegateDiagStep2Img]
+                  : [delegateSideImg, delegateSideStepImg, delegateSidePassImg, delegateSideStep2Img];
         const flip = face === "left" || face === "up-left" || face === "down-left";
         const cls = "walk-frame absolute bottom-0 left-1/2 h-full w-auto -translate-x-1/2 drop-shadow-[0_6px_6px_oklch(0_0_0_/_0.5)]";
         return (
           <div
             key={face}
-            className={`absolute z-[15] ${moving ? "walk-cycle" : ""}`}
+            className={`delegate-sprite absolute z-[15] ${moving ? "walk-cycle" : ""}`}
             style={{
               left: `${pos.x}%`,
               top: `${pos.y}%`,
@@ -344,9 +354,10 @@ export function TownMap() {
               transform: `translate(-50%, -100%) scaleX(${flip ? -1 : 1})`,
             }}
           >
-            <img src={frames[0]} alt="Delegado del club" className={`${cls} walk-frame-a`} />
-            <img src={frames[1]} alt="" aria-hidden="true" className={`${cls} walk-frame-p`} />
-            <img src={frames[2]} alt="" aria-hidden="true" className={`${cls} walk-frame-b`} />
+            <img src={frames[0]} alt="Delegado del club" className={`${cls} walk-frame-idle`} />
+            <img src={frames[1]} alt="" aria-hidden="true" className={`${cls} walk-frame-a`} />
+            <img src={frames[2]} alt="" aria-hidden="true" className={`${cls} walk-frame-p`} />
+            <img src={frames[3]} alt="" aria-hidden="true" className={`${cls} walk-frame-b`} />
           </div>
         );
       })()}

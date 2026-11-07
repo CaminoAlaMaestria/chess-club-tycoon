@@ -52,7 +52,7 @@ function Scanner({ onCode }: { onCode: (txt: string) => void }) {
         };
         tick();
       } catch {
-        setErr("No se pudo abrir la cámara. Pega el código abajo.");
+        setErr("No se pudo abrir la cámara. Revisa los permisos e inténtalo de nuevo.");
       }
     })();
     return () => {
@@ -73,7 +73,6 @@ function Rewards() {
   const { state, redeemReward } = useGame();
   const team = useUserTeam();
   const [scan, setScan] = useState(false);
-  const [text, setText] = useState("");
   const [reward, setReward] = useState<Reward | null>(null);
   const [mode, setMode] = useState<"individual" | "grupal">("individual");
   const [target, setTarget] = useState("");
@@ -101,7 +100,6 @@ function Rewards() {
     setMsg(r.message);
     if (r.ok) {
       setReward(null);
-      setText("");
       setTarget("");
     }
   };
@@ -126,18 +124,6 @@ function Rewards() {
             {scan ? "CERRAR CÁMARA" : "ESCANEAR CON LA CÁMARA"}
           </button>
           {scan && <Scanner onCode={read} />}
-          <p className="mt-4 text-sm text-muted-foreground">O pega aquí el código:</p>
-          <textarea
-            value={text}
-            maxLength={500}
-            onChange={(e) => setText(e.target.value)}
-            rows={3}
-            placeholder='{"app":"interclubs26","id":"...","tipo":"alfil","fuerza":2}'
-            className="mt-1 w-full rounded-md border border-input bg-background p-2 text-sm"
-          />
-          <button onClick={() => read(text)} className="wood-sign mt-2 px-4 py-2 font-display tracking-wide brass-text">
-            LEER CÓDIGO
-          </button>
         </div>
       )}
 

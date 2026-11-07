@@ -209,7 +209,6 @@ export function MatchLive({
                 <div className="mt-2 h-3 overflow-hidden rounded-full bg-[oklch(0.2_0.02_60)]" aria-label="Ventaja">
                   <div className="h-full bg-[oklch(0.92_0.03_85)] transition-all" style={{ width: `${pct}%` }} />
                 </div>
-                <p className="mt-1 text-[10px] italic opacity-60">Partida real: {b.src}</p>
                 {b.over && (
                   <p className="mt-2 rounded px-2 py-1 text-center text-sm font-bold" style={{ backgroundColor: b.score === 1 ? "#2f5a2a" : b.score === 0 ? "#6a2420" : "#4a4030", color: "#fff6e0" }}>
                     {resultText(b, i)}

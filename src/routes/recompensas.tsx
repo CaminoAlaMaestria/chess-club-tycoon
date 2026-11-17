@@ -88,6 +88,48 @@ function Rewards() {
     setMsg("");
   };
 
+  const decodeImage = async (blob: Blob) => {
+    const jsQR = (await import("jsqr")).default;
+    const bmp = await createImageBitmap(blob);
+    const c = document.createElement("canvas");
+    c.width = bmp.width;
+    c.height = bmp.height;
+    const ctx = c.getContext("2d")!;
+    ctx.drawImage(bmp, 0, 0);
+    const img = ctx.getImageData(0, 0, c.width, c.height);
+    return jsQR(img.data, img.width, img.height)?.data ?? null;
+  };
+
+  const pasteQR = async () => {
+    setMsg("");
+    try {
+      if (navigator.clipboard?.read) {
+        const items = await navigator.clipboard.read();
+        for (const it of items) {
+          const imgType = it.types.find((t) => t.startsWith("image/"));
+          if (imgType) {
+            const code = await decodeImage(await it.getType(imgType));
+            return code ? read(code) : setMsg("No se encontró ningún QR en la imagen copiada.");
+          }
+          if (it.types.includes("text/plain")) {
+            return read(await (await it.getType("text/plain")).text());
+          }
+        }
+      }
+      const txt = await navigator.clipboard.readText();
+      if (txt) return read(txt);
+      setMsg("El portapapeles está vacío. Copia el QR o su código primero.");
+    } catch {
+      setMsg("No se pudo leer el portapapeles. Permite el acceso o usa «Subir imagen».");
+    }
+  };
+
+  const uploadQR = async (f: File | undefined) => {
+    if (!f) return;
+    const code = await decodeImage(f);
+    code ? read(code) : setMsg("No se encontró ningún QR en la imagen.");
+  };
+
   const all = [
     ...team.youth.map((p) => ({ p, cantera: true })),
     ...team.players.map((p) => ({ p, cantera: false })),
@@ -123,6 +165,13 @@ function Rewards() {
           <button onClick={() => setScan((v) => !v)} className="wood-sign px-4 py-2 font-display tracking-wide brass-text">
             {scan ? "CERRAR CÁMARA" : "ESCANEAR CON LA CÁMARA"}
           </button>
+          <button onClick={pasteQR} className="wood-sign ml-2 mt-2 px-4 py-2 font-display tracking-wide brass-text">
+            PEGAR QR
+          </button>
+          <label className="wood-sign ml-2 mt-2 inline-block cursor-pointer px-4 py-2 font-display tracking-wide brass-text">
+            SUBIR IMAGEN QR
+            <input type="file" accept="image/*" className="hidden" onChange={(e) => { uploadQR(e.target.files?.[0]); e.target.value = ""; }} />
+          </label>
           {scan && <Scanner onCode={read} />}
         </div>
       )}

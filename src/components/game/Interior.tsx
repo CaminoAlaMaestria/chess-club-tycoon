@@ -14,6 +14,7 @@ import intTaberna from "@/assets/town/int-taberna.jpg";
 import intEscuela from "@/assets/town/int-escuela.jpg";
 import intAcademia from "@/assets/town/int-academia.jpg";
 import intPabellon from "@/assets/town/int-pabellon.jpg";
+import intTrofeos from "@/assets/town/int-trofeos.jpg";
 import intTienda from "@/assets/town/int-tienda.jpg";
 
 
@@ -23,6 +24,7 @@ export type InteriorId =
   | "escuela"
   | "academia"
   | "pabellon"
+  | "trofeos"
   | "tienda";
 
 type Room = { to: string; label: string };
@@ -47,11 +49,13 @@ const BUILDINGS: Record<InteriorId, Building> = {
       "Mira bien el calendario antes de mover a nadie de tablero.",
       "Las cuentas mandan: si no cuadran, no hay fichajes que valgan.",
       "Cuando ganemos la liga, el trofeo va justo ahí, sobre la chimenea.",
+      "La sala de trofeos está al fondo del pasillo: entra y mira la vitrina cuando quieras.",
     ],
     rooms: [
       { to: "/temporada", label: "Temporada y calendario" },
       { to: "/pretemporada", label: "Pretemporada" },
       { to: "/alineacion", label: "Preparar alineación" },
+      { to: "/trofeos", label: "Sala de trofeos" },
       { to: "/", label: "Oficina del club" },
     ],
   },
@@ -105,6 +109,21 @@ const BUILDINGS: Record<InteriorId, Building> = {
       { to: "/campana", label: "Campaña de objetivos" },
     ],
   },
+  trofeos: {
+    place: "Sala de Trofeos",
+    npc: "Don Vicente, presidente",
+    npcImg: npc1,
+    scene: intTrofeos,
+    lines: [
+      "Aquí están todos los títulos del club, con su año y su categoría.",
+      "La vitrina tiene huecos para todos: liga, ascensos, cantera y filiales.",
+      "Un trofeo no se compra: se gana jornada a jornada.",
+    ],
+    rooms: [
+      { to: "/trofeos", label: "Ver la vitrina" },
+      { to: "/club", label: "Sala de juego" },
+    ],
+  },
   tienda: {
     place: "Bazar de las 64 Casillas",
     npc: "Cosme, el tendero",
@@ -144,7 +163,16 @@ const BUILDINGS: Record<InteriorId, Building> = {
   },
 };
 
-export function Interior({ id, active }: { id: InteriorId; active?: string }) {
+export function Interior({
+  id,
+  active,
+  chrome = true,
+}: {
+  id: InteriorId;
+  active?: string;
+  /** false = no pinta el título, los enlaces de la sala ni el "Salir a la calle". */
+  chrome?: boolean;
+}) {
   const b = BUILDINGS[id];
   const [line, setLine] = useState(0);
   const [talking, setTalking] = useState(0);
@@ -248,12 +276,14 @@ export function Interior({ id, active }: { id: InteriorId; active?: string }) {
   );
 
   return (
-    <section className="mb-6">
-      <p className="font-display text-3xl leading-none text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
-        {b.place}
-      </p>
+    <section className={chrome ? "mb-6" : ""}>
+      {chrome && (
+        <p className="font-display text-3xl leading-none text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
+          {b.place}
+        </p>
+      )}
 
-      <nav className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <nav className={chrome ? "mt-3 flex flex-wrap items-center gap-x-4 gap-y-2" : "hidden"}>
         {b.rooms.map((r) => (
           <Link
             key={r.to}

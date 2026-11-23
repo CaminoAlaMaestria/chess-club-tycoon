@@ -20,6 +20,7 @@ import {
   makeYouth,
   makeYouthRivals,
   makeWorld,
+  tierOf,
   YOUTH_START_DIVISION,
   makeYouthPlayer,
   randomPM,
@@ -138,6 +139,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
         if (loaded.division === undefined) loaded.division = START_DIVISION;
         // partidas guardadas antes de las escaleras: todas eran valencianas
         if (!loaded.tier) loaded.tier = START_TIER;
+        // partidas guardadas con la división fuera de rango (se usaba el índice
+        // global de DIVISIONS en vez del de la escalera): se recoloca.
+        const maxDiv = tierOf((loaded.tier ?? START_TIER) as never).divisions.length - 1;
+        if (loaded.division < 0 || loaded.division > maxDiv) loaded.division = maxDiv;
         if (!loaded.filiales) loaded.filiales = [];
         if (!loaded.club) loaded.club = newClubHouse();
         if (!loaded.achievements) loaded.achievements = [];
@@ -167,8 +172,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
         });
         if (!loaded.staffContracts) loaded.staffContracts = {};
         // partidas guardadas antes del mundo completo: se rehace con todas las escaleras
-        if (!loaded.world || loaded.world.some((l) => !l.tier)) {
-          loaded.world = makeWorld((loaded.tier ?? START_TIER) as never, loaded.division, loaded.season);
+        if (!loaded.world || loaded.world.some((l) => !l.tier) || !loaded.world.some((l) => l.own)) {
+          loaded.world = makeWorld((loaded.tier ?? START_TIER) as never, loaded.division, loaded.season, {
+            teams: loaded.teams,
+            results: loaded.results,
+          });
         }
         // partidas guardadas antes del catálogo de clubes en clubs.ts
         if (loaded.clubsVersion === undefined) loaded.clubsVersion = CLUBS_VERSION;

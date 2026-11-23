@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { GameLayout } from "@/components/game/Layout";
 import { Interior } from "@/components/game/Interior";
 import { useGame } from "@/game/store";
-import { standings, START_TIER, TIERS, worldStandings } from "@/game/engine";
+import { standings, START_TIER, TIERS, tierOf, worldStandings } from "@/game/engine";
 import { canScoutWorld } from "@/game/staff";
 import type { Team } from "@/game/types";
 
@@ -54,18 +54,40 @@ function AllLeagues() {
   // primer equipo sale del estado y el resto del mundo simulado. La cantera y
   // los filiales van aparte, con su propio enlace.
   const mine = { tier: (state.tier ?? START_TIER) as string, division: state.division };
+  const world = state.world ?? [];
+  const seen = new Set<string>();
+
+  // Todas las categorías de todas las escaleras, de la mejor a la peor. Las que
+  // se juegan de verdad (tu categoría y el resto del mundo simulado) salen del
+  // estado; las que aún no tienen liga creada se listan igualmente, vacías, para
+  // que la escalera no tenga agujeros.
   const leagues = TIERS.map((tier) => {
-    const divisions = tier.divisions.map((div, division) => {
-      if (division === mine.division && tier.id === mine.tier) {
-        return { division, name: div.name, teams: state.teams, rows: standings(state), own: true };
-      }
-      const w = (state.world ?? []).find((l) => l.division === division && (l.tier ?? "valenciana") === tier.id);
-      return w
-        ? { division, name: div.name, teams: w.teams, rows: worldStandings(w), own: false }
-        : null;
-    });
-    return { tier, divisions: divisions.filter(Boolean) as Array<{ division: number; name: string; teams: Team[]; rows: ReturnType<typeof standings>; own: boolean }> };
-  }).filter((x) => x.divisions.length > 0);
+    const divisions = tier.divisions
+      .map((div, division) => {
+        const w = world.find((l) => l.division === division && (l.tier ?? "valenciana") === tier.id);
+        const own = division === mine.division && tier.id === mine.tier;
+        if (own) {
+          seen.add(`${tier.id}-${division}`);
+          return { division, name: div.name, teams: state.teams, rows: standings(state), own: true };
+        }
+        if (w) {
+          seen.add(`${tier.id}-${division}`);
+          return {
+            division,
+            name: div.name,
+            teams: w.teams,
+            rows: worldStandings(w),
+            own: Boolean(w.own),
+          };
+        }
+        return { division, name: div.name, teams: [] as Team[], rows: [] as ReturnType<typeof standings>, own: false };
+      })
+      .reverse(); // dentro de una escalera, la mejor categoría primero
+    return { tier, divisions };
+  });
+
+  const totalLigas = TIERS.reduce((n, t) => n + t.divisions.length, 0);
+  const jugadas = seen.size;
 
   return (
     <div>
@@ -86,6 +108,9 @@ function AllLeagues() {
         </div>
       </div>
       <p className="mt-1 text-sm">
+        {jugadas < totalLigas
+          ? `De la escalera baja a la alta: ${jugadas} de ${totalLigas} categorías tienen liga creada; el resto se estrena al ascender. `
+          : "Toda la escalera está en juego. "}
         {scout
           ? "Tu secretario técnico te pasa las plantillas de todos los clubes: pulsa un equipo para verlas."
           : "Ficha a un secretario técnico en el departamento técnico para ver las plantillas de estos clubes."}
@@ -102,6 +127,11 @@ function AllLeagues() {
             <h3 className="text-xl">
               {l.name} {l.own ? "· tu categoría" : ""}
             </h3>
+            {l.rows.length === 0 ? (
+              <p className="mt-1 text-sm italic text-muted-foreground">
+                Sin liga creada todavía: se estrena cuando subas a esta categoría.
+              </p>
+            ) : (
             <table className="mt-2 w-full text-sm">
               <thead className="text-left text-[10px] uppercase tracking-widest">
                 <tr className="border-b border-current/30">
@@ -137,6 +167,7 @@ function AllLeagues() {
                 ))}
               </tbody>
             </table>
+            )}
           </section>
             ))}
           </div>

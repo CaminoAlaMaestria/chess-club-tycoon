@@ -189,6 +189,8 @@ export type WorldLeague = {
   /** Escalera (valenciana, espana, europa, mundial, campeones). */
   tier?: string;
   division: number;
+  /** true = es la categoría del primer equipo (sale del estado, no del mundo). */
+  own?: boolean;
   teams: Team[];
   fixtures: Fixture[];
   results: MatchResult[];
@@ -285,7 +287,7 @@ export type Trophy = {
   title: string;
   detail: string;
   icon: string;
-  kind: "liga" | "ascenso" | "cantera" | "evento";
+  kind: "liga" | "ascenso" | "cantera" | "filial" | "evento";
 };
 
 export type EquipmentItem = {

@@ -1,37 +1,58 @@
 PAQUETE PARA LOVABLE — Interclubs Manager 26
 ============================================
 
-Solo los 21 elementos que cambian (39 ficheros, sin el delegado).
+Solo lo que cambia. SIN el delegado (el personaje queda como lo tienes).
 Descomprime en la raiz del repo (donde esta src/) y sobrescribe:
 
   unzip -o entrega-lovable.zip -d ruta/al/repo
   cd ruta/al/repo
   git add -A
-  git commit -m "Escaleras, filiales, cantera paralela, tecnicos y minijuegos"
+  git commit -m "Escaleras, filiales, cantera, tecnicos, minijuegos y sala de trofeos"
   git push
 
 NUNCA uses git push --force ni rebase: Lovable escribe en la misma rama.
 
-EL DELEGADO NO SE TOCA
-  No se incluye nada del personaje: ni PuppetDelegate, ni AnimatedDelegate,
-  ni DelegateSprite, ni anim.ts, ni assets/delegate, ni delegate-preview.
-  TownMap.tsx va tal y como lo tenias (sprite original de 4 frames x 8
-  direcciones) y styles.css tambien queda intacto.
+NOVEDADES DE ESTA ENTREGA
+  - Arreglado el orden de "Todas las ligas": iba de la peor a la mejor y con
+    filas vacias. Ahora va de la escalera baja a la alta, la mejor categoria
+    primero dentro de cada escalera, con las 14 filas siempre en orden.
+  - Arreglado el arranque: la partida empezaba en la division 6 (fuera de la
+    escalera valenciana, que tiene 6 categorias). Ahora empieza en Segunda
+    Provincial y las partidas ya guardadas se recolocan solas.
+  - Sala de trofeos con EDIFICIO propio en el mapa y pantalla /trofeos
+  - Interior ilustrado propio de la sala (src/assets/town/int-trofeos.jpg)
+  - La vitrina del dibujo empieza VACIA y los trofeos van apareciendo en sus
+    huecos a medida que el club gana titulos (copa de oro = liga o filial,
+    copa de plata = ascenso, copa con birrete = cantera, medalla = club)
 
 FICHEROS NUEVOS
-  src/routes/minijuegos.tsx        escaparate de minijuegos
-  src/routes/liga-filiales.tsx     liga propia de los filiales B/C/D
-  src/game/clubs.ts                160 clubes en 5 escaleras
-  src/game/minigames.ts            catalogo de minijuegos
-  src/assets/minigames/*.png       (20 imagenes de las fichas de Google Play)
+  src/routes/trofeos.tsx                 sala de trofeos
+  src/routes/minijuegos.tsx              escaparate de minijuegos
+  src/routes/liga-filiales.tsx           liga propia de los filiales B/C/D
+  src/game/clubs.ts                      160 clubes en 5 escaleras
+  src/game/minigames.ts                  catalogo de minijuegos
+  src/assets/minigames/*.png             20 imagenes de las fichas de Google Play
+  src/assets/town/edificio-trofeos.png   edificio de la sala (mapa)
+  src/assets/town/int-trofeos.jpg        interior ilustrado de la sala
+  src/assets/town/vitrina.jpg            mueble de la vitrina (empieza vacio)
+  src/assets/town/trophy-gold.png        trofeo de oro (ligas y filiales)
+  src/assets/town/trophy-silver.png      trofeo de plata (ascensos)
+  src/assets/town/trophy-bronze.png      trofeo de bronce (cantera)
+  src/assets/town/trophy-medal.png       medalla (actos del club)
+  src/components/game/Vitrina.tsx        la vitrina interactiva
 
 MODIFICADOS
   src/game/engine.ts  staff.ts  types.ts  store.tsx
-  src/components/game/Layout.tsx  Interior.tsx  PlazaTable.tsx
+  src/components/game/Layout.tsx  Interior.tsx  PlazaTable.tsx  TownMap.tsx
   src/routes/liga.tsx  ligas.tsx  liga-cantera.tsx  categorias.tsx
-  src/routes/tecnico.tsx  entrenamiento.tsx  recompensas.tsx
-  src/routeTree.gen.ts   (regenerado: solo anade /minijuegos y /liga-filiales)
+  src/routes/tecnico.tsx  entrenamiento.tsx  recompensas.tsx  club.tsx
+  src/styles.css        (solo se AÑADEN los estilos de la sala de trofeos
+                         y la animacion de los trofeos;
+                         el resto queda como lo tienes)
+  src/routeTree.gen.ts  (regenerado con las 3 rutas nuevas)
   ESCALERAS.md
 
-NO INCLUYE node_modules ni package.json (no hay dependencias nuevas:
-chess.js, jsqr y zod ya estaban).
+OJO: TownMap.tsx e Interior.tsx van partiendo de TU version original y solo
+añaden lo de la sala de trofeos. No incluyen ningun cambio del personaje.
+
+NO INCLUYE node_modules ni package.json (no hay dependencias nuevas).

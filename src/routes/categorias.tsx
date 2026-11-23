@@ -70,14 +70,16 @@ function Categories() {
           <span>{stateDivisionName(state)}</span>
         </div>
         <ul className="mt-4 space-y-1">
-          {tierOf((state.tier ?? START_TIER) as never).divisions.map((d, i) => (
+          {tierOf((state.tier ?? START_TIER) as never).divisions.map((_, i) => i).reverse().map((i) => {
+            const d = tierOf((state.tier ?? START_TIER) as never).divisions[i]!;
+            return (
             <li
               key={d.name}
               className={`flex flex-wrap items-center gap-3 rounded-md border border-border px-3 py-2 text-sm ${
                 i === state.division ? "bg-secondary/70 text-primary" : "bg-background/40"
               }`}
             >
-              <span className="font-display text-lg leading-none">{i + 1}</span>
+              <span className="font-display text-lg leading-none">{i + 1}º</span>
               <span className="font-semibold">{d.name}</span>
               <span className="text-xs uppercase tracking-widest text-muted-foreground">
                 {tierOf((state.tier ?? START_TIER) as never).scope}
@@ -92,7 +94,8 @@ function Categories() {
                 ))}
               {i === state.division && <span className="text-xs font-semibold">Tu equipo</span>}
             </li>
-          ))}
+            );
+          })}
           <li className="flex items-center gap-3 rounded-md border border-dashed border-border px-3 py-2 text-sm text-muted-foreground">
             <span className="font-display text-lg leading-none">—</span>
             <span>{YOUTH_DIVISION_NAME}</span>

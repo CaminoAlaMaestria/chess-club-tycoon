@@ -179,7 +179,9 @@ export function checkAchievements(state: GameState): GameState {
   if (s.club.trophies.length >= 18) s = unlock(s, "vitrina_llena");
   if (s.filiales.length > 0) s = unlock(s, "filial");
   if (s.campaign.bestStreak >= 5) s = unlock(s, "racha");
-  if (s.division === 0) s = unlock(s, "nacional");
+  if ((s.tier ?? "valenciana") === "espana" || (s.tier ?? "valenciana") === "valenciana") {
+    if ((s.tier ?? "valenciana") === "espana") s = unlock(s, "nacional");
+  }
   if (s.club.eventsHeld >= 10) s = unlock(s, "eventos_10");
 
   const palm = s.palmares[0];

@@ -5,6 +5,7 @@ import { divisionName } from "@/game/engine";
 import { currentDate, formatLong } from "@/game/calendar";
 import { NewGameScreen } from "./NewGameScreen";
 import townBg from "@/assets/town/town-topdown.jpg";
+import trophyHouseImg from "@/assets/town/edificio-trofeos.png";
 import delegateImg from "@/assets/town/delegate.png";
 import delegateStepImg from "@/assets/town/delegate-step.png";
 import delegatePassImg from "@/assets/town/delegate-pass.png";
@@ -58,12 +59,13 @@ const DOORS: Door[] = [
     npc: "Don Vicente, presidente",
     npcImg: npc1,
     greeting:
-      "Pasa, pasa. Aquí llevamos la temporada, la alineación de los tableros y las cuentas del club. ¿Qué miramos hoy?",
+      "Pasa, pasa. Aquí llevamos la temporada, la alineación de los tableros y las cuentas del club. Al fondo está la sala de trofeos. ¿Qué miramos hoy?",
     x: 16.5,
     y: 38,
     links: [
       { to: "/temporada", label: "Temporada y calendario" },
       { to: "/alineacion", label: "Preparar alineación" },
+      { to: "/trofeos", label: "Sala de trofeos" },
       { to: "/", label: "Oficina del club" },
     ],
   },
@@ -126,6 +128,20 @@ const DOORS: Door[] = [
     ],
   },
   {
+    id: "trofeos",
+    name: "Sala de Trofeos",
+    npc: "Don Vicente, presidente",
+    npcImg: npc1,
+    greeting:
+      "Aquí están todos los títulos del club, con su año. La vitrina se llena sola si el equipo hace las cosas bien.",
+    x: 31,
+    y: 92,
+    links: [
+      { to: "/trofeos", label: "Ver la vitrina" },
+      { to: "/club", label: "Sala de juego" },
+    ],
+  },
+  {
     id: "tienda",
     name: "Bazar de las 64 Casillas",
     npc: "Cosme, el tendero",
@@ -141,6 +157,9 @@ const DOORS: Door[] = [
   },
 ];
 
+
+/** La sala de trofeos: puerta propia y edificio dibujado en el mapa. */
+const TROPHY_DOOR = DOORS.find((d) => d.id === "trofeos")!;
 
 const SPEED = 7.5; // % de ancho por segundo (paseo)
 const NEAR = 6;
@@ -298,6 +317,20 @@ export function TownMap() {
       >
       <div className="absolute inset-0">
       <img src={townBg} alt="Mapa del pueblo visto desde arriba" width={1600} height={1008} className="absolute inset-0 h-full w-full" />
+      {/* La sala de trofeos tiene su propio edificio en el mapa. */}
+      <button
+        onClick={() => setOpen(TROPHY_DOOR)}
+        aria-label="Entrar en la sala de trofeos"
+        className="absolute z-[12] -translate-x-1/2 -translate-y-full transition-transform hover:-translate-y-[calc(100%+4px)]"
+        style={{ left: "31%", top: "92%", width: "13.5%", aspectRatio: "1120 / 647" }}
+      >
+        <img
+          src={trophyHouseImg}
+          alt=""
+          className="h-full w-full object-contain drop-shadow-[0_10px_10px_oklch(0_0_0_/_0.5)]"
+          style={{ filter: "brightness(0.82) saturate(0.9) sepia(0.12)" }}
+        />
+      </button>
       <TownLife />
       <PlazaTable />
 

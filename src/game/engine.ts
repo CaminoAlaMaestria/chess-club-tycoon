@@ -79,7 +79,6 @@ export const DIVISIONS: Array<{ name: string; scope: string; level: number; priz
   { name: "Segunda Provincial", scope: "Provincial", level: 45, prize: 30000 },
 ];
 
-export const START_DIVISION = DIVISIONS.length - 1;
 /**
  * Escaleras de competición (ver ESCALERAS.md).
  *
@@ -169,6 +168,12 @@ export const TIER_LIGA_SIZE: Record<TierId, number> = {
   mundial: 8,
   campeones: 8,
 };
+
+/**
+ * Categoría de arranque: la última de la escalera valenciana. OJO: `division`
+ * es el índice DENTRO de la escalera, no en la lista global DIVISIONS.
+ */
+export const START_DIVISION = TIERS[0]!.divisions.length - 1;
 
 export function leagueSize(tier?: string) {
   return TIER_LIGA_SIZE[(tier ?? START_TIER) as TierId] ?? 8;
@@ -458,7 +463,7 @@ export function youthTeamsOf(state: GameState): Team[] {
  * @param seasonTag semilla de la temporada: cambiando el año cambian los bots
  */
 export function makeRivals(division: number, seasonTag: number, tier: PoolTierId = "valenciana"): Team[] {
-  const level = DIVISIONS[Math.max(0, Math.min(DIVISIONS.length - 1, division))]!.level;
+  const level = currentDivision(tier as TierId, division).level;
   const slots = Math.max(3, leagueSize(tier) - 1);
   const pool = [...clubPoolFor(tier)].sort(() => rnd() - 0.5);
   // deja siempre algún bot para que la liga cambie cada temporada
@@ -481,11 +486,30 @@ export function makeRivals(division: number, seasonTag: number, tier: PoolTierId
  * primer equipo. Así la pantalla «Todas las ligas» cubre la escalera completa
  * desde Segunda Provincial hasta la Superliga de Campeones.
  */
-export function makeWorld(userTierId: string, userDivision: number, seasonTag: number): WorldLeague[] {
+export function makeWorld(
+  userTierId: string,
+  userDivision: number,
+  seasonTag: number,
+  userLeague?: { teams: Team[]; results: MatchResult[] },
+): WorldLeague[] {
   const leagues: WorldLeague[] = [];
   const slots = ladderSlots();
   slots.forEach((slot, index) => {
-    if (slot.tier === userTierId && slot.division === userDivision) return;
+    // La categoría del primer equipo se guarda aquí también, con su clasificación
+    // real, para que «Todas las ligas» tenga siempre las 14 filas en orden.
+    if (slot.tier === userTierId && slot.division === userDivision) {
+      if (userLeague) {
+        leagues.push({
+          tier: slot.tier,
+          division: slot.division,
+          own: true,
+          teams: userLeague.teams,
+          fixtures: [],
+          results: userLeague.results,
+        });
+      }
+      return;
+    }
     if (index === slots.length - 1 && slot.tier === userTierId) return;
     const tier = TIERS.find((t) => t.id === slot.tier)!;
     const level = tier.divisions[slot.division]!.level;
@@ -1041,7 +1065,10 @@ export function startNewSeason(state: GameState): GameState {
   s.preseason = makePreseason();
   s.club.eventsHeld = 0;
   s.club.grantsClaimed = [];
-  s.world = makeWorld(userTier(s), s.division, s.season);
+  s.world = makeWorld(userTier(s), s.division, s.season, {
+    teams: s.teams,
+    results: s.results,
+  });
   // Filiales: ascienden si acaban entre los dos primeros, descienden si acaban
   // entre los dos últimos, y NUNCA pueden jugar en la categoría del primer
   // equipo ni por encima. Se resuelven de arriba abajo (B, C, D) para que cada
@@ -1083,6 +1110,20 @@ export function startNewSeason(state: GameState): GameState {
     else move = `acaba ${pos}º y sigue en ${filialDivisionLabel(s, f)}`;
     if (changed && before !== filialDivisionLabel(s, f)) move += ` (antes en ${before})`;
 
+    // trofeo de la sala: campeón de su liga o ascenso de categoría
+    if (pos === 1) {
+      s.club.trophies = [
+        {
+          id: `t-filial-${f.letter}-${s.season}`,
+          season: s.season,
+          title: `Campeón de ${before} · filial ${f.letter}`,
+          detail: `El equipo ${f.letter} gana su liga en la temporada ${s.season}.`,
+          icon: "🥇",
+          kind: "filial" as const,
+        },
+        ...s.club.trophies,
+      ].slice(0, 40);
+    }
     s.news.unshift(`Equipo ${f.letter}: ${move}.`);
     // nueva temporada: nuevos rivales de su categoría y calendario nuevo
     resetFilialLeague(s, f);
@@ -1173,7 +1214,7 @@ export function startNewSeason(state: GameState): GameState {
   });
 
   s.lineup = club.players.slice(0, BOARDS).map((p) => p.id);
-  s.market = makeFreeAgents(8, Math.max(45, DIVISIONS[s.division]!.level - 4));
+  s.market = makeFreeAgents(8, Math.max(45, currentDivision(userTier(s), s.division).level - 4));
   s.campaign = newCampaign(1, club);
   s.news = [
     `Temporada ${s.season} en ${stateDivisionName(s)}. ${movement} Premio de la temporada anterior: +${prize.toLocaleString("es-ES")} €.`,
@@ -1186,8 +1227,9 @@ export function newGame(clubName: string, managerName: string): GameState {
   // (la versión del catálogo de clubes se sella aquí para poder migrar luego)
   setSeed(Date.now() % 100000);
   const division = START_DIVISION;
+  // (el estado guarda la categoría DENTRO de la escalera: la valenciana empieza en Segunda Provincial)
   const rivals = makeRivals(division, 2026);
-  const user = makeTeam("t0", ["", "USR", "València"], DIVISIONS[division]!.level, true, clubName);
+  const user = makeTeam("t0", ["", "USR", "València"], currentDivision(START_TIER, division).level, true, clubName);
   user.short = clubName.slice(0, 3).toUpperCase();
   const teams = [user, ...rivals];
   const training: Record<string, TrainingKey> = {};
@@ -1209,7 +1251,7 @@ export function newGame(clubName: string, managerName: string): GameState {
     results: [],
     training,
     lineup: user.players.slice(0, BOARDS).map((p) => p.id),
-    market: makeFreeAgents(8, DIVISIONS[division]!.level - 4),
+    market: makeFreeAgents(8, currentDivision(START_TIER, division).level - 4),
     youthDivision: YOUTH_START_DIVISION,
     youthRivals,
     youthFixtures: makeFixtures([{ id: "y0" } as never, ...youthRivals] as never),
@@ -1223,7 +1265,7 @@ export function newGame(clubName: string, managerName: string): GameState {
     staffMarket: makeStaffMarket(),
     staffContracts: {},
     autoTraining: false,
-    world: makeWorld(START_TIER, division, 2026),
+    world: makeWorld(START_TIER, division, 2026, { teams, results: [] }),
     news: [
       `${managerName} toma las riendas de ${clubName}. Comienza la Interclubs 2026 en ${divisionName(division)}.`,
     ],
@@ -1523,7 +1565,7 @@ export function playRound(state: GameState, agreedDraws?: number[], userScores?:
   }
 
   // resto de categorías del juego
-  if (!s.world) s.world = makeWorld(userTier(s), s.division, s.season);
+  if (!s.world) s.world = makeWorld(userTier(s), s.division, s.season, { teams: s.teams, results: s.results });
   s.world.forEach((league) => {
     const wById = new Map(league.teams.map((t) => [t.id, t]));
     league.fixtures

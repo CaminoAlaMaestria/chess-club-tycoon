@@ -32,6 +32,7 @@ import { Route as RecompensasRouteImport } from './routes/recompensas'
 import { Route as TecnicoRouteImport } from './routes/tecnico'
 import { Route as TemporadaRouteImport } from './routes/temporada'
 import { Route as TiendaRouteImport } from './routes/tienda'
+import { Route as TrofeosRouteImport } from './routes/trofeos'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -148,6 +149,11 @@ const TiendaRoute = TiendaRouteImport.update({
   path: '/tienda',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TrofeosRoute = TrofeosRouteImport.update({
+  id: '/trofeos',
+  path: '/trofeos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -173,6 +179,7 @@ export interface FileRoutesByFullPath {
   '/tecnico': typeof TecnicoRoute
   '/temporada': typeof TemporadaRoute
   '/tienda': typeof TiendaRoute
+  '/trofeos': typeof TrofeosRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -198,6 +205,7 @@ export interface FileRoutesByTo {
   '/tecnico': typeof TecnicoRoute
   '/temporada': typeof TemporadaRoute
   '/tienda': typeof TiendaRoute
+  '/trofeos': typeof TrofeosRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -224,6 +232,7 @@ export interface FileRoutesById {
   '/tecnico': typeof TecnicoRoute
   '/temporada': typeof TemporadaRoute
   '/tienda': typeof TiendaRoute
+  '/trofeos': typeof TrofeosRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -251,6 +260,7 @@ export interface FileRouteTypes {
     | '/tecnico'
     | '/temporada'
     | '/tienda'
+    | '/trofeos'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -276,6 +286,7 @@ export interface FileRouteTypes {
     | '/tecnico'
     | '/temporada'
     | '/tienda'
+    | '/trofeos'
   id:
     | '__root__'
     | '/'
@@ -301,6 +312,7 @@ export interface FileRouteTypes {
     | '/tecnico'
     | '/temporada'
     | '/tienda'
+    | '/trofeos'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -327,6 +339,7 @@ export interface RootRouteChildren {
   TecnicoRoute: typeof TecnicoRoute
   TemporadaRoute: typeof TemporadaRoute
   TiendaRoute: typeof TiendaRoute
+  TrofeosRoute: typeof TrofeosRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -492,6 +505,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TiendaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/trofeos': {
+      id: '/trofeos'
+      path: '/trofeos'
+      fullPath: '/trofeos'
+      preLoaderRoute: typeof TrofeosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -519,6 +539,7 @@ const rootRouteChildren: RootRouteChildren = {
   TecnicoRoute: TecnicoRoute,
   TemporadaRoute: TemporadaRoute,
   TiendaRoute: TiendaRoute,
+  TrofeosRoute: TrofeosRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

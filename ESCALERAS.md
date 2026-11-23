@@ -369,11 +369,22 @@ El ascenso de cada filial lo decide ahora su posición real en esa liga (1º-2º
 - Cada ficha tiene **«Código de prueba»**: copia un QR de ejemplo al portapapeles y se puede canjear al momento desde `/recompensas`, sin salir del juego. Probado: `DEMO_TORRE` → «Torres: Clara Bermejo +9».
 - Para cambiar URLs, nombres o añadir arcades: `src/game/minigames.ts` (un objeto por minijuego).
 
+### Sala de trofeos (mapa RPG)
+
+Primer trozo del mapa RPG: **la sala de trofeos tiene ya su edificio y su pantalla**.
+
+- Edificio propio en el mapa (`src/assets/town/edificio-trofeos.png`, recortado con alfa), puerta clicable y entrada en el minimapa.
+- Pantalla `/trofeos`: contadores por tipo (ligas, ascensos, cantera, filiales, club), **vitrina con huecos** de 6 en 6 y filtro por tipo.
+- **Palmarés completo**: tabla temporada a temporada del primer equipo (categoría, puesto, puntos, qué pasó), histórico de la cantera y resumen de los filiales.
+- Nuevo tipo de trofeo `filial`: se gana al ser campeón de la liga de un filial.
+- Enlazada desde la Sede (mapa e interior) y desde la vitrina de la Sala de juego.
+
 ### Pendiente
 
 - **Formatos de copa** (grupos + eliminatorias) para Europa y Mundial: hoy son ligas normales.
 - **Simulación del mundo**: ya cubre las 15 categorías, pero sin grupos ni fases de copa en Europa/Mundial.
 - **Ojeador/secretario**: `scoutQuality` ya existe pero todavía no se muestra en la previa del rival.
+- **Mapa RPG**: siguiente paso tras la sala de trofeos → más instalaciones con escena propia (gimnasio, biblioteca, salón de actos) y el mapa más grande.
 - **Minijuegos**: el escaparate está completo; falta que los arcades emitan códigos con `fuerza` variable según el nivel superado (hoy el QR es fijo por app).
 - **Filiales**: solo se alinean a mano; falta simulación propia de la liga de cada filial.
 - **Rotación de bots entre temporadas**: ya cambian al cambiar el año, pero no hay un "mercado" de clubes que suba y baje.

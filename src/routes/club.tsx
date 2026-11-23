@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { GameLayout } from "@/components/game/Layout";
 import { useGame, useUserTeam } from "@/game/store";
@@ -73,7 +73,12 @@ function ClubRoom() {
       <section className="panel overflow-hidden">
         <div className="checker-strip h-1 w-full opacity-70" />
         <div className="p-6">
-          <h2 className="text-2xl">Vitrina de trofeos</h2>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-2xl">Vitrina de trofeos</h2>
+            <Link to="/trofeos" className="wood-sign px-3 py-1.5 text-xs font-semibold">
+              SALA DE TROFEOS →
+            </Link>
+          </div>
           <p className="text-sm text-muted-foreground">
             Cada título de liga, ascenso, campeonato de cantera o placa social ocupa su hueco en la vitrina.
           </p>

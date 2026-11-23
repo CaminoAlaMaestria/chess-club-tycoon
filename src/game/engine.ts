@@ -4,7 +4,9 @@ import {
   SKILL_LABEL,
   snapshotPlayer,
   PIECE_LABEL,
+  type BoardResult,
   type Fixture,
+  type Filial,
   type GameState,
   type MatchResult,
   type PieceKey,
@@ -18,6 +20,7 @@ import {
   type WorldLeague,
 } from "./types";
 import { clubIncome, fatigueRelief, moraleBonus, newClubHouse, trainingBonus } from "./club";
+import { CLUB_POOL_VALENCIANA, CLUB_POOLS, CLUBS_VERSION, makeBotClub, type TierId as PoolTierId } from "./clubs";
 import {
   autoTrainingCost,
   festivalLevelBonus,
@@ -27,6 +30,9 @@ import {
   filialMinRankLabel,
   makeStaffMarket,
   moraleStaffBonus,
+  moraleDropReduction,
+  formStaffBonus,
+  matchFatigueReduction,
   roleLabel,
   seniorTrainingBonus,
   staffWages,
@@ -74,77 +80,155 @@ export const DIVISIONS: Array<{ name: string; scope: string; level: number; priz
 ];
 
 export const START_DIVISION = DIVISIONS.length - 1;
-/** La liga de canteras se disputa siempre en categoría Promoción. */
-export const YOUTH_DIVISION_NAME = "Promoción (4 tableros)";
+/**
+ * Escaleras de competición (ver ESCALERAS.md).
+ *
+ * El juego empieza y se mueve en la escalera valenciana. Al ganar la última
+ * categoría de una escalera se sube a la siguiente; dentro de una escalera el
+ * ascenso/descenso funciona como siempre. Nunca se baja de escalera: si te va
+ * mal en el Campeonato de España, desciendes de categoría pero sigues en España.
+ *
+ * `division` en el estado es el índice DENTRO de la escalera actual, no global.
+ */
+export type TierId = "valenciana" | "espana" | "europa" | "mundial" | "campeones";
+
+export const TIERS: Array<{
+  id: TierId;
+  name: string;
+  scope: string;
+  /** Clubes que se reparten por categoría (8 por liga). */
+  pool: string;
+  divisions: Array<{ name: string; level: number; prize: number }>;
+}> = [
+  {
+    id: "valenciana",
+    name: "Liga Valenciana",
+    scope: "Autonómica",
+    pool: "valenciana",
+    divisions: [
+      { name: "Primera División Valenciana", level: 78, prize: 120000 },
+      { name: "División de Honor", level: 69, prize: 120000 },
+      { name: "Primera Autonómica", level: 63, prize: 85000 },
+      { name: "Segunda Autonómica", level: 57, prize: 60000 },
+      { name: "Primera Provincial", level: 51, prize: 42000 },
+      { name: "Segunda Provincial", level: 45, prize: 30000 },
+    ],
+  },
+  {
+    id: "espana",
+    name: "Campeonato de España",
+    scope: "Nacional",
+    pool: "espana",
+    divisions: [
+      { name: "División de Honor Nacional", level: 86, prize: 260000 },
+      { name: "Primera División Nacional", level: 82, prize: 200000 },
+      { name: "Segunda División Nacional", level: 78, prize: 150000 },
+      { name: "Tercera División Nacional", level: 74, prize: 110000 },
+    ],
+  },
+  {
+    id: "europa",
+    name: "Copa de Europa",
+    scope: "Europea",
+    pool: "europa",
+    divisions: [
+      { name: "Copa de Europa — Élite", level: 92, prize: 420000 },
+      { name: "Copa de Europa — Grupo A", level: 88, prize: 320000 },
+    ],
+  },
+  {
+    id: "mundial",
+    name: "Liga Mundial",
+    scope: "Mundial",
+    pool: "mundial",
+    divisions: [
+      { name: "Liga Mundial — Élite", level: 97, prize: 700000 },
+      { name: "Liga Mundial — Grupo A", level: 94, prize: 550000 },
+    ],
+  },
+  {
+    id: "campeones",
+    name: "Superliga de Campeones",
+    scope: "Mundial",
+    pool: "campeones",
+    divisions: [{ name: "Superliga de Campeones", level: 99, prize: 1200000 }],
+  },
+];
+
+export const START_TIER: TierId = "valenciana";
+
+/**
+ * Tamaño de liga por escalera. Más equipos = más jornadas y sitio para los
+ * clubes bot. La valenciana se queda en 8 (formato clásico de 14 jornadas);
+ * España en 10 para que los 32 clubes del pool no se repitan cada temporada.
+ */
+export const TIER_LIGA_SIZE: Record<TierId, number> = {
+  valenciana: 8,
+  espana: 10,
+  europa: 8,
+  mundial: 8,
+  campeones: 8,
+};
+
+export function leagueSize(tier?: string) {
+  return TIER_LIGA_SIZE[(tier ?? START_TIER) as TierId] ?? 8;
+}
+
+export function tierOf(id: TierId) {
+  return TIERS.find((t) => t.id === id) ?? TIERS[0]!;
+}
+
+/** Definición de la categoría actual (nombre, nivel y premio). */
+export function currentDivision(tier: TierId, division: number) {
+  const t = tierOf(tier);
+  return t.divisions[Math.max(0, Math.min(t.divisions.length - 1, division))]!;
+}
+
+/** Nombre de la categoría actual a partir del estado (tiene en cuenta la escalera). */
+export function stateDivisionName(state: { tier?: string; division: number }) {
+  return tierDivisionName((state.tier ?? START_TIER) as TierId, state.division);
+}
+
+/** Nombre legible de la categoría actual (dentro de una escalera). */
+export function tierDivisionName(tier: TierId, division: number) {
+  return currentDivision(tier, division).name;
+}
+
+/**
+ * La liga de canteras es una competición paralela: tiene su propia escalera,
+ * independiente de la del primer equipo. Sus rivales son academias juveniles,
+ * no los clubes senior, y el equipo juvenil asciende y desciende por lo que
+ * hace en su propia liga.
+ */
+export const YOUTH_DIVISIONS = [
+  "Liga de Honor Juvenil",
+  "Liga Autonómica Juvenil",
+  "Liga Preferente Juvenil",
+  "Promoción (4 tableros)",
+] as const;
+
+export const YOUTH_START_DIVISION = YOUTH_DIVISIONS.length - 1;
+
+/** Nombre de la categoría juvenil, tolerante con índices fuera de rango. */
+export function youthDivisionName(i: number) {
+  return YOUTH_DIVISIONS[Math.max(0, Math.min(YOUTH_DIVISIONS.length - 1, i))] ?? YOUTH_DIVISIONS[0]!;
+}
+
+/** Se mantiene el nombre antiguo por compatibilidad con las vistas. */
+export const YOUTH_DIVISION_NAME = YOUTH_DIVISIONS[YOUTH_START_DIVISION];
 
 export function divisionName(i: number) {
   return DIVISIONS[Math.max(0, Math.min(DIVISIONS.length - 1, i))]!.name;
 }
 
-/** Clubes inspirados en los equipos de la Comunitat Valenciana. */
-const CLUB_POOL: Array<[string, string, string]> = [
-  ["Club Escacs Alaquàs", "ALQ", "Alaquàs"],
-  ["Escacs Aldaia", "ALD", "Aldaia"],
-  ["Ajedrez Alzira", "ALZ", "Alzira"],
-  ["Andreu Paterna", "AND", "Paterna"],
-  ["Ateneu Marítim", "ATM", "València"],
-  ["Alfil Castellonense", "AFC", "Castelló"],
-  ["Escacs Benetússer", "BEN", "Benetússer"],
-  ["Club Ajedrez Benifaió", "BNF", "Benifaió"],
-  ["Escacs Burjassot", "BUR", "Burjassot"],
-  ["Capablanca Cullera", "CAP", "Cullera"],
-  ["Escacs Carcaixent", "CAR", "Carcaixent"],
-  ["Camp de Morvedre", "CMV", "Sagunt"],
-  ["Chaturanga Xàtiva", "CHT", "Xàtiva"],
-  ["Escacs Cheste", "CHE", "Cheste"],
-  ["Círculo Mercantil", "CIM", "València"],
-  ["Ciutat Vella", "CIV", "València"],
-  ["Escacs Albal", "ALB", "Albal"],
-  ["Escacs Massanassa", "MAS", "Massanassa"],
-  ["Almussafes 64", "ALM", "Almussafes"],
-  ["Dama Roja", "DRO", "València"],
-  ["Dama Negra", "DNE", "Alacant"],
-  ["El Drac Negre", "DRN", "Gandia"],
-  ["Enric Valor", "ENV", "Alacant"],
-  ["Escacs Algemesí", "ALG", "Algemesí"],
-  ["Escacs l'Olleria", "OLL", "l'Olleria"],
-  ["Ajedrez Novelda", "NOV", "Novelda"],
-  ["Ribera Baixa", "RBX", "Sueca"],
-  ["Escola d'Escacs Castelló", "ECS", "Castelló"],
-  ["EVA Manises", "EVA", "Manises"],
-  ["Foment Gandia", "FGA", "Gandia"],
-  ["Gambit Benimaclet", "GBM", "València"],
-  ["Escacs Ibi", "IBI", "Ibi"],
-  ["Jaque Mate Elx", "JME", "Elx"],
-  ["Escacs Alberic", "ABR", "Alberic"],
-  ["La Vila Joiosa", "LVJ", "La Vila"],
-  ["Escacs Meliana", "MEL", "Meliana"],
-  ["Escacs Mislata", "MIS", "Mislata"],
-  ["Escacs Moncada", "MON", "Moncada"],
-  ["Monteolivete", "MOL", "València"],
-  ["Escacs Oliva", "OLI", "Oliva"],
-  ["Primitiva Xàtiva", "PXA", "Xàtiva"],
-  ["Rafa Bayarri", "RBY", "València"],
-  ["Escacs Sueca", "SUE", "Sueca"],
-  ["Tabiya Alcoi", "TAB", "Alcoi"],
-  ["Tauler Santapoler", "TSP", "Santa Pola"],
-  ["Escacs Utiel", "UTI", "Utiel"],
-  ["Vila-real 64", "VLR", "Vila-real"],
-  ["Escacs Villena", "VIL", "Villena"],
-  ["Voltors Xàbia", "VOX", "Xàbia"],
-  ["Zugzwang Silla", "ZUG", "Silla"],
-  ["Salt del Cavall", "SDC", "Alacant"],
-  ["Jove Puçol", "JPU", "Puçol"],
-  ["Ruy López d'Elda", "RLE", "Elda"],
-  ["Escacs Borriana", "BOR", "Borriana"],
-  ["Talaia Altea", "TAL", "Altea"],
-  ["Camp de Túria", "CTU", "Llíria"],
-  ["Fast Carlet", "FCA", "Carlet"],
-  ["Arturo Pomar", "APO", "Alacant"],
-  ["El Campello Escacs", "CAM", "El Campello"],
-  ["Escacs Riba-roja", "RIB", "Riba-roja"],
-];
-
+/**
+ * Pool de clubes de la escalera actual. De momento solo la valenciana está
+ * conectada; las demás escaleras ya existen en `clubs.ts` y se irán activando
+ * en las siguientes fases (ver ESCALERAS.md).
+ */
+export function clubPoolFor(tier: PoolTierId = "valenciana") {
+  return CLUB_POOLS[tier] ?? CLUB_POOL_VALENCIANA;
+}
 
 const COMBOS = [
   "Dama + Caballo mortífero",
@@ -236,23 +320,194 @@ function makeTeam(
   };
 }
 
+/** Academias rivales de la liga de cantera (8 equipos, uno es el del jugador). */
+export function makeYouthRivals(youthDivision: number, seasonTag: number, tier: PoolTierId = "valenciana"): Team[] {
+  const level = DIVISIONS[Math.max(0, Math.min(DIVISIONS.length - 1, youthDivision))]!.level;
+  const pool = [...clubPoolFor(tier)].sort(() => rnd() - 0.5).slice(0, 7);
+  return pool.map((entry, i) => {
+    const team = makeTeam(`y${seasonTag}-${i}`, entry, level + ri(-5, 4), false);
+    team.name = `${entry[0]} · cantera`;
+    team.youth = makeYouth(6, Math.max(30, level - 14));
+    return team;
+  });
+}
+
+/** Tamaño de las ligas de filiales (7 rivales + tu filial). */
+export const FILIAL_LEAGUE_SIZE = 8;
+
+/**
+ * Los ocho equipos de la liga de un filial: el propio filial (con la plantilla
+ * que puede alinear, del ranking mínimo hacia abajo) y sus siete rivales.
+ */
+export function filialTeamsOf(state: GameState, f: Filial): Team[] {
+  if (!f.rivals || f.rivals.length === 0) f.rivals = makeFilialRivals(f, state.season);
+  const club = state.teams.find((t) => t.isUser);
+  const own = ensureFilialSquad(f);
+  const eligible = club ? filialEligible(state, f.letter) : [];
+  const squad = [...eligible, ...own];
+  const mine: Team = {
+    id: `f${f.letter}`,
+    name: `${club?.name ?? "Tu club"} ${f.letter}`,
+    short: `${club?.short ?? "TÚ"}${f.letter}`,
+    city: club?.city ?? "",
+    isUser: true,
+    players: squad.slice(0, MAX_SQUAD),
+    youth: [],
+    budget: 0,
+  };
+  return [mine, ...f.rivals];
+}
+
+/**
+ * Genera los siete rivales de la liga de un filial.
+ *
+ * El nivel sale de la categoría del filial en la escalera global, así que un
+ * filial en Primera Autonómica se mide a clubes de ese nivel y uno en Tercera
+ * Nacional a clubes más fuertes.
+ */
+export function makeFilialRivals(f: Filial, seasonTag: number, avoid: string[] = []): Team[] {
+  const slot = ladderSlot(ladderIndex(f.tier as TierId, f.division));
+  const level = TIERS.find((t) => t.id === slot.tier)?.divisions[slot.division]?.level ?? 60;
+  const used = new Set(avoid.map((n) => n.toLowerCase()));
+  const pool = [...(CLUB_POOLS[slot.tier as PoolTierId] ?? CLUB_POOL_VALENCIANA)]
+    .filter((e) => !used.has(e[0].toLowerCase()))
+    .sort(() => rnd() - 0.5)
+    .slice(0, 5);
+  const teams: Team[] = pool.map((entry, i) => {
+    const t = makeTeam(`fr${f.letter}-${seasonTag}-${i}`, entry, level + ri(-5, 4), false);
+    return t;
+  });
+  while (teams.length < FILIAL_LEAGUE_SIZE - 1) {
+    const i = teams.length;
+    const bot = makeBotClub(seasonTag + i * 31 + f.letter.charCodeAt(0));
+    const t = makeTeam(`fr${f.letter}-${seasonTag}-${i}`, bot, level + ri(-7, 3), false);
+    t.isBot = true;
+    teams.push(t);
+  }
+  return teams;
+}
+
+/** Nivel de juego de la categoría en la que está un filial. */
+export function filialLevel(f: Filial): number {
+  const slot = ladderSlot(ladderIndex(f.tier as TierId, f.division));
+  return TIERS.find((t) => t.id === slot.tier)?.divisions[slot.division]?.level ?? 45;
+}
+
+/** Rellena la plantilla propia del filial (jóvenes del club) si le falta gente. */
+export function ensureFilialSquad(f: Filial) {
+  const level = Math.max(24, filialLevel(f) + 2);
+  if (!f.squad || f.squad.length < 5) {
+    f.squad = makeYouth(5, level);
+    f.squad.forEach((p) => {
+      p.contractYears = 3;
+    });
+  }
+  return f.squad;
+}
+
+/** Crea (o rehace) la liga de un filial para la temporada actual. */
+export function resetFilialLeague(state: GameState, f: Filial) {
+  // nombres ya ocupados por el primer equipo, la cantera y los demás filiales
+  const taken = [
+    ...state.teams.map((t) => t.name),
+    ...(state.youthRivals ?? []).map((t) => t.name.replace(/ · cantera$/, "")),
+    ...state.filiales.filter((o) => o.id !== f.id).flatMap((o) => (o.rivals ?? []).map((t) => t.name)),
+  ];
+  delete f.squad;
+  f.rivals = makeFilialRivals(f, state.season, taken);
+  f.fixtures = makeFixtures([{ id: `f${f.letter}` } as never, ...f.rivals] as never);
+  f.results = [];
+  f.played = 0;
+  f.won = 0;
+  f.drawn = 0;
+  f.lost = 0;
+  f.pts = 0;
+  f.rivalPts = f.rivals.map(() => 0);
+}
+
+/** Clasificación de la liga de un filial. */
+export function filialStandings(state: GameState, f: Filial): TableRow[] {
+  return tableFor(filialTeamsOf(state, f), f.results ?? []);
+}
+
+/** Los ocho equipos de la liga de cantera, con el del jugador en primer lugar. */
+export function youthTeamsOf(state: GameState): Team[] {
+  const club = state.teams.find((t) => t.isUser);
+  if (!club) return state.youthRivals ?? [];
+  const mine: Team = {
+    id: "y0",
+    name: `${club.name} · cantera`,
+    short: club.short,
+    city: club.city,
+    isUser: true,
+    players: [],
+    youth: club.youth,
+    budget: 0,
+  };
+  return [mine, ...(state.youthRivals ?? [])];
+}
+
 /** Genera los 7 rivales de una categoría (el usuario ocupa la octava plaza). */
-export function makeRivals(division: number, seasonTag: number): Team[] {
+/**
+ * Genera los 7 rivales de la categoría.
+ *
+ * Se toman clubes del pool de la escalera y, si no hay suficientes, se rellena
+ * con clubes bot. Así la liga siempre tiene 8 equipos aunque el pool se quede
+ * corto, y cada temporada la composición cambia (rotan los bots).
+ *
+ * @param seasonTag semilla de la temporada: cambiando el año cambian los bots
+ */
+export function makeRivals(division: number, seasonTag: number, tier: PoolTierId = "valenciana"): Team[] {
   const level = DIVISIONS[Math.max(0, Math.min(DIVISIONS.length - 1, division))]!.level;
-  const pool = [...CLUB_POOL].sort(() => rnd() - 0.5).slice(0, 7);
-  return pool.map((entry, i) => makeTeam(`r${seasonTag}-${i}`, entry, level + ri(-4, 5), false));
+  const slots = Math.max(3, leagueSize(tier) - 1);
+  const pool = [...clubPoolFor(tier)].sort(() => rnd() - 0.5);
+  // deja siempre algún bot para que la liga cambie cada temporada
+  const humans = Math.min(pool.length, Math.max(3, slots - 1));
+  const human = pool.slice(0, humans);
+  const rivals = human.map((entry, i) => makeTeam(`r${seasonTag}-${i}`, entry, level + ri(-4, 5), false));
+  // huecos hasta el tamaño de liga → clubes bot
+  for (let i = rivals.length; i < slots; i++) {
+    const bot = makeBotClub(seasonTag + division * 100 + i);
+    const team = makeTeam(`b${seasonTag}-${i}`, bot, level + ri(-6, 3), false);
+    team.isBot = true;
+    rivals.push(team);
+  }
+  return rivals;
 }
 
 /** Resto de categorías del juego: 8 clubes por división, simuladas cada jornada. */
-export function makeWorld(userDivision: number, seasonTag: number): WorldLeague[] {
-  return DIVISIONS.map((_, division) => division)
-    .filter((division) => division !== userDivision)
-    .map((division) => {
-      const level = DIVISIONS[division]!.level;
-      const pool = [...CLUB_POOL].sort(() => rnd() - 0.5).slice(0, 8);
-      const teams = pool.map((entry, i) => makeTeam(`w${seasonTag}-${division}-${i}`, entry, level + ri(-4, 5), false));
-      return { division, teams, fixtures: makeFixtures(teams), results: [] as MatchResult[] };
-    });
+/**
+ * Resto del mundo: todas las categorías de todas las escaleras menos la del
+ * primer equipo. Así la pantalla «Todas las ligas» cubre la escalera completa
+ * desde Segunda Provincial hasta la Superliga de Campeones.
+ */
+export function makeWorld(userTierId: string, userDivision: number, seasonTag: number): WorldLeague[] {
+  const leagues: WorldLeague[] = [];
+  const slots = ladderSlots();
+  slots.forEach((slot, index) => {
+    if (slot.tier === userTierId && slot.division === userDivision) return;
+    if (index === slots.length - 1 && slot.tier === userTierId) return;
+    const tier = TIERS.find((t) => t.id === slot.tier)!;
+    const level = tier.divisions[slot.division]!.level;
+    const size = leagueSize(slot.tier);
+    const pool = [...clubPoolFor(slot.tier as PoolTierId)].sort(() => rnd() - 0.5);
+    // el club de la escalera/grupo no puede repetirse entre categorías
+    const teams = pool
+      .slice(0, Math.max(3, size - 1))
+      .map((entry, i) => makeTeam(`w${seasonTag}-${slot.tier}-${slot.division}-${i}`, entry, level + ri(-4, 5), false));
+    for (let i = teams.length; i < size; i++) {
+      const team = makeTeam(
+        `wb${seasonTag}-${slot.tier}-${slot.division}-${i}`,
+        makeBotClub(seasonTag + index * 37 + i),
+        level + ri(-6, 3),
+        false,
+      );
+      team.isBot = true;
+      teams.push(team);
+    }
+    leagues.push({ tier: slot.tier, division: slot.division, teams, fixtures: makeFixtures(teams), results: [] });
+  });
+  return leagues;
 }
 
 
@@ -336,6 +591,66 @@ export function nextFilialCost(s: WithFiliales) {
   return FILIAL_COST[filialCount(s)] ?? null;
 }
 
+/** Todas las categorías del juego en una sola lista, de la mejor a la peor. */
+export function ladderSlots(): Array<{ tier: TierId; division: number }> {
+  // Ojo con el orden: TIERS va de la escalera más baja a la más alta, pero la
+  // escalera global se indexa al revés (0 = Superliga, el último = Segunda
+  // Provincial). Así "índice mayor" siempre significa "categoría peor".
+  return [...TIERS].reverse().flatMap((t) => t.divisions.map((_, division) => ({ tier: t.id, division })));
+}
+
+/** Posición de una categoría en la escalera global (0 = Superliga). */
+export function ladderIndex(tier: string, division: number) {
+  const slots = ladderSlots();
+  const i = slots.findIndex((x) => x.tier === tier && x.division === division);
+  return i < 0 ? slots.length - 1 : i;
+}
+
+/** Categoría que ocupa una posición de la escalera global. */
+export function ladderSlot(index: number) {
+  const slots = ladderSlots();
+  return slots[Math.max(0, Math.min(slots.length - 1, index))]!;
+}
+
+/** Escalera del primer equipo. */
+export function userTier(state: { tier?: string }) {
+  return (state.tier ?? START_TIER) as TierId;
+}
+
+/**
+ * Escaleras por debajo de una dada, de la más cercana a la más lejana.
+ * La B y la C pueden bajar de escalera; el primer equipo nunca.
+ */
+function tiersBelow(id: TierId): TierId[] {
+  const i = TIERS.findIndex((t) => t.id === id);
+  return TIERS.slice(0, Math.max(0, i)).map((t) => t.id).reverse();
+}
+
+/**
+ * Posición inicial de un filial: siempre por debajo del primer equipo.
+ * Regla del club: un filial nunca puede jugar en la misma categoría que el
+ * equipo superior ni por encima. Si el primer equipo está en la máxima
+ * escalera, el filial entra en la máxima categoría de la escalera inferior.
+ */
+export function filialStartSlot(state: GameState, index: number) {
+  // Siempre al menos una categoría por debajo del primer equipo, y cada filial
+  // una más abajo que el anterior (B por encima de C, C por encima de D).
+  const slot = ladderSlot(ladderIndex(userTier(state), state.division) + 1 + index);
+  return { tier: slot.tier as TierId, division: slot.division };
+}
+
+/** Techo de un filial: nunca la categoría del primer equipo ni por encima. */
+export function filialCeiling(state: GameState, index: number) {
+  return filialStartSlot(state, index);
+}
+
+/** Nombre de la categoría de un filial, con su escalera si no es la del primer equipo. */
+export function filialDivisionLabel(state: GameState, f: { tier?: string; division: number }) {
+  const tier = (f.tier ?? userTier(state)) as TierId;
+  const name = tierDivisionName(tier, f.division);
+  return tier === userTier(state) ? name : `${name} (${tierOf(tier).name})`;
+}
+
 /** Crea el siguiente filial del club (B, C o D). */
 export function createFilial(state: GameState): GameState {
   const s: GameState = structuredClone(state);
@@ -346,10 +661,12 @@ export function createFilial(state: GameState): GameState {
   const club = s.teams.find((t) => t.isUser)!;
   if (club.budget < cost) return state;
   club.budget -= cost;
+  const slot = filialStartSlot(s, n);
   s.filiales.push({
     id: `fil-${letter}`,
     letter,
-    division: Math.min(DIVISIONS.length - 1, s.division + 1 + n),
+    tier: slot.tier,
+    division: slot.division,
     played: 0,
     won: 0,
     drawn: 0,
@@ -357,7 +674,9 @@ export function createFilial(state: GameState): GameState {
     pts: 0,
     rivalPts: Array.from({ length: 7 }, () => 0),
   });
-  const msg = `${club.name} "${letter}" inscrito en ${divisionName(Math.min(DIVISIONS.length - 1, s.division + 1 + n))} por ${cost.toLocaleString("es-ES")} €: +${FILIAL_SQUAD_SLOTS} plazas de plantilla y +${FILIAL_YOUTH_SLOTS} de cantera.`;
+  const created = s.filiales[s.filiales.length - 1]!;
+  resetFilialLeague(s, created);
+  const msg = `${club.name} "${letter}" inscrito en ${filialDivisionLabel(s, created)} por ${cost.toLocaleString("es-ES")} €: +${FILIAL_SQUAD_SLOTS} plazas de plantilla y +${FILIAL_YOUTH_SLOTS} de cantera.`;
   s.news = [msg, ...s.news].slice(0, 25);
   return s;
 }
@@ -569,18 +888,45 @@ export function startNewSeason(state: GameState): GameState {
   const table = standings(s);
   const idx = table.findIndex((r) => r.team.id === club.id);
   const pos = idx + 1;
+  const tier = tierOf((s.tier ?? START_TIER) as TierId);
+  const divs = tier.divisions.length;
   const oldDivision = s.division;
+  // copia para el palmarés, antes de mover nada
+  const tierNameSnapshot = tier.name;
+  const divisionSnapshot = tier.divisions[Math.max(0, Math.min(divs - 1, oldDivision))]!.name;
   let movement = "Continúa en la misma categoría.";
+  let tierUp = false;
+
   if (pos > 0) {
     if (pos <= 2 && s.division > 0) {
       s.division -= 1;
-      movement = `¡Ascenso a ${divisionName(s.division)}!`;
-    } else if (pos >= 7 && s.division < DIVISIONS.length - 1) {
+      movement = `¡Ascenso a ${tierDivisionName(tier.id, s.division)}!`;
+    } else if (pos <= 2 && s.division === 0) {
+      // campeón de la última categoría: se sube de escalera si queda alguna
+      const nextTier = TIERS[TIERS.findIndex((t) => t.id === tier.id) + 1];
+      if (nextTier) {
+        s.tier = nextTier.id;
+        // se entra por la categoría más baja de la nueva escalera
+        s.division = nextTier.divisions.length - 1;
+        tierUp = true;
+        movement = `¡Campeón! Subes a ${nextTier.name} (${tierDivisionName(nextTier.id, s.division)}).`;
+      } else {
+        movement = "¡Campeón de la Superliga de Campeones! No hay nada por encima.";
+      }
+    } else if (pos >= leagueSize(tier.id) - 1 && s.division < divs - 1) {
       s.division += 1;
-      movement = `Descenso a ${divisionName(s.division)}.`;
+      movement = `Descenso a ${tierDivisionName(tier.id, s.division)}.`;
     }
     s.palmares = [
-      { season: s.season, position: pos, points: table[idx]!.pts, division: oldDivision, movement },
+      {
+        season: s.season,
+        position: pos,
+        points: table[idx]!.pts,
+        division: oldDivision,
+        movement,
+        tier: tierNameSnapshot,
+        divisionName: divisionSnapshot,
+      },
       ...(s.palmares ?? []),
     ].slice(0, 20);
     if (pos === 1) {
@@ -588,20 +934,33 @@ export function startNewSeason(state: GameState): GameState {
         {
           id: `t-liga-${s.season}`,
           season: s.season,
-          title: `Campeón de ${divisionName(oldDivision)}`,
-          detail: `${club.name} gana la liga con ${table[idx]!.pts} puntos.`,
-          icon: "🏆",
+          title: `Campeón de ${divisionSnapshot}`,
+          detail: `${club.name} gana ${divisionSnapshot} con ${table[idx]!.pts} puntos.`,
+          icon: tier.id === "valenciana" ? "🏆" : tier.id === "espana" ? "🇪🇸" : tier.id === "europa" ? "⭐" : "🌍",
           kind: "liga" as const,
         },
         ...s.club.trophies,
       ].slice(0, 40);
     }
-    if (movement.startsWith("¡Ascenso")) {
+    if (tierUp) {
+      s.club.trophies = [
+        {
+          id: `t-tier-${s.season}`,
+          season: s.season,
+          title: `Salto a ${TIERS.find((t) => t.id === s.tier)?.name ?? s.tier}`,
+          detail: `Temporada ${s.season}: el club asciende de ${tierNameSnapshot}.`,
+          icon: "🎖",
+          kind: "ascenso" as const,
+        },
+        ...s.club.trophies,
+      ].slice(0, 40);
+    }
+    if (movement.startsWith("¡Ascenso") && !tierUp) {
       s.club.trophies = [
         {
           id: `t-asc-${s.season}`,
           season: s.season,
-          title: `Ascenso a ${divisionName(s.division)}`,
+          title: `Ascenso a ${tierDivisionName(tier.id, s.division)}`,
           detail: `Temporada ${s.season}: el club sube de categoría.`,
           icon: "🎖",
           kind: "ascenso" as const,
@@ -609,13 +968,13 @@ export function startNewSeason(state: GameState): GameState {
         ...s.club.trophies,
       ].slice(0, 40);
     }
-    const youthTable = standings(s, "youth");
-    if (youthTable[0]?.team.id === club.id) {
+    const youthRank = tableFor(youthTeamsOf(s), s.youthResults);
+    if (youthRank[0]?.team.id === "y0") {
       s.club.trophies = [
         {
           id: `t-cantera-${s.season}`,
           season: s.season,
-          title: `Campeón de ${YOUTH_DIVISION_NAME}`,
+          title: `Campeón de ${youthDivisionName(s.youthDivision ?? YOUTH_START_DIVISION)}`,
           detail: `La cantera gana su liga en la temporada ${s.season}.`,
           icon: "🥇",
           kind: "cantera" as const,
@@ -639,7 +998,10 @@ export function startNewSeason(state: GameState): GameState {
   }
 
   // premio en metálico por categoría y clasificación
-  const prize = Math.round(DIVISIONS[oldDivision]!.prize * (pos ? (9 - pos) / 8 : 0.4));
+  const prize = Math.round(
+    tier.divisions[Math.max(0, Math.min(divs - 1, oldDivision))]!.prize *
+      (pos ? (leagueSize(tier.id) + 1 - pos) / leagueSize(tier.id) : 0.4),
+  );
   club.budget += prize;
 
   s.season += 1;
@@ -649,40 +1011,81 @@ export function startNewSeason(state: GameState): GameState {
   s.youthResults = [];
 
   // rivales nuevos acordes a la categoría
-  const rivals = makeRivals(s.division, s.season);
+  const rivals = makeRivals(s.division, s.season, (s.tier ?? START_TIER) as TierId);
   s.teams = [club, ...rivals];
   rivals.forEach((t) => [...t.players, ...t.youth].forEach((p) => (s.training[p.id] = "medioJuego")));
 
   s.fixtures = makeFixtures(s.teams);
-  s.youthFixtures = makeFixtures(s.teams);
+  // la cantera tiene su propia escalera: sube y baja por lo que hace en la suya
+  const youthTable = tableFor(youthTeamsOf(s), s.youthResults);
+  const youthPos = youthTable.findIndex((r) => r.team.id === "y0") + 1;
+  const oldYouthDiv = s.youthDivision ?? YOUTH_START_DIVISION;
+  let youthMove = "la cantera sigue en la misma categoría.";
+  if (youthPos > 0) {
+    if (youthPos <= 2 && oldYouthDiv > 0) {
+      s.youthDivision = oldYouthDiv - 1;
+      youthMove = `la cantera asciende a ${youthDivisionName(s.youthDivision)}.`;
+    } else if (youthPos >= 7 && oldYouthDiv < YOUTH_DIVISIONS.length - 1) {
+      s.youthDivision = oldYouthDiv + 1;
+      youthMove = `la cantera desciende a ${youthDivisionName(s.youthDivision)}.`;
+    } else if (youthPos === 1) {
+      youthMove = "la cantera se proclama campeona de su liga.";
+    }
+  }
+  s.youthPalmares = [
+    { season: s.season, position: youthPos || 8, division: oldYouthDiv, movement: youthMove },
+    ...(s.youthPalmares ?? []),
+  ].slice(0, 20);
+  s.youthRivals = makeYouthRivals(s.youthDivision ?? YOUTH_START_DIVISION, s.season);
+  s.youthFixtures = makeFixtures([{ id: "y0" } as never, ...s.youthRivals] as never);
   s.preseason = makePreseason();
   s.club.eventsHeld = 0;
   s.club.grantsClaimed = [];
-  s.world = makeWorld(s.division, s.season);
-  // los filiales sólo ascienden si acaban entre los dos primeros de su liga
-  s.filiales.forEach((f) => {
+  s.world = makeWorld(userTier(s), s.division, s.season);
+  // Filiales: ascienden si acaban entre los dos primeros, descienden si acaban
+  // entre los dos últimos, y NUNCA pueden jugar en la categoría del primer
+  // equipo ni por encima. Se resuelven de arriba abajo (B, C, D) para que cada
+  // uno tenga que quedar estrictamente por debajo del anterior.
+  const userSlot = ladderIndex(userTier(s), s.division);
+  let previousSlot = userSlot; // el "escalón" que no pueden alcanzar
+  const usedSlots = new Set<number>();
+  s.filiales.forEach((f, fi) => {
+    if (!f.tier) f.tier = START_TIER;
     if (!f.rivalPts || f.rivalPts.length !== 7) f.rivalPts = Array.from({ length: 7 }, () => 0);
     const pos = f.rivalPts.filter((pts) => pts > f.pts).length + 1;
+    let slot = ladderIndex(f.tier as TierId, f.division);
+    const before = filialDivisionLabel(s, f);
     let move: string;
-    if (pos <= 2 && f.division > s.division + 1) {
-      f.division -= 1;
-      move = `acaba ${pos}º y asciende a ${divisionName(f.division)}`;
-    } else if (pos <= 2) {
-      move = `acaba ${pos}º, pero no puede subir por encima del primer equipo`;
-    } else if (pos >= 7 && f.division < DIVISIONS.length - 1) {
-      f.division += 1;
-      move = `acaba ${pos}º y desciende a ${divisionName(f.division)}`;
-    } else {
-      move = `acaba ${pos}º y sigue en ${divisionName(f.division)}`;
+
+    if (pos <= 2) {
+      slot = Math.max(0, slot - 1);
+    } else if (pos >= 7) {
+      slot = Math.min(ladderSlots().length - 1, slot + 1);
     }
-    f.division = Math.max(s.division + 1, Math.min(DIVISIONS.length - 1, f.division));
+
+    // Suelo: estrictamente por debajo del escalón anterior (primer equipo o el
+    // filial de arriba) y sin repetir la categoría de otro filial.
+    const minSlot = previousSlot + 1;
+    const wanted = Math.max(minSlot, slot);
+    while (usedSlots.has(wanted) && wanted < ladderSlots().length - 1) slot = wanted + 1;
+    const final = Math.max(minSlot, Math.min(ladderSlots().length - 1, wanted));
+    const target = ladderSlot(final);
+    const changed = final !== ladderIndex(f.tier as TierId, f.division);
+    f.tier = target.tier;
+    f.division = target.division;
+    usedSlots.add(final);
+    previousSlot = final;
+
+    if (pos <= 2 && changed) move = `acaba ${pos}º y asciende a ${filialDivisionLabel(s, f)}`;
+    else if (pos <= 2) move = `acaba ${pos}º, pero no puede subir más: el primer equipo está por encima`;
+    else if (pos >= 7 && changed) move = `acaba ${pos}º y desciende a ${filialDivisionLabel(s, f)}`;
+    else if (changed) move = `acaba ${pos}º y pasa a ${filialDivisionLabel(s, f)}`;
+    else move = `acaba ${pos}º y sigue en ${filialDivisionLabel(s, f)}`;
+    if (changed && before !== filialDivisionLabel(s, f)) move += ` (antes en ${before})`;
+
     s.news.unshift(`Equipo ${f.letter}: ${move}.`);
-    f.played = 0;
-    f.won = 0;
-    f.drawn = 0;
-    f.lost = 0;
-    f.pts = 0;
-    f.rivalPts = Array.from({ length: 7 }, () => 0);
+    // nueva temporada: nuevos rivales de su categoría y calendario nuevo
+    resetFilialLeague(s, f);
   });
   [club].forEach((t) => {
     [...t.players, ...t.youth].forEach((p) => (p.seasonStart = snapshotPlayer(p)));
@@ -773,13 +1176,14 @@ export function startNewSeason(state: GameState): GameState {
   s.market = makeFreeAgents(8, Math.max(45, DIVISIONS[s.division]!.level - 4));
   s.campaign = newCampaign(1, club);
   s.news = [
-    `Temporada ${s.season} en ${divisionName(s.division)}. ${movement} Premio de la temporada anterior: +${prize.toLocaleString("es-ES")} €.`,
+    `Temporada ${s.season} en ${stateDivisionName(s)}. ${movement} Premio de la temporada anterior: +${prize.toLocaleString("es-ES")} €.`,
     ...s.news,
   ].slice(0, 25);
   return s;
 }
 
 export function newGame(clubName: string, managerName: string): GameState {
+  // (la versión del catálogo de clubes se sella aquí para poder migrar luego)
   setSeed(Date.now() % 100000);
   const division = START_DIVISION;
   const rivals = makeRivals(division, 2026);
@@ -788,7 +1192,10 @@ export function newGame(clubName: string, managerName: string): GameState {
   const teams = [user, ...rivals];
   const training: Record<string, TrainingKey> = {};
   teams.forEach((t) => [...t.players, ...t.youth].forEach((p) => (training[p.id] = "medioJuego")));
+  const youthRivals = makeYouthRivals(YOUTH_START_DIVISION, 2026);
   return {
+    clubsVersion: CLUBS_VERSION,
+    tier: START_TIER,
     clubName,
     managerName,
     season: 2026,
@@ -803,7 +1210,9 @@ export function newGame(clubName: string, managerName: string): GameState {
     training,
     lineup: user.players.slice(0, BOARDS).map((p) => p.id),
     market: makeFreeAgents(8, DIVISIONS[division]!.level - 4),
-    youthFixtures: makeFixtures(teams),
+    youthDivision: YOUTH_START_DIVISION,
+    youthRivals,
+    youthFixtures: makeFixtures([{ id: "y0" } as never, ...youthRivals] as never),
     youthResults: [],
     campaign: newCampaign(1, user),
     palmares: [],
@@ -814,7 +1223,7 @@ export function newGame(clubName: string, managerName: string): GameState {
     staffMarket: makeStaffMarket(),
     staffContracts: {},
     autoTraining: false,
-    world: makeWorld(division, 2026),
+    world: makeWorld(START_TIER, division, 2026),
     news: [
       `${managerName} toma las riendas de ${clubName}. Comienza la Interclubs 2026 en ${divisionName(division)}.`,
     ],
@@ -899,6 +1308,86 @@ export function drawAccepted(mine: Player, rival: Player, eval_: number) {
   return edge < 3 || rival.fatigue > 65;
 }
 
+/**
+ * Jornada de la liga de un filial.
+ *
+ * Antes esto era un sorteo con puntos de rivales inventados. Ahora se juegan
+ * los cuatro enfrentamientos de la jornada de su categoría, tablero a tablero.
+ * El filial alinea a los jugadores que le tocan por ranking (del mínimo de su
+ * letra hacia abajo, sin los citados con el primer equipo). Si le falta gente,
+ * los tableros vacíos se pierden: puede jugar con menos de cuatro.
+ */
+export function simularJornadaFilial(state: GameState, f: Filial) {
+  if (!f.rivals || f.rivals.length !== FILIAL_LEAGUE_SIZE - 1 || !f.fixtures || f.fixtures.length === 0) {
+    resetFilialLeague(state, f);
+  }
+  const teams = filialTeamsOf(state, f);
+  const byId = new Map(teams.map((t) => [t.id, t]));
+  const mine = teams[0]!;
+  const roundFixtures = (f.fixtures ?? []).filter((x) => x.round === state.round);
+  if (roundFixtures.length === 0) return;
+  if (!f.results) f.results = [];
+
+  for (const fixture of roundFixtures) {
+    const home = byId.get(fixture.homeId)!;
+    const away = byId.get(fixture.awayId)!;
+    const isMine = home.id === mine.id || away.id === mine.id;
+    const hLine = rivalLineup(home).slice(0, BOARDS);
+    const aLine = rivalLineup(away).slice(0, BOARDS);
+    const boards: BoardResult[] = [];
+    let hs = 0;
+    for (let b = 0; b < BOARDS; b++) {
+      const hp = hLine[b];
+      const ap = aLine[b];
+      // tablero vacío = derrota automática de quien no tiene jugador
+      if (!hp || !ap) {
+        const score = hp ? 1 : 0;
+        hs += score;
+        boards.push({
+          board: b + 1,
+          homePlayer: hp?.name ?? "sin jugador",
+          awayPlayer: ap?.name ?? "sin jugador",
+          score,
+          story: "El tablero se quedó vacío: incomparecencia.",
+        });
+        continue;
+      }
+      const res = simulateBoard(hp, ap, b + 1);
+      hs += res.score;
+      boards.push(res);
+      if (isMine) {
+        [hp, ap].forEach((p) => {
+          if (!teams[0]!.players.includes(p)) return;
+          p.played += 1;
+          const load = 10 + Math.max(0, 60 - p.skills.resistencia) * 0.15;
+          p.fatigue = Math.min(100, p.fatigue + load * (1 - matchFatigueReduction(state)));
+        });
+      }
+    }
+    f.results.push({
+      round: state.round,
+      homeId: home.id,
+      awayId: away.id,
+      homeScore: hs,
+      awayScore: BOARDS - hs,
+      boards,
+    });
+    if (home.id === mine.id) {
+      if (hs > BOARDS - hs) { f.won += 1; f.pts += 3; }
+      else if (hs === BOARDS - hs) { f.drawn += 1; f.pts += 1; }
+      else f.lost += 1;
+    } else if (away.id === mine.id) {
+      if (BOARDS - hs > hs) { f.won += 1; f.pts += 3; }
+      else if (hs === BOARDS - hs) { f.drawn += 1; f.pts += 1; }
+      else f.lost += 1;
+    }
+  }
+  f.played += 1;
+  // puntos de los rivales: salen de los resultados reales de su liga
+  const table = tableFor(teams, f.results);
+  f.rivalPts = (f.rivals ?? []).map((r) => table.find((row) => row.team.id === r.id)?.pts ?? 0);
+}
+
 export function playRound(state: GameState, agreedDraws?: number[], userScores?: number[]): GameState {
   const s: GameState = structuredClone(state);
   const fixtures = s.fixtures.filter((f) => f.round === s.round);
@@ -963,50 +1452,78 @@ export function playRound(state: GameState, agreedDraws?: number[], userScores?:
       [hLine[b]!, aLine[b]!].forEach((p, i) => {
         p.played += 1;
         p.points += i === 0 ? res.score : 1 - res.score;
-        p.fatigue = Math.min(100, p.fatigue + 12 + Math.max(0, 60 - p.skills.resistencia) * 0.2);
+        const load = 12 + Math.max(0, 60 - p.skills.resistencia) * 0.2;
+        p.fatigue = Math.min(100, p.fatigue + load * (1 - matchFatigueReduction(s)));
         const sc = i === 0 ? res.score : 1 - res.score;
         p.form = Math.max(20, Math.min(99, p.form + (sc - 0.5) * 14));
-        p.morale = Math.max(20, Math.min(99, p.morale + (sc - 0.5) * 10));
+        // tras una derrota el psicólogo evita que el ánimo se hunda tanto
+        const moodDrop = sc < 0.5 ? (sc - 0.5) * 10 * (1 - moraleDropReduction(s)) : (sc - 0.5) * 10;
+        p.morale = Math.max(20, Math.min(99, p.morale + moodDrop));
       });
     }
     s.results.push({ round: s.round, homeId: home.id, awayId: away.id, homeScore: hs, awayScore: BOARDS - hs, boards });
   });
 
-  // liga de canteras (alineaciones automáticas por fuerza)
-  s.youthFixtures
-    .filter((f) => f.round === s.round)
-    .forEach((f) => {
-      const home = byId.get(f.homeId)!;
-      const away = byId.get(f.awayId)!;
-      const hLine = [...home.youth].sort((a, b) => strength(b) - strength(a)).slice(0, YOUTH_BOARDS);
-      const aLine = [...away.youth].sort((a, b) => strength(b) - strength(a)).slice(0, YOUTH_BOARDS);
-      if (hLine.length < YOUTH_BOARDS || aLine.length < YOUTH_BOARDS) return;
-      const boards: MatchResult["boards"] = [];
-      let hs = 0;
-      for (let b = 0; b < YOUTH_BOARDS; b++) {
-        const res = simulateBoard(hLine[b]!, aLine[b]!, b + 1);
-        hs += res.score;
-        boards.push(res);
-        [hLine[b]!, aLine[b]!].forEach((p, i) => {
-          p.played += 1;
-          p.points += i === 0 ? res.score : 1 - res.score;
-          const sc = i === 0 ? res.score : 1 - res.score;
-          p.form = Math.max(20, Math.min(99, p.form + (sc - 0.5) * 12));
-          p.morale = Math.max(20, Math.min(99, p.morale + (sc - 0.5) * 8));
+  // Liga de cantera: competición paralela, con sus propios rivales
+  {
+    const club = s.teams.find((t) => t.isUser)!;
+    if (!s.youthRivals || !s.youthFixtures || s.youthFixtures.length === 0) {
+      s.youthRivals = makeYouthRivals(s.youthDivision ?? YOUTH_START_DIVISION, s.season);
+      s.youthFixtures = makeFixtures(youthTeamsOf(s));
+    }
+    const yTeams = youthTeamsOf(s);
+    const yById = new Map(yTeams.map((t) => [t.id, t]));
+    // la plantilla del juvenil es la cantera del club
+    const me = yById.get("y0");
+    if (me) me.youth = club.youth;
+    s.youthFixtures
+      .filter((f) => f.round === s.round)
+      .forEach((f) => {
+        const home = yById.get(f.homeId);
+        const away = yById.get(f.awayId);
+        if (!home || !away) return;
+        const hLine = [...home.youth].sort((a, b) => strength(b) - strength(a)).slice(0, YOUTH_BOARDS);
+        const aLine = [...away.youth].sort((a, b) => strength(b) - strength(a)).slice(0, YOUTH_BOARDS);
+        if (hLine.length < YOUTH_BOARDS || aLine.length < YOUTH_BOARDS) {
+          // incomparecencia: pierde quien no puede alinear
+          const homeWins = hLine.length >= YOUTH_BOARDS;
+          s.youthResults.push({
+            round: s.round,
+            homeId: home.id,
+            awayId: away.id,
+            homeScore: homeWins ? YOUTH_BOARDS : 0,
+            awayScore: homeWins ? 0 : YOUTH_BOARDS,
+            boards: [],
+          });
+          return;
+        }
+        const boards: MatchResult["boards"] = [];
+        let hs = 0;
+        for (let b = 0; b < YOUTH_BOARDS; b++) {
+          const res = simulateBoard(hLine[b]!, aLine[b]!, b + 1);
+          hs += res.score;
+          boards.push(res);
+          [hLine[b]!, aLine[b]!].forEach((p, i) => {
+            p.played += 1;
+            p.points += i === 0 ? res.score : 1 - res.score;
+            const sc = i === 0 ? res.score : 1 - res.score;
+            p.form = Math.max(20, Math.min(99, p.form + (sc - 0.5) * 12));
+            p.morale = Math.max(20, Math.min(99, p.morale + (sc - 0.5) * 8));
+          });
+        }
+        s.youthResults.push({
+          round: s.round,
+          homeId: home.id,
+          awayId: away.id,
+          homeScore: hs,
+          awayScore: YOUTH_BOARDS - hs,
+          boards,
         });
-      }
-      s.youthResults.push({
-        round: s.round,
-        homeId: home.id,
-        awayId: away.id,
-        homeScore: hs,
-        awayScore: YOUTH_BOARDS - hs,
-        boards,
       });
-    });
+  }
 
   // resto de categorías del juego
-  if (!s.world) s.world = makeWorld(s.division, s.season);
+  if (!s.world) s.world = makeWorld(userTier(s), s.division, s.season);
   s.world.forEach((league) => {
     const wById = new Map(league.teams.map((t) => [t.id, t]));
     league.fixtures
@@ -1051,19 +1568,27 @@ export function playRound(state: GameState, agreedDraws?: number[], userScores?:
         p.fatigue * 0.82 - 6 - (t.isUser ? fatigueRelief(s.club) + fatigueStaffRelief(s) : 0),
       );
       if (t.isUser && !isYouth && !s.lineup.includes(p.id)) {
-        p.morale = Math.max(15, p.morale - 4);
+        // el psicólogo amortigua el bajón de moral de los que no juegan
+        p.morale = Math.max(15, p.morale - 4 * (1 - moraleDropReduction(s)));
       }
 
-      if (t.isUser) p.morale = Math.min(99, p.morale + moraleBonus(s.club) + moraleStaffBonus(s));
+      if (t.isUser) {
+        // el cuerpo técnico empuja moral y forma cada semana
+        p.morale = Math.min(99, p.morale + moraleBonus(s.club) + moraleStaffBonus(s));
+        p.form = Math.min(99, p.form + formStaffBonus(s));
+      }
       const key = s.training[p.id];
       if (!key) return;
       const isSkill = (SKILL_KEYS as string[]).includes(key);
       const cur = isSkill ? p.skills[key as SkillKey] : p.pieces[key as PieceKey];
       const room = trainingCap(p) - cur;
-      const chance =
-        (isYouth ? 0.8 : 0.55) +
-        (t.isUser ? trainingBonus(s.club) + (isYouth ? youthTrainingBonus(s) : seniorTrainingBonus(s)) : 0);
-      const gain = room > 0 && rnd() < chance ? Math.min(3, Math.max(1, Math.round(room / (isYouth ? 8 : 12)))) : 0;
+      // el técnico de ese equipo (primer equipo / juvenil) sube la probabilidad de mejora
+      const coachBonus = t.isUser ? (isYouth ? youthTrainingBonus(s) : seniorTrainingBonus(s)) : 0;
+      const chance = (isYouth ? 0.58 : 0.5) + (t.isUser ? trainingBonus(s.club) : 0) + coachBonus;
+      // ...y también el tamaño del salto: un buen técnico exprime mejor el margen que queda
+      const jump = (room / (isYouth ? 8 : 12)) * (1 + coachBonus * 2.6);
+      const maxGain = 2 + Math.round(coachBonus * 8);
+      const gain = room > 0 && rnd() < Math.min(0.98, chance) ? Math.min(maxGain, Math.max(1, Math.round(jump))) : 0;
       if (gain) {
         const cap = trainingCap(p);
         if (isSkill) p.skills[key as SkillKey] = Math.min(cap, cur + gain);
@@ -1094,36 +1619,7 @@ export function playRound(state: GameState, agreedDraws?: number[], userScores?:
     s.news.unshift(
       `Mantenimiento de filiales (${s.filiales.map((f) => f.letter).join(", ")}): -${upkeep.toLocaleString("es-ES")} €.`,
     );
-    s.filiales.forEach((f) => {
-      if (!f.rivalPts || f.rivalPts.length !== 7) f.rivalPts = Array.from({ length: 7 }, () => 0);
-      // los 7 rivales del filial también puntúan cada jornada
-      f.rivalPts = f.rivalPts.map((pts) => {
-        const r = rnd();
-        return pts + (r < 0.4 ? 3 : r < 0.7 ? 1 : 0);
-      });
-      const squad = filialEligible(s, f.letter);
-      const avg = squad.length ? squad.slice(0, BOARDS).reduce((a, p) => a + p.elo, 0) / Math.min(BOARDS, squad.length) : 0;
-      const edge =
-        squad.length < BOARDS ? -0.25 : Math.max(-0.2, Math.min(0.35, (avg - DIVISIONS[f.division]!.level * 20 - 400) / 900));
-      const r = rnd();
-      f.played += 1;
-      if (squad.length < BOARDS) {
-        s.news.unshift(
-          `El equipo ${f.letter} no reúne 4 alineables (del ${filialMinRankLabel(f.letter)} del ranking hacia abajo) y pierde por incomparecencia.`,
-        );
-        f.lost += 1;
-        return;
-      }
-      if (r < 0.34 + edge * 0.3) {
-        f.won += 1;
-        f.pts += 3;
-      } else if (r < 0.62) {
-        f.drawn += 1;
-        f.pts += 1;
-      } else {
-        f.lost += 1;
-      }
-    });
+    s.filiales.forEach((f) => simularJornadaFilial(s, f));
   }
   const income = clubIncome(s.club);
   if (income > 0) {
@@ -1215,7 +1711,8 @@ export function tableFor(teams: Team[], source: MatchResult[]): TableRow[] {
 }
 
 export function standings(state: GameState, competition: "senior" | "youth" = "senior"): TableRow[] {
-  return tableFor(state.teams, competition === "youth" ? state.youthResults : state.results);
+  if (competition === "youth") return tableFor(youthTeamsOf(state), state.youthResults ?? []);
+  return tableFor(state.teams, state.results);
 }
 
 /** Clasificación de una de las demás categorías del juego. */

@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { GameLayout } from "@/components/game/Layout";
 import { Interior } from "@/components/game/Interior";
 import { useGame } from "@/game/store";
-import { DIVISIONS, divisionName, standings, worldStandings } from "@/game/engine";
+import { standings, START_TIER, TIERS, worldStandings } from "@/game/engine";
 import { canScoutWorld } from "@/game/staff";
 import type { Team } from "@/game/types";
 
@@ -50,13 +50,22 @@ function AllLeagues() {
   if (!state) return null;
   const scout = canScoutWorld(state);
 
-  const leagues = DIVISIONS.map((_, division) => {
-    if (division === state.division) {
-      return { division, teams: state.teams, rows: standings(state), own: true };
-    }
-    const w = (state.world ?? []).find((l) => l.division === division);
-    return w ? { division, teams: w.teams, rows: worldStandings(w), own: false } : null;
-  }).filter(Boolean) as Array<{ division: number; teams: Team[]; rows: ReturnType<typeof standings>; own: boolean }>;
+  // Todas las categorías de todas las escaleras, agrupadas por escalera. La del
+  // primer equipo sale del estado y el resto del mundo simulado. La cantera y
+  // los filiales van aparte, con su propio enlace.
+  const mine = { tier: (state.tier ?? START_TIER) as string, division: state.division };
+  const leagues = TIERS.map((tier) => {
+    const divisions = tier.divisions.map((div, division) => {
+      if (division === mine.division && tier.id === mine.tier) {
+        return { division, name: div.name, teams: state.teams, rows: standings(state), own: true };
+      }
+      const w = (state.world ?? []).find((l) => l.division === division && (l.tier ?? "valenciana") === tier.id);
+      return w
+        ? { division, name: div.name, teams: w.teams, rows: worldStandings(w), own: false }
+        : null;
+    });
+    return { tier, divisions: divisions.filter(Boolean) as Array<{ division: number; name: string; teams: Team[]; rows: ReturnType<typeof standings>; own: boolean }> };
+  }).filter((x) => x.divisions.length > 0);
 
   return (
     <div>
@@ -69,6 +78,11 @@ function AllLeagues() {
           <Link to="/liga-cantera" className="wood-sign px-3 py-1.5 font-display text-base tracking-wide brass-text">
             LIGA CANTERA
           </Link>
+          {state.filiales.length > 0 && (
+            <Link to="/liga-filiales" className="wood-sign px-3 py-1.5 font-display text-base tracking-wide brass-text">
+              LIGAS FILIALES
+            </Link>
+          )}
         </div>
       </div>
       <p className="mt-1 text-sm">
@@ -77,12 +91,17 @@ function AllLeagues() {
           : "Ficha a un secretario técnico en el departamento técnico para ver las plantillas de estos clubes."}
       </p>
 
-      <div className="mt-6 space-y-8">
-        {leagues.map((l) => (
-          <section key={l.division}>
-            <h2 className="text-2xl">
-              {divisionName(l.division)} {l.own ? "· tu categoría" : ""}
+      <div className="mt-6 space-y-10">
+        {leagues.map((group) => (
+          <div key={group.tier.id} className="space-y-6">
+            <h2 className="border-b border-border pb-1 font-display text-2xl leading-none brass-text">
+              {group.tier.name} · {group.tier.scope}
             </h2>
+            {group.divisions.map((l) => (
+          <section key={`${group.tier.id}-${l.division}`}>
+            <h3 className="text-xl">
+              {l.name} {l.own ? "· tu categoría" : ""}
+            </h3>
             <table className="mt-2 w-full text-sm">
               <thead className="text-left text-[10px] uppercase tracking-widest">
                 <tr className="border-b border-current/30">
@@ -105,6 +124,7 @@ function AllLeagues() {
                         className={`text-left ${r.team.isUser ? "font-semibold text-primary" : ""} ${scout ? "underline-offset-2 hover:underline" : "cursor-default"}`}
                       >
                         {r.team.name}
+                        {r.team.isBot && <span title="Club de relleno" className="ml-1 text-xs opacity-60">🤖</span>}
                       </button>
                       {scout && open === r.team.id ? <SquadPeek team={r.team} /> : null}
                     </td>
@@ -118,6 +138,8 @@ function AllLeagues() {
               </tbody>
             </table>
           </section>
+            ))}
+          </div>
         ))}
       </div>
     </div>

@@ -132,10 +132,13 @@ const BUILDINGS: Record<InteriorId, Building> = {
       "Los dos primeros suben y los dos últimos bajan. Sin discusión.",
       "Los filiales solo ascienden si acaban entre los dos primeros de su liga.",
       "Si quieres cotillear otras ligas, están todas apuntadas ahí.",
+      "Y en el pasillo del fondo están los minijuegos: alfiles, dama, táctica… de ahí salen los códigos de mejora.",
     ],
     rooms: [
       { to: "/liga", label: "Clasificación de liga" },
       { to: "/categorias", label: "Categorías y filiales" },
+      { to: "/liga-filiales", label: "Ligas de filiales" },
+      { to: "/minijuegos", label: "Minijuegos" },
       { to: "/ligas", label: "Todas las ligas" },
     ],
   },

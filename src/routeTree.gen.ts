@@ -19,9 +19,11 @@ import { Route as EntrenamientoRouteImport } from './routes/entrenamiento'
 import { Route as HomenajesRouteImport } from './routes/homenajes'
 import { Route as LigaRouteImport } from './routes/liga'
 import { Route as LigaCanteraRouteImport } from './routes/liga-cantera'
+import { Route as LigaFilialesRouteImport } from './routes/liga-filiales'
 import { Route as LigasRouteImport } from './routes/ligas'
 import { Route as LogrosRouteImport } from './routes/logros'
 import { Route as MercadoRouteImport } from './routes/mercado'
+import { Route as MinijuegosRouteImport } from './routes/minijuegos'
 import { Route as PlantillaRouteImport } from './routes/plantilla'
 import { Route as PretemporadaRouteImport } from './routes/pretemporada'
 import { Route as PrivacidadRouteImport } from './routes/privacidad'
@@ -81,6 +83,11 @@ const LigaCanteraRoute = LigaCanteraRouteImport.update({
   path: '/liga-cantera',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LigaFilialesRoute = LigaFilialesRouteImport.update({
+  id: '/liga-filiales',
+  path: '/liga-filiales',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LigasRoute = LigasRouteImport.update({
   id: '/ligas',
   path: '/ligas',
@@ -94,6 +101,11 @@ const LogrosRoute = LogrosRouteImport.update({
 const MercadoRoute = MercadoRouteImport.update({
   id: '/mercado',
   path: '/mercado',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MinijuegosRoute = MinijuegosRouteImport.update({
+  id: '/minijuegos',
+  path: '/minijuegos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlantillaRoute = PlantillaRouteImport.update({
@@ -148,9 +160,11 @@ export interface FileRoutesByFullPath {
   '/homenajes': typeof HomenajesRoute
   '/liga': typeof LigaRoute
   '/liga-cantera': typeof LigaCanteraRoute
+  '/liga-filiales': typeof LigaFilialesRoute
   '/ligas': typeof LigasRoute
   '/logros': typeof LogrosRoute
   '/mercado': typeof MercadoRoute
+  '/minijuegos': typeof MinijuegosRoute
   '/plantilla': typeof PlantillaRoute
   '/pretemporada': typeof PretemporadaRoute
   '/privacidad': typeof PrivacidadRoute
@@ -171,9 +185,11 @@ export interface FileRoutesByTo {
   '/homenajes': typeof HomenajesRoute
   '/liga': typeof LigaRoute
   '/liga-cantera': typeof LigaCanteraRoute
+  '/liga-filiales': typeof LigaFilialesRoute
   '/ligas': typeof LigasRoute
   '/logros': typeof LogrosRoute
   '/mercado': typeof MercadoRoute
+  '/minijuegos': typeof MinijuegosRoute
   '/plantilla': typeof PlantillaRoute
   '/pretemporada': typeof PretemporadaRoute
   '/privacidad': typeof PrivacidadRoute
@@ -195,9 +211,11 @@ export interface FileRoutesById {
   '/homenajes': typeof HomenajesRoute
   '/liga': typeof LigaRoute
   '/liga-cantera': typeof LigaCanteraRoute
+  '/liga-filiales': typeof LigaFilialesRoute
   '/ligas': typeof LigasRoute
   '/logros': typeof LogrosRoute
   '/mercado': typeof MercadoRoute
+  '/minijuegos': typeof MinijuegosRoute
   '/plantilla': typeof PlantillaRoute
   '/pretemporada': typeof PretemporadaRoute
   '/privacidad': typeof PrivacidadRoute
@@ -220,9 +238,11 @@ export interface FileRouteTypes {
     | '/homenajes'
     | '/liga'
     | '/liga-cantera'
+    | '/liga-filiales'
     | '/ligas'
     | '/logros'
     | '/mercado'
+    | '/minijuegos'
     | '/plantilla'
     | '/pretemporada'
     | '/privacidad'
@@ -243,9 +263,11 @@ export interface FileRouteTypes {
     | '/homenajes'
     | '/liga'
     | '/liga-cantera'
+    | '/liga-filiales'
     | '/ligas'
     | '/logros'
     | '/mercado'
+    | '/minijuegos'
     | '/plantilla'
     | '/pretemporada'
     | '/privacidad'
@@ -266,9 +288,11 @@ export interface FileRouteTypes {
     | '/homenajes'
     | '/liga'
     | '/liga-cantera'
+    | '/liga-filiales'
     | '/ligas'
     | '/logros'
     | '/mercado'
+    | '/minijuegos'
     | '/plantilla'
     | '/pretemporada'
     | '/privacidad'
@@ -290,9 +314,11 @@ export interface RootRouteChildren {
   HomenajesRoute: typeof HomenajesRoute
   LigaRoute: typeof LigaRoute
   LigaCanteraRoute: typeof LigaCanteraRoute
+  LigaFilialesRoute: typeof LigaFilialesRoute
   LigasRoute: typeof LigasRoute
   LogrosRoute: typeof LogrosRoute
   MercadoRoute: typeof MercadoRoute
+  MinijuegosRoute: typeof MinijuegosRoute
   PlantillaRoute: typeof PlantillaRoute
   PretemporadaRoute: typeof PretemporadaRoute
   PrivacidadRoute: typeof PrivacidadRoute
@@ -375,6 +401,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LigaCanteraRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/liga-filiales': {
+      id: '/liga-filiales'
+      path: '/liga-filiales'
+      fullPath: '/liga-filiales'
+      preLoaderRoute: typeof LigaFilialesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ligas': {
       id: '/ligas'
       path: '/ligas'
@@ -394,6 +427,13 @@ declare module '@tanstack/react-router' {
       path: '/mercado'
       fullPath: '/mercado'
       preLoaderRoute: typeof MercadoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/minijuegos': {
+      id: '/minijuegos'
+      path: '/minijuegos'
+      fullPath: '/minijuegos'
+      preLoaderRoute: typeof MinijuegosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/plantilla': {
@@ -466,9 +506,11 @@ const rootRouteChildren: RootRouteChildren = {
   HomenajesRoute: HomenajesRoute,
   LigaRoute: LigaRoute,
   LigaCanteraRoute: LigaCanteraRoute,
+  LigaFilialesRoute: LigaFilialesRoute,
   LigasRoute: LigasRoute,
   LogrosRoute: LogrosRoute,
   MercadoRoute: MercadoRoute,
+  MinijuegosRoute: MinijuegosRoute,
   PlantillaRoute: PlantillaRoute,
   PretemporadaRoute: PretemporadaRoute,
   PrivacidadRoute: PrivacidadRoute,

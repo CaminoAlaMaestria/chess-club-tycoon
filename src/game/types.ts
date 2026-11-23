@@ -84,6 +84,8 @@ export type Team = {
   short: string;
   city: string;
   isUser: boolean;
+  /** Club de relleno generado para completar la liga: sin historia ni ascensos. */
+  isBot?: boolean;
   players: Player[];
   youth: Player[];
   budget: number;
@@ -161,6 +163,9 @@ export type Phase = "pretemporada" | "liga";
 export type Filial = {
   id: string;
   letter: string;
+  /** Escalera en la que juega el filial (puede ser inferior a la del primer equipo). */
+  tier: string;
+  /** Índice de categoría dentro de su escalera. */
   division: number;
   played: number;
   won: number;
@@ -169,10 +174,20 @@ export type Filial = {
   pts: number;
   /** Puntos de los 7 rivales de su liga, para saber si acaba entre los dos primeros. */
   rivalPts: number[];
+  /** Rivales de su liga (7 clubs reales o bot). */
+  rivals?: Team[];
+  /** Calendario de la liga del filial. */
+  fixtures?: Fixture[];
+  /** Resultados jornada a jornada de la liga del filial. */
+  results?: MatchResult[];
+  /** Jugadores propios del filial (jóvenes del club) para completar los tableros. */
+  squad?: Player[];
 };
 
 /** Liga paralela del resto de categorías del juego. */
 export type WorldLeague = {
+  /** Escalera (valenciana, espana, europa, mundial, campeones). */
+  tier?: string;
   division: number;
   teams: Team[];
   fixtures: Fixture[];
@@ -197,6 +212,11 @@ export type UnlockedAchievement = {
 };
 
 export type GameState = {
+  /**
+   * Versión del catálogo de clubes con el que se creó la partida.
+   * Se usa para migrar nombres/abreviaturas sin romper partidas guardadas.
+   */
+  clubsVersion?: number;
   /** Retos tácticos de la plaza: semana actual, retos intentados y racha. */
   plaza?: { week: string; tried: string[]; streak: number };
   /** Códigos QR de recompensa ya canjeados (no se pueden repetir). */
@@ -206,6 +226,9 @@ export type GameState = {
   season: number;
   round: number;
   phase: Phase;
+  /** Escalera de competición actual (ver TIERS en engine.ts). */
+  tier: string;
+  /** Índice de la categoría DENTRO de la escalera `tier`. */
   division: number;
   filiales: Filial[];
   preseason: Preseason;
@@ -217,9 +240,27 @@ export type GameState = {
   market: Player[];
   youthFixtures: Fixture[];
   youthResults: MatchResult[];
+  /**
+   * Liga de cantera: competición PARALELA e independiente de la del primer
+   * equipo. Tiene sus propias categorías y sus propios rivales (academias),
+   * y el juvenil sube y baja por méritos propios.
+   */
+  youthDivision?: number;
+  youthRivals?: Team[];
+  youthPalmares?: { season: number; position: number; division: number; movement: string }[];
   campaign: Campaign;
   news: string[];
-  palmares: { season: number; position: number; points: number; division: number; movement?: string }[];
+  palmares: {
+    season: number;
+    position: number;
+    points: number;
+    division: number;
+    movement?: string;
+    /** Escalera en la que se jugó esa temporada (nombre legible). */
+    tier?: string;
+    /** Nombre de la categoría, para que el palmarés no dependa de índices. */
+    divisionName?: string;
+  }[];
   club: ClubHouse;
   achievements: UnlockedAchievement[];
   /** Jugadores retirados y si ya se les hizo un homenaje. */

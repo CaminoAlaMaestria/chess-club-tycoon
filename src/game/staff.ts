@@ -144,16 +144,49 @@ export function staffWages(state: GameState): number {
 
 export const STAFF_RETIREMENT_AGE = 70;
 
-/* ---- efectos ---- */
+/* ---- efectos ----
+ *
+ * Los técnicos no son adornos: cada uno empuja una parte distinta del día a
+ * día. La calidad va de 42 a 93, así que un técnico de élite (90+) da
+ * aproximadamente el doble que uno mediocre (45). Sin técnico, el efecto es 0.
+ */
+
+/** Cuánto acelera el entrenamiento del primer equipo (+0 a +27 % de acierto). */
 export const seniorTrainingBonus = (s: GameState) => q(s, "primer") * 0.003;
+/** Cuánto acelera el entrenamiento de la cantera (+0 a +32 %). */
 export const youthTrainingBonus = (s: GameState) => q(s, "juvenil") * 0.0035;
+/** Cuánto sube la forma (estado de forma) de toda la plantilla por jornada (0 – 8 puntos). */
+export const formStaffBonus = (s: GameState) => q(s, "primer") * 0.06 + q(s, "psicologo") * 0.03;
+/** Cuánto sube la moral por jornada (psicólogo sobre todo, entrenador algo): 0 – 5 puntos. */
+export const moraleStaffBonus = (s: GameState) => q(s, "psicologo") * 0.045 + q(s, "primer") * 0.012;
+/** Recuperación extra de fatiga por jornada (médico): 0 – 6.5 puntos. */
+export const fatigueStaffRelief = (s: GameState) => q(s, "medico") * 0.07;
+/** Fracción de fatiga que se evita al jugar (médico): 2 % – 4 %. */
+export const matchFatigueReduction = (s: GameState) => q(s, "medico") * 0.00045;
+/** Fracción del bajón de moral que se evita tras una derrota (psicólogo): 15 % – 33 %. */
+export const moraleDropReduction = (s: GameState) => q(s, "psicologo") * 0.0035;
+/** Ojeador/secretario: mejora la información del rival antes de la jornada. */
+export const scoutQuality = (s: GameState) => q(s, "secretario") * 0.004;
+
 export const autoTrainingCost = (s: GameState) => Math.max(600, Math.round(4200 - q(s, "primer") * 34));
 export const saleMultiplier = (s: GameState) => 1 + q(s, "marketing") * 0.005;
 export const buyDiscount = (s: GameState) => 1 - q(s, "deportivo") * 0.0025;
-export const moraleStaffBonus = (s: GameState) => q(s, "psicologo") * 0.045;
-export const fatigueStaffRelief = (s: GameState) => q(s, "medico") * 0.07;
 export const festivalStarBonus = (s: GameState) => q(s, "redes") * 0.0018;
 export const festivalLevelBonus = (s: GameState) => Math.round(q(s, "redes") * 0.16);
+
+/** Resumen legible de lo que aporta el cuerpo técnico ahora mismo. */
+export function staffEffectsSummary(s: GameState) {
+  const pct = (x: number) => `${Math.round(x * 100)}%`;
+  return [
+    { label: "Entrenamiento (primer equipo)", value: `+${pct(seniorTrainingBonus(s))}`, role: "primer" as StaffRole },
+    { label: "Entrenamiento (cantera)", value: `+${pct(youthTrainingBonus(s))}`, role: "juvenil" as StaffRole },
+    { label: "Forma por jornada", value: `+${formStaffBonus(s).toFixed(2)}`, role: "primer" as StaffRole },
+    { label: "Moral por jornada", value: `+${moraleStaffBonus(s).toFixed(2)}`, role: "psicologo" as StaffRole },
+    { label: "Recuperación de fatiga", value: `+${fatigueStaffRelief(s).toFixed(1)}`, role: "medico" as StaffRole },
+    { label: "Fatiga al jugar", value: `-${pct(matchFatigueReduction(s))}`, role: "medico" as StaffRole },
+    { label: "Bajón de moral tras derrota", value: `-${pct(moraleDropReduction(s))}`, role: "psicologo" as StaffRole },
+  ];
+}
 
 /** Con secretario técnico se ven las plantillas de todas las ligas. */
 export const canScoutWorld = (s: GameState) => !!hired(s, "secretario");

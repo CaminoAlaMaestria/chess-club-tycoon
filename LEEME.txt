@@ -1,0 +1,37 @@
+PAQUETE PARA LOVABLE — Interclubs Manager 26
+============================================
+
+Solo los 21 elementos que cambian (39 ficheros, sin el delegado).
+Descomprime en la raiz del repo (donde esta src/) y sobrescribe:
+
+  unzip -o entrega-lovable.zip -d ruta/al/repo
+  cd ruta/al/repo
+  git add -A
+  git commit -m "Escaleras, filiales, cantera paralela, tecnicos y minijuegos"
+  git push
+
+NUNCA uses git push --force ni rebase: Lovable escribe en la misma rama.
+
+EL DELEGADO NO SE TOCA
+  No se incluye nada del personaje: ni PuppetDelegate, ni AnimatedDelegate,
+  ni DelegateSprite, ni anim.ts, ni assets/delegate, ni delegate-preview.
+  TownMap.tsx va tal y como lo tenias (sprite original de 4 frames x 8
+  direcciones) y styles.css tambien queda intacto.
+
+FICHEROS NUEVOS
+  src/routes/minijuegos.tsx        escaparate de minijuegos
+  src/routes/liga-filiales.tsx     liga propia de los filiales B/C/D
+  src/game/clubs.ts                160 clubes en 5 escaleras
+  src/game/minigames.ts            catalogo de minijuegos
+  src/assets/minigames/*.png       (20 imagenes de las fichas de Google Play)
+
+MODIFICADOS
+  src/game/engine.ts  staff.ts  types.ts  store.tsx
+  src/components/game/Layout.tsx  Interior.tsx  PlazaTable.tsx
+  src/routes/liga.tsx  ligas.tsx  liga-cantera.tsx  categorias.tsx
+  src/routes/tecnico.tsx  entrenamiento.tsx  recompensas.tsx
+  src/routeTree.gen.ts   (regenerado: solo anade /minijuegos y /liga-filiales)
+  ESCALERAS.md
+
+NO INCLUYE node_modules ni package.json (no hay dependencias nuevas:
+chess.js, jsqr y zod ya estaban).

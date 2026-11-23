@@ -1,16 +1,20 @@
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { GameLayout } from "@/components/game/Layout";
 import { Interior } from "@/components/game/Interior";
 import { useGame, useUserTeam } from "@/game/store";
 import {
-  DIVISIONS,
+  TIERS,
+  tierOf,
+  START_TIER,
+  divisionName,
+  stateDivisionName,
+  filialDivisionLabel,
   FILIAL_LETTERS,
   FILIAL_SQUAD_SLOTS,
   FILIAL_UPKEEP,
   FILIAL_YOUTH_SLOTS,
   YOUTH_DIVISION_NAME,
-  divisionName,
   nextFilialCost,
   squadLimit,
   youthLimit,
@@ -55,11 +59,18 @@ function Categories() {
       <section className="panel p-4 lg:col-span-2">
         <h1 className="text-3xl leading-none">Categorías</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Se empieza en {divisionName(DIVISIONS.length - 1)}. Ascienden los dos primeros y descienden los dos últimos
-          de cada categoría.
+          Se empieza en {tierOf(START_TIER).divisions.at(-1)!.name}. Ascienden los dos primeros y descienden los dos
+          últimos de cada categoría. Ganar la última categoría de una escalera te sube a la siguiente: de la liga
+          valenciana al <strong>Campeonato de España</strong>, y de ahí a Europa, al Mundial y a la Superliga.
         </p>
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+          <span className="rounded border border-border px-2 py-0.5 text-xs uppercase tracking-widest">Escalera actual</span>
+          <strong>{tierOf((state.tier ?? START_TIER) as never).name}</strong>
+          <span className="text-muted-foreground">·</span>
+          <span>{stateDivisionName(state)}</span>
+        </div>
         <ul className="mt-4 space-y-1">
-          {DIVISIONS.map((d, i) => (
+          {tierOf((state.tier ?? START_TIER) as never).divisions.map((d, i) => (
             <li
               key={d.name}
               className={`flex flex-wrap items-center gap-3 rounded-md border border-border px-3 py-2 text-sm ${
@@ -68,10 +79,12 @@ function Categories() {
             >
               <span className="font-display text-lg leading-none">{i + 1}</span>
               <span className="font-semibold">{d.name}</span>
-              <span className="text-xs uppercase tracking-widest text-muted-foreground">{d.scope}</span>
+              <span className="text-xs uppercase tracking-widest text-muted-foreground">
+                {tierOf((state.tier ?? START_TIER) as never).scope}
+              </span>
               <span className="ml-auto text-xs text-muted-foreground">Premio hasta {eur(d.prize)}</span>
               {state.filiales
-                .filter((f) => f.division === i)
+                .filter((f) => f.division === i && (f.tier ?? state.tier) === (state.tier ?? "valenciana"))
                 .map((f) => (
                   <span key={f.id} className="rounded border border-border px-2 py-0.5 text-[11px]">
                     {team.short} {f.letter}
@@ -94,7 +107,8 @@ function Categories() {
           <ul className="mt-2 space-y-1 text-sm">
             {state.palmares.map((p) => (
               <li key={p.season} className="rounded-md border border-border bg-background/40 px-3 py-2">
-                {p.season} · {divisionName(p.division ?? state.division)} · {p.position}º con {p.points} pts
+                {p.season} · {p.divisionName ?? divisionName(p.division ?? state.division)} · {p.position}º con{" "}
+                {p.points} pts
                 {p.movement ? ` · ${p.movement}` : ""}
               </li>
             ))}
@@ -120,8 +134,11 @@ function Categories() {
                 {team.name} {f.letter}
               </div>
               <div className="text-xs text-muted-foreground">
-                {divisionName(f.division)} · {f.played} PJ · {f.won}G {f.drawn}E {f.lost}P · {f.pts} pts
+                {filialDivisionLabel(state, f)} · {f.played} PJ · {f.won}G {f.drawn}E {f.lost}P · {f.pts} pts
               </div>
+              <Link to="/liga-filiales" className="text-xs text-primary underline">
+                Ver su liga →
+              </Link>
             </li>
           ))}
           {state.filiales.length === 0 && (

@@ -1,12 +1,15 @@
 import { applyReward, type Reward } from "./rewards";
+import { CLUBS_VERSION } from "./clubs";
 import type React from "react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   FILIAL_LETTERS,
   MIN_SQUAD,
   START_DIVISION,
+  START_TIER,
   createFilial,
   nextFilialCost,
+  resetFilialLeague,
   squadLimit,
   youthLimit,
   SCOUT_COST,
@@ -15,7 +18,9 @@ import {
   makeFreeAgents,
   makePreseason,
   makeYouth,
+  makeYouthRivals,
   makeWorld,
+  YOUTH_START_DIVISION,
   makeYouthPlayer,
   randomPM,
   newCampaign,
@@ -105,7 +110,15 @@ export function GameProvider({ children }: { children: ReactNode }) {
             });
           });
         }
-        if (!loaded.youthFixtures) loaded.youthFixtures = makeFixtures(loaded.teams);
+        // liga de cantera: competición paralela con sus propios rivales
+        if (loaded.youthDivision === undefined) loaded.youthDivision = YOUTH_START_DIVISION;
+        if (!loaded.youthRivals || loaded.youthRivals.length === 0) {
+          loaded.youthRivals = makeYouthRivals(loaded.youthDivision, loaded.season);
+        }
+        if (!loaded.youthFixtures || loaded.youthFixtures.length === 0) {
+          loaded.youthFixtures = makeFixtures([{ id: "y0" } as never, ...loaded.youthRivals] as never);
+        }
+        if (!loaded.youthPalmares) loaded.youthPalmares = [];
         // partidas guardadas antes de la progresión de temporada
         loaded.teams.forEach((t) =>
           [...t.players, ...(t.youth ?? [])].forEach((p) => {
@@ -123,6 +136,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
         if (!loaded.preseason) loaded.preseason = makePreseason();
         if (!loaded.palmares) loaded.palmares = [];
         if (loaded.division === undefined) loaded.division = START_DIVISION;
+        // partidas guardadas antes de las escaleras: todas eran valencianas
+        if (!loaded.tier) loaded.tier = START_TIER;
         if (!loaded.filiales) loaded.filiales = [];
         if (!loaded.club) loaded.club = newClubHouse();
         if (!loaded.achievements) loaded.achievements = [];
@@ -139,9 +154,24 @@ export function GameProvider({ children }: { children: ReactNode }) {
         (loaded.market ?? []).forEach(fixPm);
         loaded.filiales.forEach((f) => {
           if (!f.rivalPts || f.rivalPts.length !== 7) f.rivalPts = Array.from({ length: 7 }, () => 0);
+          // partidas guardadas antes de las escaleras de filiales
+          if (!f.tier) f.tier = "valenciana";
+        });
+        // partidas guardadas antes de la liga propia de cada filial
+        loaded.filiales.forEach((f) => {
+          if (!f.rivals || f.rivals.length === 0 || !f.fixtures || f.fixtures.length === 0 || !f.results) {
+            const keep = { pts: f.pts, played: f.played, won: f.won, drawn: f.drawn, lost: f.lost };
+            resetFilialLeague(loaded, f);
+            Object.assign(f, keep, { results: [] });
+          }
         });
         if (!loaded.staffContracts) loaded.staffContracts = {};
-        if (!loaded.world) loaded.world = makeWorld(loaded.division, loaded.season);
+        // partidas guardadas antes del mundo completo: se rehace con todas las escaleras
+        if (!loaded.world || loaded.world.some((l) => !l.tier)) {
+          loaded.world = makeWorld((loaded.tier ?? START_TIER) as never, loaded.division, loaded.season);
+        }
+        // partidas guardadas antes del catálogo de clubes en clubs.ts
+        if (loaded.clubsVersion === undefined) loaded.clubsVersion = CLUBS_VERSION;
         setState(loaded);
 
       }

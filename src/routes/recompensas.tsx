@@ -155,9 +155,14 @@ function Rewards() {
             Escanea el código ganado en tus mini juegos. Individual mejora mucho más que grupal, y los jóvenes aprenden más rápido.
           </p>
         </div>
-        <Link to="/entrenamiento" className="wood-sign px-4 py-2 font-display text-lg tracking-wide brass-text">
-          VOLVER
-        </Link>
+        <div className="flex gap-2">
+          <Link to="/minijuegos" className="wood-sign px-4 py-2 font-display text-lg tracking-wide brass-text">
+            MINIJUEGOS
+          </Link>
+          <Link to="/entrenamiento" className="wood-sign px-4 py-2 font-display text-lg tracking-wide brass-text">
+            VOLVER
+          </Link>
+        </div>
       </div>
 
       {!reward && (

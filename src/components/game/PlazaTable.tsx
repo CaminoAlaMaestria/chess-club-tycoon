@@ -63,6 +63,16 @@ export function PlazaTable() {
             ) : (
               <p className="text-sm">Ya no quedan retos de este nivel esta semana. Prueba otro nivel o vuelve tras la próxima jornada.</p>
             )}
+            <p className="text-xs" style={{ opacity: 0.75 }}>
+              ¿Quieres subir Alfil, Dama, medio juego o táctica? Los demás retos del club están en el escaparate de minijuegos.
+            </p>
+            <a
+              href="/minijuegos"
+              className="block w-full rounded-md py-2 text-center font-display"
+              style={{ backgroundColor: "#1c140d", color: "#f5d97a", border: "1px solid #c9a35a" }}
+            >
+              Ver todos los minijuegos
+            </a>
             <button className="w-full rounded-md py-2 font-display" style={{ backgroundColor: "#c9a35a", color: "#2a1f15" }} onClick={() => setOpen(false)}>
               Volver a la calle
             </button>

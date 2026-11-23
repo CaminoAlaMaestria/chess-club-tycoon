@@ -13,6 +13,7 @@ import {
   renewCost,
   type StaffRole,
 } from "@/game/staff";
+import { staffEffectsSummary } from "@/game/staff";
 
 export const Route = createFileRoute("/tecnico")({
   head: () => ({
@@ -55,6 +56,29 @@ function Staff() {
         Presupuesto {eur(team.budget)} · la cartera de técnicos se renueva cada jornada con nuevos nombres y precios ·
         cada técnico cobra una ficha de entrada y un sueldo por jornada.
       </p>
+
+      {/* Lo que aporta ahora mismo el cuerpo técnico */}
+      <div className="parchment-card mt-4 p-4">
+        <h2 className="text-xl leading-none">Lo que aporta tu cuerpo técnico</h2>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Los técnicos empujan el entrenamiento, la forma, la moral y la recuperación de la plantilla. Sin técnico en un
+          puesto, ese efecto es 0.
+        </p>
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {staffEffectsSummary(state).map((e) => {
+            const tech = hired(state, e.role);
+            return (
+              <li key={e.label} className="rounded-md border border-border bg-background/50 px-3 py-2 text-sm">
+                <span className="block text-[11px] uppercase tracking-widest text-muted-foreground">{e.label}</span>
+                <strong className="font-display text-lg">{e.value}</strong>
+                <span className="ml-2 text-xs text-muted-foreground">
+                  {tech ? `${tech.name} (calidad ${tech.quality})` : "sin cubrir"}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
 
       <div className="parchment-card mt-4 flex flex-wrap items-center gap-3 p-4">
         <div className="min-w-0 flex-1">

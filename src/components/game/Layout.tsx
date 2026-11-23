@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useGame, useUserTeam } from "@/game/store";
-import { divisionName } from "@/game/engine";
+import { stateDivisionName } from "@/game/engine";
 import { currentDate, formatLong } from "@/game/calendar";
 import { NewGameScreen } from "./NewGameScreen";
 import icTemporada from "@/assets/icons/temporada.png";
@@ -10,6 +10,7 @@ import icEntreno from "@/assets/icons/entrenamiento.png";
 import icMercado from "@/assets/icons/mercado.png";
 import icTecnico from "@/assets/icons/tecnico.png";
 import icLiga from "@/assets/icons/liga.png";
+import icCampana from "@/assets/icons/campana.png";
 import { SoundToggle } from "./SoundToggle";
 import { play } from "@/game/sound";
 
@@ -29,6 +30,7 @@ export function GameLayout({ children }: { children: ReactNode }) {
   if (!state || !team) return <NewGameScreen />;
 
   const date = formatLong(currentDate(state));
+  const totalRounds = Math.max(1, Math.max(...state.fixtures.map((f) => f.round)));
 
   return (
     <div className="relative z-[1] min-h-screen">
@@ -39,12 +41,21 @@ export function GameLayout({ children }: { children: ReactNode }) {
             INTERCLUBS MANAGER 26
           </Link>
           <span className="rounded-md bg-[oklch(0.2_0.03_250_/_0.55)] px-3 py-1.5 text-xs text-foreground/90">
-            {team.name} · {divisionName(state.division)} · Temporada {state.season} ·{" "}
-            {state.phase === "pretemporada" ? "Pretemporada" : `Jornada ${Math.min(state.round, 14)}/14`}
+            {team.name} · {stateDivisionName(state)} · Temporada {state.season} ·{" "}
+            {state.phase === "pretemporada" ? "Pretemporada" : `Jornada ${Math.min(state.round, totalRounds)}/${totalRounds}`}
           </span>
           <SoundToggle className="ml-auto text-xl" />
           <Link to="/pueblo" onClick={() => play("door")} className="wood-sign px-3 py-1.5 text-xs font-semibold hover:-translate-y-0.5">
             Vista mapa
+          </Link>
+          <Link
+            to="/minijuegos"
+            onClick={() => play("page")}
+            className="wood-sign flex items-center gap-2 px-3 py-1.5 text-xs font-semibold hover:-translate-y-0.5"
+            title="Minijuegos del club: Alfil, Dama, medio juego, táctica…"
+          >
+            <img src={icCampana} alt="" width={512} height={512} className="h-5 w-5 object-contain" />
+            Minijuegos
           </Link>
           <button onClick={reset} className="wood-sign px-3 py-1.5 text-xs font-semibold hover:-translate-y-0.5">
             Nueva partida

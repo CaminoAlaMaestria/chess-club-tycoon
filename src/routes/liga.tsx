@@ -4,6 +4,7 @@ import { Interior } from "@/components/game/Interior";
 import { useGame } from "@/game/store";
 import { divisionName, standings } from "@/game/engine";
 import { filialMinRankLabel } from "@/game/staff";
+import { filialDivisionLabel } from "@/game/engine";
 
 export const Route = createFileRoute("/liga")({
   head: () => ({
@@ -42,6 +43,11 @@ function League() {
             <Link to="/liga-cantera" className="wood-sign px-3 py-1.5 font-display text-base tracking-wide brass-text">
               LIGA CANTERA
             </Link>
+            {state.filiales.length > 0 && (
+              <Link to="/liga-filiales" className="wood-sign px-3 py-1.5 font-display text-base tracking-wide brass-text">
+                LIGAS FILIALES
+              </Link>
+            )}
             <Link to="/ligas" className="wood-sign px-3 py-1.5 font-display text-base tracking-wide brass-text">
               TODAS LAS LIGAS
             </Link>
@@ -70,7 +76,7 @@ function League() {
                 className={`border-b border-border/60 last:border-0 ${r.team.isUser ? "bg-secondary/60 text-primary" : ""}`}
               >
                 <td className="px-4 py-2 tabular-nums">{i + 1}</td>
-                <td className="px-4 py-2">{r.team.name}</td>
+                <td className="px-4 py-2">{r.team.name}{r.team.isBot && <span title="Club de relleno" className="ml-1 text-xs opacity-60">🤖</span>}</td>
                 <td className="px-2 py-2 tabular-nums">{r.played}</td>
                 <td className="px-2 py-2 tabular-nums">{r.won}</td>
                 <td className="px-2 py-2 tabular-nums">{r.drawn}</td>
@@ -98,7 +104,7 @@ function League() {
             {state.filiales.map((f) => (
               <li key={f.id} className="rounded-md border border-border bg-background/40 p-2">
                 <div className="font-semibold">
-                  {userShort} {f.letter} · {divisionName(f.division)}
+                  {userShort} {f.letter} · {filialDivisionLabel(state, f)}
                 </div>
                 <div className="text-xs text-muted-foreground">
                   {f.played} PJ · {f.won}G {f.drawn}E {f.lost}P · {f.pts} pts · alineables desde el{" "}

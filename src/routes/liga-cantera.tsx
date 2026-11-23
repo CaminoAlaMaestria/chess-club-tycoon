@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { GameLayout } from "@/components/game/Layout";
 import { Interior } from "@/components/game/Interior";
 import { useGame } from "@/game/store";
-import { YOUTH_BOARDS, standings } from "@/game/engine";
+import { YOUTH_BOARDS, standings, youthDivisionName, YOUTH_DIVISIONS } from "@/game/engine";
 
 export const Route = createFileRoute("/liga-cantera")({
   head: () => ({
@@ -31,13 +31,23 @@ function YouthLeague() {
   const table = standings(state, "youth");
   const lastRound = state.round - 1;
   const results = state.youthResults.filter((r) => r.round === lastRound);
+  const palmares = [...(state.youthPalmares ?? [])].sort((a, b) => b.season - a.season);
+
+  const shortOf = (id: string) => {
+    if (id === "y0") return state.teams.find((t) => t.id === "y0")?.short ?? "TÚ";
+    const pool = [...state.teams, ...(state.youthRivals ?? [])];
+    return pool.find((t) => t.id === id)?.short ?? id.toUpperCase();
+  };
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       <section className="panel overflow-x-auto lg:col-span-2">
         <h1 className="px-4 pt-4 text-3xl leading-none">Liga de canteras</h1>
         <p className="px-4 pt-1 text-sm text-muted-foreground">
-          {YOUTH_BOARDS} tableros por enfrentamiento, alineaciones automáticas por fuerza.
+          Competición paralela e independiente del primer equipo ·{" "}
+          <strong>{youthDivisionName(state.youthDivision ?? YOUTH_DIVISIONS.length - 1)}</strong> · {YOUTH_BOARDS} tableros
+          por enfrentamiento, alineaciones automáticas por fuerza. La cantera sube y baja por lo que hace en su propia
+          liga: no depende de la categoría del equipo senior.
         </p>
         <table className="mt-3 w-full text-sm">
           <thead className="text-left text-[10px] uppercase tracking-widest text-muted-foreground">
@@ -83,8 +93,7 @@ function YouthLeague() {
             {results.map((r, i) => (
               <li key={i} className="rounded-md border border-border bg-background/40 p-2">
                 <div>
-                  {state.teams.find((t) => t.id === r.homeId)!.short} {r.homeScore} - {r.awayScore}{" "}
-                  {state.teams.find((t) => t.id === r.awayId)!.short}
+                  {shortOf(r.homeId)} {r.homeScore} - {r.awayScore} {shortOf(r.awayId)}
                 </div>
                 <ul className="mt-1 space-y-0.5 text-[11px] text-muted-foreground">
                   {r.boards.map((b) => (
@@ -98,6 +107,24 @@ function YouthLeague() {
           </ul>
         )}
       </aside>
+
+      {palmares.length > 0 && (
+        <section className="parchment-card mt-4 p-4 lg:col-span-2">
+          <h2 className="text-2xl">Palmarés de la cantera</h2>
+          <ul className="mt-2 space-y-1 text-sm">
+            {palmares.map((h, i) => (
+              <li key={i} className="flex flex-wrap items-baseline gap-2 border-b border-border/60 py-1 last:border-0">
+                <strong className="font-display text-lg tabular-nums">{h.season}</strong>
+                <span>{youthDivisionName(h.division)}</span>
+                <span className="text-muted-foreground">
+                  {h.position}º
+                  {h.movement ? ` · ${h.movement}` : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

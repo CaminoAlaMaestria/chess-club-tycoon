@@ -7,7 +7,7 @@ import v1Pass from "@/assets/town/vill-1-pass.png";
 import v2Pass from "@/assets/town/vill-2-pass.png";
 import dog from "@/assets/town/dog.png";
 import dogStep from "@/assets/town/dog-step.png";
-import { isTownWalkable, TOWN_RATIO, type TownPoint } from "@/game/townGeometry";
+import { isTownWalkable, TOWN_RATIO, TOWN_HEIGHT_PERCENT, type TownPoint } from "@/game/townGeometry";
 
 type Walker = {
   img: string;
@@ -109,7 +109,7 @@ export function TownLife() {
 
   return (
     <>
-      <div className="pointer-events-none absolute inset-0 z-[5] transition-[background] duration-1000" style={{ background: TINT[phase] }} />
+      <div className="pointer-events-none absolute inset-0 z-[5] transition-[background] duration-1000" style={{ background: TINT[phase], height: `${TOWN_HEIGHT_PERCENT}%` }} />
       {phase !== "dia" &&
         LAMPS.map((l, i) => (
           <div key={i} className="lamp-glow z-[6]" style={{ left: `${l.x}%`, top: `${l.y}%`, width: "14vw", height: "14vw", transform: "translate(-50%,-50%)", animationDelay: `${i * 0.7}s` }} />

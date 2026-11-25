@@ -82,6 +82,19 @@ function FilialLeagues() {
 function FilialCard({ f }: { f: Filial }) {
   const { state } = useGame();
   if (!state) return null;
+  if (f.legacySeason) return (
+    <section className="panel p-4">
+      <h2 className="font-display text-2xl">Filial {f.letter} · {filialDivisionLabel(state, f)}</h2>
+      <p>{f.played} PJ · {f.won} G · {f.drawn} E · {f.lost} P · {f.pts} puntos</p>
+      <p className="mt-2 text-sm">Se conserva el sistema de puntos de esta temporada. La liga completa con calendario y rivales comenzará la próxima temporada.</p>
+    </section>
+  );
+  return <CurrentFilialCard f={f} />;
+}
+
+function CurrentFilialCard({ f }: { f: Filial }) {
+  const { state } = useGame();
+  if (!state) return null;
   const table = filialStandings(state, f);
   const myPos = table.findIndex((r) => r.team.isUser) + 1;
   const lastRound = state.round - 1;

@@ -57,6 +57,13 @@ export function GameLayout({ children }: { children: ReactNode }) {
             <img src={icCampana} alt="" width={512} height={512} className="h-5 w-5 object-contain" />
             Minijuegos
           </Link>
+          <button type="button" className="wood-sign px-3 py-1.5 text-xs font-semibold hover:-translate-y-0.5" onClick={() => {
+            const data = localStorage.getItem("interclubs-manager-26");
+            if (!data) return;
+            const url = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+            const link = document.createElement("a"); link.href = url; link.download = "partida-interclubs.json"; link.click();
+            window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+          }} title="Descargar una copia de la partida guardada">Copia de partida</button>
           <button onClick={reset} className="wood-sign px-3 py-1.5 text-xs font-semibold hover:-translate-y-0.5">
             Nueva partida
           </button>

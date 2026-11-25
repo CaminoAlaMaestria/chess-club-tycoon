@@ -94,12 +94,27 @@ const GameContext = (g.__icm26Ctx ??= createContext<Ctx | null>(null));
 
 export function GameProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<GameState | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     try {
       const raw = localStorage.getItem(KEY);
       if (raw) {
         const loaded = JSON.parse(raw) as GameState;
+        if (!Array.isArray(loaded.teams) || !loaded.teams.some(t => t.isUser)) {
+          throw new Error("La partida guardada no contiene el equipo del jugador.");
+        }
+        // Una copia previa a la migración, sin sustituir copias anteriores.
+        // Si el almacenamiento no tiene espacio, se conserva el original sin
+        // sobreescribirlo hasta que el usuario pueda liberar espacio.
+        const backupKey = `${KEY}-backup-before-v2`;
+        if (!loaded.saveVersion || loaded.saveVersion < 2) {
+          if (!localStorage.getItem(backupKey)) localStorage.setItem(backupKey, raw);
+        }
+        loaded.training ??= {};
+        loaded.results ??= [];
+        loaded.news ??= [];
+        loaded.lineup ??= [];
         // partidas guardadas antes del mercado de fichajes
         if (!loaded.market) loaded.market = makeFreeAgents(8, 56);
         // partidas guardadas antes de la cantera
@@ -137,14 +152,34 @@ export function GameProvider({ children }: { children: ReactNode }) {
         if (!loaded.preseason) loaded.preseason = makePreseason();
         if (!loaded.palmares) loaded.palmares = [];
         if (loaded.division === undefined) loaded.division = START_DIVISION;
-        // partidas guardadas antes de las escaleras: todas eran valencianas
-        if (!loaded.tier) loaded.tier = START_TIER;
+        // El formato original tenía siete divisiones globales, dos nacionales.
+        // Convertirlas por equivalencia, sin degradar a los clubes avanzados.
+        if (!loaded.tier) {
+          const old = Math.max(0, Math.min(6, loaded.division));
+          loaded.tier = old < 2 ? "espana" : "valenciana";
+          loaded.division = old < 2 ? old + 1 : old - 1;
+          (loaded.world ?? []).forEach(l => {
+            if (!l.tier) {
+              const d = Math.max(0, Math.min(6, l.division));
+              l.tier = d < 2 ? "espana" : "valenciana";
+              l.division = d < 2 ? d + 1 : d - 1;
+            }
+          });
+        }
         // partidas guardadas con la división fuera de rango (se usaba el índice
         // global de DIVISIONS en vez del de la escalera): se recoloca.
         const maxDiv = tierOf((loaded.tier ?? START_TIER) as never).divisions.length - 1;
         if (loaded.division < 0 || loaded.division > maxDiv) loaded.division = maxDiv;
         if (!loaded.filiales) loaded.filiales = [];
         if (!loaded.club) loaded.club = newClubHouse();
+        else {
+          loaded.club.equipment ??= {};
+          loaded.club.trophies ??= [];
+          loaded.club.sponsorId ??= null;
+          loaded.club.eventsHeld ??= 0;
+          loaded.club.grantsClaimed ??= [];
+          loaded.club.eventLog ??= [];
+        }
         if (!loaded.achievements) loaded.achievements = [];
         if (!loaded.retired) loaded.retired = [];
         // partidas guardadas antes del departamento técnico
@@ -160,36 +195,49 @@ export function GameProvider({ children }: { children: ReactNode }) {
         loaded.filiales.forEach((f) => {
           if (!f.rivalPts || f.rivalPts.length !== 7) f.rivalPts = Array.from({ length: 7 }, () => 0);
           // partidas guardadas antes de las escaleras de filiales
-          if (!f.tier) f.tier = "valenciana";
+          if (!f.tier) {
+            const d = Math.max(0, Math.min(6, f.division));
+            f.tier = d < 2 ? "espana" : "valenciana";
+            f.division = d < 2 ? d + 1 : d - 1;
+          }
         });
         // partidas guardadas antes de la liga propia de cada filial
         loaded.filiales.forEach((f) => {
-          if (!f.rivals || f.rivals.length === 0 || !f.fixtures || f.fixtures.length === 0 || !f.results) {
-            const keep = { pts: f.pts, played: f.played, won: f.won, drawn: f.drawn, lost: f.lost };
-            resetFilialLeague(loaded, f);
-            Object.assign(f, keep, { results: [] });
+          const completedOwn = (f.results ?? []).filter(r => r.homeId === `f${f.letter}` || r.awayId === `f${f.letter}`).length;
+          if (!f.rivals || f.rivals.length === 0 || !f.fixtures || f.fixtures.length === 0 || !f.results || f.played > completedOwn) {
+            // La liga anterior solo guardaba puntos agregados: no inventar
+            // resultados ni sustituirla a mitad de temporada.
+            f.legacySeason = true;
           }
         });
         if (!loaded.staffContracts) loaded.staffContracts = {};
         // partidas guardadas antes del mundo completo: se rehace con todas las escaleras
         if (!loaded.world || loaded.world.some((l) => !l.tier) || !loaded.world.some((l) => l.own)) {
-          loaded.world = makeWorld((loaded.tier ?? START_TIER) as never, loaded.division, loaded.season, {
+          // Mantener las ligas simuladas existentes y sus resultados. Completar
+          // únicamente las categorías que faltan y actualizar la liga propia.
+          const existing = (loaded.world ?? []).filter(l => l.tier && !l.own);
+          const complete = makeWorld((loaded.tier ?? START_TIER) as never, loaded.division, loaded.season, {
             teams: loaded.teams,
             results: loaded.results,
           });
+          loaded.world = complete.map(l => l.own ? l : existing.find(old => old.tier === l.tier && old.division === l.division) ?? l);
         }
         // partidas guardadas antes del catálogo de clubes en clubs.ts
         if (loaded.clubsVersion === undefined) loaded.clubsVersion = CLUBS_VERSION;
+        loaded.saveVersion = 2;
         setState(loaded);
-
       }
-    } catch {
-      /* ignore */
+    } catch (error) {
+      console.error("No se ha podido cargar la partida; el guardado original no se ha modificado.", error);
+      setLoadError("No se ha podido cargar la partida. El guardado original sigue en este dispositivo. Libera espacio o guarda una copia antes de intentarlo de nuevo.");
     }
   }, []);
 
   useEffect(() => {
-    if (state) localStorage.setItem(KEY, JSON.stringify(state));
+    if (state) {
+      try { localStorage.setItem(KEY, JSON.stringify(state)); }
+      catch (error) { console.error("No se ha podido guardar la partida", error); setLoadError("No se ha podido guardar la partida. Libera espacio en el dispositivo antes de continuar."); }
+    }
   }, [state]);
 
   const start = useCallback((club: string, manager: string) => setState(newGame(club, manager)), []);
@@ -544,6 +592,17 @@ export function GameProvider({ children }: { children: ReactNode }) {
       buyEquipment, signSponsor, holdEvent, claimGrant, hireStaff, renewStaff, fireStaff, toggleAutoTraining,
       solvePlaza, redeemReward],
   );
+
+  if (loadError) return <div role="alert" style={{ padding: 24, background: "#201914", color: "white" }}>
+    {loadError}<p>Recarga la página cuando hayas solucionado el problema; no inicies una partida nueva para no sobrescribir el guardado.</p>
+    <button type="button" style={{ textDecoration: "underline", marginTop: 16 }} onClick={() => {
+      const data = localStorage.getItem(`${KEY}-backup-before-v2`) ?? localStorage.getItem(KEY);
+      if (!data) return;
+      const url = URL.createObjectURL(new Blob([data], {type: "application/json"}));
+      const a = document.createElement("a"); a.href = url; a.download = "partida-interclubs-copia.json"; a.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }}>Descargar copia de la partida</button>
+  </div>;
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
 }

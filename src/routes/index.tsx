@@ -53,7 +53,7 @@ function Office() {
     : null;
   const last = [...state.results].reverse().find((r) => r.homeId === team.id || r.awayId === team.id);
   const avgElo = Math.round(team.players.reduce((a, p) => a + p.elo, 0) / team.players.length);
-  const seasonOver = state.round > 14;
+  const seasonOver = state.round > Math.max(1, ...state.fixtures.map(f => f.round));
   const preseason = state.phase === "pretemporada";
 
   return (

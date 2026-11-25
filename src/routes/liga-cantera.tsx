@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { GameLayout } from "@/components/game/Layout";
 import { Interior } from "@/components/game/Interior";
 import { useGame } from "@/game/store";
-import { YOUTH_BOARDS, standings, youthDivisionName, YOUTH_DIVISIONS } from "@/game/engine";
+import { YOUTH_BOARDS, legacyYouthLeague, standings, youthDivisionName, YOUTH_DIVISIONS } from "@/game/engine";
 
 export const Route = createFileRoute("/liga-cantera")({
   head: () => ({
@@ -45,10 +45,11 @@ function YouthLeague() {
         <h1 className="px-4 pt-4 text-3xl leading-none">Liga de canteras</h1>
         <p className="px-4 pt-1 text-sm text-muted-foreground">
           Competición paralela e independiente del primer equipo ·{" "}
-          <strong>{youthDivisionName(state.youthDivision ?? YOUTH_DIVISIONS.length - 1)}</strong> · {YOUTH_BOARDS} tableros
+          <strong>{legacyYouthLeague(state) ? "Liga de cantera anterior" : youthDivisionName(state.youthDivision ?? YOUTH_DIVISIONS.length - 1)}</strong> · {legacyYouthLeague(state) ? 3 : YOUTH_BOARDS} tableros
           por enfrentamiento, alineaciones automáticas por fuerza. La cantera sube y baja por lo que hace en su propia
           liga: no depende de la categoría del equipo senior.
         </p>
+        {legacyYouthLeague(state) && <p className="px-4 pt-2 text-sm">Esta temporada conserva la liga y los resultados anteriores. La nueva liga independiente comenzará en la siguiente temporada.</p>}
         <table className="mt-3 w-full text-sm">
           <thead className="text-left text-[10px] uppercase tracking-widest text-muted-foreground">
             <tr className="border-b border-border">
@@ -96,7 +97,7 @@ function YouthLeague() {
                   {shortOf(r.homeId)} {r.homeScore} - {r.awayScore} {shortOf(r.awayId)}
                 </div>
                 <ul className="mt-1 space-y-0.5 text-[11px] text-muted-foreground">
-                  {r.boards.map((b) => (
+                  {(r.boards ?? []).map((b) => (
                     <li key={b.board}>
                       T{b.board}: {b.homePlayer} {b.score} - {1 - b.score} {b.awayPlayer}
                     </li>

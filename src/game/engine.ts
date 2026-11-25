@@ -412,6 +412,7 @@ export function ensureFilialSquad(f: Filial) {
 
 /** Crea (o rehace) la liga de un filial para la temporada actual. */
 export function resetFilialLeague(state: GameState, f: Filial) {
+  delete f.legacySeason;
   // nombres ya ocupados por el primer equipo, la cantera y los demás filiales
   const taken = [
     ...state.teams.map((t) => t.name),
@@ -436,7 +437,18 @@ export function filialStandings(state: GameState, f: Filial): TableRow[] {
 }
 
 /** Los ocho equipos de la liga de cantera, con el del jugador en primer lugar. */
+/** Las partidas anteriores usaban los equipos sénior en la liga juvenil.
+ * Terminan esa temporada con el calendario y los resultados originales. */
+export function legacyYouthLeague(state: GameState): boolean {
+  const ids = new Set(state.teams.map(t => t.id));
+  const fixtures = state.youthFixtures ?? [];
+  const results = state.youthResults ?? [];
+  const pairs = fixtures.length ? fixtures : results;
+  return pairs.length > 0 && pairs.every(f => ids.has(f.homeId) && ids.has(f.awayId));
+}
+
 export function youthTeamsOf(state: GameState): Team[] {
+  if (legacyYouthLeague(state)) return state.teams;
   const club = state.teams.find((t) => t.isUser);
   if (!club) return state.youthRivals ?? [];
   const mine: Team = {
@@ -910,6 +922,11 @@ export function startNewSeason(state: GameState): GameState {
   const s: GameState = structuredClone(state);
   const club = s.teams.find((t) => t.isUser)!;
   const table = standings(s);
+  // Capturar la clasificación ANTES de borrar resultados o cambiar rivales.
+  const youthTable = standings(s, "youth");
+  const youthUserId = youthTeamsOf(s).find(t => t.isUser)?.id;
+  const youthPos = (s.youthResults ?? []).length ? youthTable.findIndex(r => r.team.id === youthUserId) + 1 : 0;
+  const finishedSeason = s.season;
   const idx = table.findIndex((r) => r.team.id === club.id);
   const pos = idx + 1;
   const tier = tierOf((s.tier ?? START_TIER) as TierId);
@@ -992,8 +1009,7 @@ export function startNewSeason(state: GameState): GameState {
         ...s.club.trophies,
       ].slice(0, 40);
     }
-    const youthRank = tableFor(youthTeamsOf(s), s.youthResults);
-    if (youthRank[0]?.team.id === "y0") {
+    if (youthUserId && youthTable[0]?.team.id === youthUserId && (s.youthResults ?? []).length > 0) {
       s.club.trophies = [
         {
           id: `t-cantera-${s.season}`,
@@ -1041,8 +1057,6 @@ export function startNewSeason(state: GameState): GameState {
 
   s.fixtures = makeFixtures(s.teams);
   // la cantera tiene su propia escalera: sube y baja por lo que hace en la suya
-  const youthTable = tableFor(youthTeamsOf(s), s.youthResults);
-  const youthPos = youthTable.findIndex((r) => r.team.id === "y0") + 1;
   const oldYouthDiv = s.youthDivision ?? YOUTH_START_DIVISION;
   let youthMove = "la cantera sigue en la misma categoría.";
   if (youthPos > 0) {
@@ -1056,8 +1070,8 @@ export function startNewSeason(state: GameState): GameState {
       youthMove = "la cantera se proclama campeona de su liga.";
     }
   }
-  s.youthPalmares = [
-    { season: s.season, position: youthPos || 8, division: oldYouthDiv, movement: youthMove },
+  if (youthPos) s.youthPalmares = [
+    { season: finishedSeason, position: youthPos, division: oldYouthDiv, movement: youthMove },
     ...(s.youthPalmares ?? []),
   ].slice(0, 20);
   s.youthRivals = makeYouthRivals(s.youthDivision ?? YOUTH_START_DIVISION, s.season);
@@ -1094,8 +1108,9 @@ export function startNewSeason(state: GameState): GameState {
     // filial de arriba) y sin repetir la categoría de otro filial.
     const minSlot = previousSlot + 1;
     const wanted = Math.max(minSlot, slot);
-    while (usedSlots.has(wanted) && wanted < ladderSlots().length - 1) slot = wanted + 1;
-    const final = Math.max(minSlot, Math.min(ladderSlots().length - 1, wanted));
+    let available = wanted;
+    while (usedSlots.has(available) && available < ladderSlots().length - 1) available++;
+    const final = Math.min(ladderSlots().length - 1, available);
     const target = ladderSlot(final);
     const changed = final !== ladderIndex(f.tier as TierId, f.division);
     f.tier = target.tier;
@@ -1237,6 +1252,7 @@ export function newGame(clubName: string, managerName: string): GameState {
   const youthRivals = makeYouthRivals(YOUTH_START_DIVISION, 2026);
   return {
     clubsVersion: CLUBS_VERSION,
+    saveVersion: 2,
     tier: START_TIER,
     clubName,
     managerName,
@@ -1360,6 +1376,19 @@ export function drawAccepted(mine: Player, rival: Player, eval_: number) {
  * los tableros vacíos se pierden: puede jugar con menos de cuatro.
  */
 export function simularJornadaFilial(state: GameState, f: Filial) {
+  if (f.legacySeason) {
+    f.rivalPts = (f.rivalPts ?? Array(7).fill(0)).map(pts => { const r = rnd(); return pts + (r < 0.4 ? 3 : r < 0.7 ? 1 : 0); });
+    const squad = filialEligible(state, f.letter);
+    const avg = squad.length ? squad.slice(0, BOARDS).reduce((a, p) => a + p.elo, 0) / Math.min(BOARDS, squad.length) : 0;
+    const edge = squad.length < BOARDS ? -0.25 : Math.max(-0.2, Math.min(0.35, (avg - currentDivision(userTier(state), f.division).level * 20 - 400) / 900));
+    const r = rnd();
+    f.played += 1;
+    if (squad.length < BOARDS) f.lost += 1;
+    else if (r < 0.34 + edge * 0.3) { f.won += 1; f.pts += 3; }
+    else if (r < 0.62) { f.drawn += 1; f.pts += 1; }
+    else f.lost += 1;
+    return;
+  }
   if (!f.rivals || f.rivals.length !== FILIAL_LEAGUE_SIZE - 1 || !f.fixtures || f.fixtures.length === 0) {
     resetFilialLeague(state, f);
   }
@@ -1513,6 +1542,8 @@ export function playRound(state: GameState, agreedDraws?: number[], userScores?:
       s.youthRivals = makeYouthRivals(s.youthDivision ?? YOUTH_START_DIVISION, s.season);
       s.youthFixtures = makeFixtures(youthTeamsOf(s));
     }
+    const legacy = legacyYouthLeague(s);
+    const youthBoards = legacy ? 3 : YOUTH_BOARDS;
     const yTeams = youthTeamsOf(s);
     const yById = new Map(yTeams.map((t) => [t.id, t]));
     // la plantilla del juvenil es la cantera del club
@@ -1524,24 +1555,24 @@ export function playRound(state: GameState, agreedDraws?: number[], userScores?:
         const home = yById.get(f.homeId);
         const away = yById.get(f.awayId);
         if (!home || !away) return;
-        const hLine = [...home.youth].sort((a, b) => strength(b) - strength(a)).slice(0, YOUTH_BOARDS);
-        const aLine = [...away.youth].sort((a, b) => strength(b) - strength(a)).slice(0, YOUTH_BOARDS);
-        if (hLine.length < YOUTH_BOARDS || aLine.length < YOUTH_BOARDS) {
+        const hLine = [...home.youth].sort((a, b) => strength(b) - strength(a)).slice(0, youthBoards);
+        const aLine = [...away.youth].sort((a, b) => strength(b) - strength(a)).slice(0, youthBoards);
+        if (hLine.length < youthBoards || aLine.length < youthBoards) {
           // incomparecencia: pierde quien no puede alinear
-          const homeWins = hLine.length >= YOUTH_BOARDS;
+          const homeWins = hLine.length >= youthBoards;
           s.youthResults.push({
             round: s.round,
             homeId: home.id,
             awayId: away.id,
-            homeScore: homeWins ? YOUTH_BOARDS : 0,
-            awayScore: homeWins ? 0 : YOUTH_BOARDS,
+            homeScore: homeWins ? youthBoards : 0,
+            awayScore: homeWins ? 0 : youthBoards,
             boards: [],
           });
           return;
         }
         const boards: MatchResult["boards"] = [];
         let hs = 0;
-        for (let b = 0; b < YOUTH_BOARDS; b++) {
+        for (let b = 0; b < youthBoards; b++) {
           const res = simulateBoard(hLine[b]!, aLine[b]!, b + 1);
           hs += res.score;
           boards.push(res);
@@ -1558,7 +1589,7 @@ export function playRound(state: GameState, agreedDraws?: number[], userScores?:
           homeId: home.id,
           awayId: away.id,
           homeScore: hs,
-          awayScore: YOUTH_BOARDS - hs,
+          awayScore: youthBoards - hs,
           boards,
         });
       });
@@ -1742,6 +1773,9 @@ export function tableFor(teams: Team[], source: MatchResult[]): TableRow[] {
   source.forEach((r) => {
     const h = rows.get(r.homeId)!;
     const a = rows.get(r.awayId)!;
+    // Un resultado antiguo puede referirse a un club que ya no existe. No se
+    // borra del guardado, pero no debe bloquear toda la clasificación.
+    if (!h || !a) return;
     h.played++; a.played++;
     h.gf += r.homeScore; h.ga += r.awayScore;
     a.gf += r.awayScore; a.ga += r.homeScore;

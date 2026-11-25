@@ -37,8 +37,9 @@ function Season() {
   if (!state || !team) return null;
 
   const preseason = state.phase === "pretemporada";
-  const seasonOver = state.round > 14;
-  const rounds = Array.from({ length: 14 }, (_, i) => i + 1);
+  const totalRounds = Math.max(1, ...state.fixtures.map(f => f.round));
+  const seasonOver = state.round > totalRounds;
+  const rounds = Array.from({ length: totalRounds }, (_, i) => i + 1);
 
   return (
     <div>

@@ -161,6 +161,8 @@ export type Preseason = {
 export type Phase = "pretemporada" | "liga";
 
 export type Filial = {
+  /** Liga agregada antigua, hasta el cierre de la temporada actual. */
+  legacySeason?: boolean;
   id: string;
   letter: string;
   /** Escalera en la que juega el filial (puede ser inferior a la del primer equipo). */
@@ -214,6 +216,8 @@ export type UnlockedAchievement = {
 };
 
 export type GameState = {
+  /** Versión de formato del guardado, independiente de la temporada. */
+  saveVersion?: number;
   /**
    * Versión del catálogo de clubes con el que se creó la partida.
    * Se usa para migrar nombres/abreviaturas sin romper partidas guardadas.

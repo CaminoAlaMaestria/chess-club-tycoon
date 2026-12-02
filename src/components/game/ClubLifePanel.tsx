@@ -1,10 +1,19 @@
+import { latestBargain } from "@/game/bargaining";
 import { useState } from "react";
 import { useGame } from "@/game/store";
 import type { Player } from "@/game/types";
 import { annualPay, lifeLabel, lifeOf, type OutsideOffer } from "@/game/life";
 
-function ContractForm({ player, offer }: { player: Player; offer?: OutsideOffer | undefined }) {
-  const { state, negotiateOffer, renewPlayer } = useGame();
+export function ContractForm({
+  player,
+  offer,
+  signing = false,
+}: {
+  player: Player;
+  offer?: OutsideOffer | undefined;
+  signing?: boolean;
+}) {
+  const { state, negotiateOffer, renewPlayer, signPlayer } = useGame();
   const [salary, setSalary] = useState(player.salary);
   const [years, setYears] = useState(Math.max(2, player.contractYears));
   const [teachingPay, setTeachingPay] = useState(lifeOf(player).benefits.teachingPay);
@@ -12,6 +21,15 @@ function ContractForm({ player, offer }: { player: Player; offer?: OutsideOffer 
     lifeOf(player).benefits.flexibleSchedule,
   );
   const [message, setMessage] = useState("");
+  const bargain = state
+    ? latestBargain(
+        state,
+        signing ? "player-hire" : offer ? "player-retain" : "player-renew",
+        offer?.id ?? player.id,
+      )
+    : undefined;
+  const blocked =
+    bargain?.status === "closed" || bargain?.status === "accepted" || !!offer?.attempted;
   const target = state?.teams.find((t) => t.id === offer?.clubId);
   const club = state?.teams.find((t) => t.isUser);
   const commitment =
@@ -21,13 +39,22 @@ function ContractForm({ player, offer }: { player: Player; offer?: OutsideOffer 
     teachingPay;
   const submit = () => {
     const proposal = { salary, years, teachingPay, flexibleSchedule };
-    const result = offer ? negotiateOffer(offer.id, proposal) : renewPlayer(player.id, proposal);
+    const result = signing
+      ? signPlayer(player.id, years, proposal)
+      : offer
+        ? negotiateOffer(offer.id, proposal)
+        : renewPlayer(player.id, proposal);
     setMessage(result.message);
   };
   return (
     <details className="rounded border border-border p-3" open={offer ? true : undefined}>
       <summary className="cursor-pointer font-semibold">
-        {player.name} · {offer ? "Oferta de otro club" : "Contrato y condiciones"}
+        {player.name} ·{" "}
+        {signing
+          ? "Negociar incorporación"
+          : offer
+            ? "Oferta de otro club"
+            : "Contrato y condiciones"}
       </summary>
       <p className="mt-2 text-xs text-muted-foreground">{lifeLabel(player)}</p>
       <p className="mt-2 text-sm">
@@ -49,7 +76,7 @@ function ContractForm({ player, offer }: { player: Player; offer?: OutsideOffer 
           <input
             className="mt-1 w-full rounded border border-border bg-background p-2"
             type="number"
-            min={player.salary}
+            min={100}
             step="100"
             value={salary}
             onChange={(e) => setSalary(Number(e.target.value))}
@@ -95,10 +122,10 @@ function ContractForm({ player, offer }: { player: Player; offer?: OutsideOffer 
       <div className="mt-3 flex flex-wrap gap-2">
         <button
           className="wood-sign px-3 py-2 disabled:opacity-40"
-          disabled={!!offer?.attempted}
+          disabled={blocked}
           onClick={submit}
         >
-          {offer ? "Presentar contraoferta" : "Negociar renovación"}
+          {signing ? "Proponer contrato" : offer ? "Presentar contraoferta" : "Negociar renovación"}
         </button>
         {offer && (
           <button
@@ -116,6 +143,33 @@ function ContractForm({ player, offer }: { player: Player; offer?: OutsideOffer 
           </button>
         )}
       </div>
+      {bargain?.status === "counter" && (
+        <div className="mt-3 rounded border border-border p-3">
+          <p className="text-sm">{bargain.message}</p>
+          <button
+            type="button"
+            className="wood-sign mt-2 px-3 py-2"
+            onClick={() => {
+              setSalary(bargain.counter.salary);
+              setYears(bargain.counter.years);
+              setTeachingPay(bargain.counter.teachingPay);
+              setFlexibleSchedule(bargain.counter.flexibleSchedule);
+            }}
+          >
+            Usar condiciones solicitadas
+          </button>
+        </div>
+      )}
+      {!message && bargain && bargain.status !== "counter" && (
+        <p role="status" className="mt-2">
+          {bargain.message}
+        </p>
+      )}
+      <p className="mt-2 text-xs opacity-75">
+        Hasta tres propuestas por negociación. Las contraofertas se conservan al recargar.
+        Renovación firmada: una por temporada; si no hay acuerdo, podrás volver a tratarla otra
+        semana.
+      </p>
       {message && (
         <p role="status" className="mt-2 text-sm">
           {message}

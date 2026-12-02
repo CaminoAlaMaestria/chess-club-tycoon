@@ -1,3 +1,13 @@
+import {
+  PIECE_THEMES,
+  parsePieceTheme,
+  readPieceTheme,
+  savePieceTheme,
+  pieceThemeInfo,
+  type PieceTheme,
+} from "@/game/pieceThemes";
+import { publicMatchMessage } from "@/game/match";
+import { scoutTrait } from "@/game/scouting";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Chess } from "chess.js";
@@ -90,6 +100,8 @@ export function MatchLive({
       ),
     ),
   );
+  const [pieceTheme, setPieceTheme] = useState<PieceTheme>(readPieceTheme);
+  const [appearanceError, setAppearanceError] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [paused, setPaused] = useState(false);
   const [storageError, setStorageError] = useState(false);
@@ -162,8 +174,8 @@ export function MatchLive({
     );
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] overflow-y-auto p-3"
-      style={{ background: "#1a120c", color: "#f3e6cf" }}
+      className="newspaper-page fixed inset-0 z-[100] overflow-y-auto p-3"
+      style={{ background: "#061f17", color: "#f3e6cf" }}
     >
       <div className="mx-auto max-w-5xl">
         <header className="flex flex-wrap items-center justify-between gap-3">
@@ -200,6 +212,61 @@ export function MatchLive({
             </button>
           </div>
         </header>
+        <section
+          aria-label="Apariencia de las piezas"
+          className="panel my-3 flex flex-wrap items-center gap-3 p-3"
+        >
+          <label className="text-sm" htmlFor="interclubs-piece-theme">
+            Estilo de piezas
+          </label>
+          <select
+            id="interclubs-piece-theme"
+            className="max-w-full rounded border border-border bg-background px-3 py-2 text-sm"
+            value={pieceTheme}
+            onChange={(e) => {
+              const theme = parsePieceTheme(e.target.value);
+              setPieceTheme(theme);
+              setAppearanceError(!savePieceTheme(theme));
+            }}
+          >
+            {PIECE_THEMES.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.label}
+              </option>
+            ))}
+          </select>
+          <p className="text-xs opacity-80">
+            {pieceThemeInfo(pieceTheme).author} · {pieceThemeInfo(pieceTheme).license}
+          </p>
+          <details className="w-full text-xs opacity-80">
+            <summary className="cursor-pointer">Licencias y alternativas</summary>
+            <p className="mt-2">
+              Los originales Alpha y California no están incluidos por sus restricciones de uso
+              comercial. Angular y Costa son diseños originales alternativos, no esos conjuntos.
+              Staunton 3D utiliza los renders de James Clarke. No hay afiliación con Lichess.
+            </p>
+            <p className="mt-1">
+              Cburnett y Mérida: GPL v2 o posterior; Fantasía y Staunton 3D: MIT; Chessnut: Apache
+              2.0. Fuentes editables, atribuciones y textos de licencia incluidos en el código
+              distribuido.
+            </p>
+            <p className="mt-1">
+              <a
+                className="underline"
+                href="https://github.com/CaminoAlaMaestria/chess-club-tycoon/tree/main/src/assets/pieces/sets"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Consultar fuentes y licencias de las piezas
+              </a>
+            </p>
+          </details>
+          {appearanceError && (
+            <p role="status" className="w-full text-sm">
+              El estilo se ha aplicado, pero no se ha podido guardar en este dispositivo.
+            </p>
+          )}
+        </section>
         <p className="mt-2 text-xs opacity-70">
           Simulación estratégica local con jugadas legales. Las valoraciones son aproximadas, no
           análisis de Stockfish. Se guarda el encuentro al avanzar.
@@ -214,16 +281,11 @@ export function MatchLive({
           <div className="h-full bg-amber-400" style={{ width: `${(ply / MAX_PLIES) * 100}%` }} />
         </div>
         {pending >= 0 && (
-          <section
-            aria-labelledby="decision-title"
-            className="my-4 rounded-lg border border-amber-400 bg-amber-950 p-4"
-          >
+          <section aria-labelledby="decision-title" className="cabinet my-4 p-4">
             <h3 id="decision-title" className="text-2xl" tabIndex={-1}>
               Capitán: decisión en el tablero {pending + 1}
             </h3>
-            <p className="mt-2">
-              {decisionPrompt(boards[pending]!, mine[pending]!, theirs[pending]!)}
-            </p>
+            <p className="mt-2">{decisionPrompt(boards[pending]!)}</p>
             <p className="mt-1 text-sm">
               El encuentro queda pausado. Considera también el marcador global. Elegir un plan no
               garantiza ganar.
@@ -232,7 +294,7 @@ export function MatchLive({
               {PLANS.map((plan) => (
                 <button
                   key={plan}
-                  className="rounded border border-amber-200/40 p-3 text-left hover:bg-amber-900 focus-visible:outline-2 focus-visible:outline-amber-200"
+                  className="wood-sign p-3 text-left transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2"
                   onClick={() =>
                     setBoards((bs) =>
                       bs.map((b, i) =>
@@ -244,8 +306,8 @@ export function MatchLive({
                   <strong>{PLAN_INFO[plan].title}</strong>
                   <span className="mt-1 block text-xs">{PLAN_INFO[plan].detail}</span>
                   <span className="mt-1 block text-xs">
-                    Rasgo propio/rival: {mine[pending]!.skills[PLAN_INFO[plan].skill]}/
-                    {theirs[pending]!.skills[PLAN_INFO[plan].skill]}
+                    Rasgo propio: {mine[pending]!.skills[PLAN_INFO[plan].skill]} · Rival:{" "}
+                    {scoutTrait(state, theirs[pending]!, PLAN_INFO[plan].skill)}
                   </span>
                 </button>
               ))}
@@ -300,7 +362,12 @@ export function MatchLive({
                   className="block max-w-full"
                   onClick={() => setExpanded(expanded === i ? null : i)}
                 >
-                  <ChessBoard board={boardFromFen(b.fen)} last={last} size={size} />
+                  <ChessBoard
+                    board={boardFromFen(b.fen)}
+                    last={last}
+                    size={size}
+                    theme={pieceTheme}
+                  />
                 </button>
                 <p className="mt-2 text-sm">
                   Plan: {PLAN_INFO[b.plan].title} · Decisiones: {b.decisions}/3
@@ -311,7 +378,7 @@ export function MatchLive({
                 </p>
                 {b.messages[0] && (
                   <p className="mt-2 text-sm" aria-live="polite">
-                    {b.messages[0]}
+                    {publicMatchMessage(b.messages[0])}
                   </p>
                 )}
                 {b.over ? (
@@ -344,7 +411,7 @@ export function MatchLive({
                   </p>
                   <ul>
                     {b.messages.map((msg, n) => (
-                      <li key={n}>{msg}</li>
+                      <li key={n}>{publicMatchMessage(msg)}</li>
                     ))}
                   </ul>
                 </details>

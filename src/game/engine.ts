@@ -1,3 +1,4 @@
+import { migrateManagement, advanceStaffWeek, advanceStaffSeason } from "./staffManagement";
 import { advanceLife, annualPay, available, lifeRating, matchLineup, migrateLife } from "./life";
 import {
   PIECE_KEYS,
@@ -34,10 +35,8 @@ import {
   moraleDropReduction,
   formStaffBonus,
   matchFatigueReduction,
-  roleLabel,
   seniorTrainingBonus,
   staffWages,
-  STAFF_RETIREMENT_AGE,
   youthTrainingBonus,
 } from "./staff";
 
@@ -1201,28 +1200,7 @@ export function startNewSeason(state: GameState): GameState {
     }
   });
 
-  // contratos, edad y retiradas del cuerpo técnico
-  if (!s.staffHired) s.staffHired = {};
-  Object.entries(s.staffHired).forEach(([role, cand]) => {
-    if (!cand) return;
-    cand.age += 1;
-    if (cand.age >= STAFF_RETIREMENT_AGE) {
-      s.staffHired[role] = null;
-      delete s.staffContracts[role];
-      s.news.unshift(
-        `${cand.name} se retira a los ${cand.age} años tras una vida dedicada al club. El puesto de ${roleLabel(role as never).toLowerCase()} queda libre.`,
-      );
-      return;
-    }
-    const left = (s.staffContracts[role] ?? 1) - 1;
-    if (left <= 0) {
-      s.staffHired[role] = null;
-      delete s.staffContracts[role];
-      s.news.unshift(`Termina el contrato del ${roleLabel(role as never).toLowerCase()}. El puesto queda libre.`);
-    } else {
-      s.staffContracts[role] = left;
-    }
-  });
+  advanceStaffSeason(s);
 
   s.lineup = club.players.slice(0, BOARDS).map((p) => p.id);
   s.market = makeFreeAgents(8, Math.max(45, currentDivision(userTier(s), s.division).level - 4));
@@ -1246,9 +1224,9 @@ export function newGame(clubName: string, managerName: string): GameState {
   const training: Record<string, TrainingKey> = {};
   teams.forEach((t) => [...t.players, ...t.youth].forEach((p) => (training[p.id] = "medioJuego")));
   const youthRivals = makeYouthRivals(YOUTH_START_DIVISION, 2026);
-  return migrateLife({
+  return migrateManagement(migrateLife({
     clubsVersion: CLUBS_VERSION,
-    saveVersion: 3,
+    saveVersion: 4,
     tier: START_TIER,
     clubName,
     managerName,
@@ -1281,7 +1259,7 @@ export function newGame(clubName: string, managerName: string): GameState {
     news: [
       `${managerName} toma las riendas de ${clubName}. Comienza la Interclubs 2026 en ${divisionName(division)}.`,
     ],
-  });
+  }));
 }
 
 
@@ -1733,7 +1711,7 @@ export function playRound(state: GameState, agreedDraws?: number[], userScores?:
     .sort((a, b) => b.elo - a.elo)
     .slice(0, 12);
   // la cartera de técnicos cambia cada jornada, con nuevos nombres y precios
-  s.staffMarket = makeStaffMarket();
+  advanceStaffWeek(s);
 
   const userTeam = s.teams.find((t) => t.isUser)!;
   const res = s.results.filter((r) => r.round === s.round).find((r) => r.homeId === userTeam.id || r.awayId === userTeam.id);

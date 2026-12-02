@@ -16,6 +16,7 @@ import { play } from "@/game/sound";
 import { portraitFor } from "@/game/portraits";
 import { ChessBoard, type Board } from "./ChessBoard";
 import { lifeLabel } from "@/game/life";
+import intEscuela from "@/assets/town/int-escuela.jpg";
 import {
   advanceBoard,
   agreeDraw,
@@ -175,7 +176,14 @@ export function MatchLive({
   return createPortal(
     <div
       className="newspaper-page fixed inset-0 z-[100] overflow-y-auto p-3"
-      style={{ background: "#061f17", color: "#f3e6cf" }}
+      style={{
+        backgroundColor: "#061f17",
+        backgroundImage: `linear-gradient(rgba(6,20,14,0.68), rgba(6,20,14,0.82)), url(${intEscuela})`,
+        backgroundSize: "cover",
+        backgroundPosition: "center top",
+        backgroundRepeat: "no-repeat",
+        color: "#f3e6cf",
+      }}
     >
       <div className="mx-auto max-w-5xl">
         <header className="flex flex-wrap items-center justify-between gap-3">

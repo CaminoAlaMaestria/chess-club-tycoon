@@ -1,4 +1,11 @@
-// Tablero reglamentario estilo Fritz: a1 oscura, h1 clara, coordenadas 1-8 y A-H.
+const pieceFiles = import.meta.glob<string>("/src/assets/pieces/chessnut/*.svg", { eager: true, query: "?url", import: "default" });
+function pieceImage(piece: string): string {
+  const name = `${piece === piece.toUpperCase() ? "w" : "b"}${piece.toUpperCase()}`;
+  return pieceFiles[`/src/assets/pieces/chessnut/${name}.svg`] ?? "";
+}
+const PIECE_NAMES: Record<string, string> = { p: "peón", n: "caballo", b: "alfil", r: "torre", q: "dama", k: "rey" };
+// Piezas Chessnut (Alexis Luengas, Apache-2.0), conjunto disponible en Lichess.
+// Tablero reglamentario: a1 oscura, h1 clara, coordenadas 1-8 y A-H.
 export type Board = (string | null)[][]; // [fila 0 = fila 8][columna 0 = a]
 
 const START = ["rnbqkbnr", "pppppppp", "8", "8", "8", "8", "PPPPPPPP", "RNBQKBNR"];
@@ -46,8 +53,6 @@ export function applyMove(b: Board, uci: string): { board: Board; san: string } 
   return { board: nb, san };
 }
 
-const GLYPH: Record<string, string> = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
-
 export function ChessBoard({ board, last, size = 220 }: { board: Board; last?: string | undefined; size?: number }) {
   const hl = last ? [last.slice(0, 2), last.slice(2, 4)] : [];
   return (
@@ -77,16 +82,8 @@ export function ChessBoard({ board, last, size = 220 }: { board: Board; last?: s
                   }}
                 >
                   {c && (
-                    <span
-                      style={{
-                        fontFamily: "'DejaVu Sans','Segoe UI Symbol','Noto Sans Symbols 2',serif",
-                        color: white ? "oklch(0.98 0 0)" : "oklch(0.1 0 0)",
-                        WebkitTextStroke: white ? "1px oklch(0.1 0 0)" : "0.5px oklch(0.1 0 0)",
-                        textShadow: white ? "0 1px 1px oklch(0 0 0 / 0.4)" : undefined,
-                      }}
-                    >
-                      {GLYPH[c.toLowerCase()]}
-                    </span>
+                    <img src={pieceImage(c)} alt={`${PIECE_NAMES[c.toLowerCase()]} ${white ? "blanco" : "negro"}`}
+                      draggable={false} className="h-full w-full select-none p-[1px]" />
                   )}
                 </div>
               );

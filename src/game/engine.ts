@@ -1,3 +1,4 @@
+import { advanceLife, annualPay, available, lifeRating, matchLineup, migrateLife } from "./life";
 import {
   PIECE_KEYS,
   SKILL_KEYS,
@@ -1191,17 +1192,12 @@ export function startNewSeason(state: GameState): GameState {
 
     // contratos terminados: quedan libres y vuelven al mercado
     const expiring = t.players.filter((p) => p.contractYears <= 0);
-    if (expiring.length && t.players.length - expiring.length >= MIN_SQUAD) {
+    if (expiring.length) {
       const out = new Set(expiring.map((p) => p.id));
       t.players = t.players.filter((p) => !out.has(p.id));
       s.lineup = s.lineup.filter((id) => !out.has(id));
       s.market = [...expiring, ...s.market].slice(0, 14);
-      expiring.forEach((p) => s.news.unshift(`${p.name} acaba contrato y deja el club como agente libre.`));
-    } else if (expiring.length) {
-      expiring.forEach((p) => {
-        p.contractYears = 1;
-        s.news.unshift(`${p.name} renueva un año más: no había plantilla suficiente para dejarle salir.`);
-      });
+      expiring.forEach((p) => { delete s.training[p.id]; s.news.unshift(`${p.name} acaba contrato y queda libre. Renueva con antelación desde Plantilla.`); });
     }
   });
 
@@ -1250,9 +1246,9 @@ export function newGame(clubName: string, managerName: string): GameState {
   const training: Record<string, TrainingKey> = {};
   teams.forEach((t) => [...t.players, ...t.youth].forEach((p) => (training[p.id] = "medioJuego")));
   const youthRivals = makeYouthRivals(YOUTH_START_DIVISION, 2026);
-  return {
+  return migrateLife({
     clubsVersion: CLUBS_VERSION,
-    saveVersion: 2,
+    saveVersion: 3,
     tier: START_TIER,
     clubName,
     managerName,
@@ -1285,7 +1281,7 @@ export function newGame(clubName: string, managerName: string): GameState {
     news: [
       `${managerName} toma las riendas de ${clubName}. Comienza la Interclubs 2026 en ${divisionName(division)}.`,
     ],
-  };
+  });
 }
 
 
@@ -1314,7 +1310,7 @@ function strength(p: Player) {
   const pieceAvg = PIECE_KEYS.reduce((a, k) => a + p.pieces[k]!, 0) / PIECE_KEYS.length;
   const stamina = (s.resistencia - 50) * 0.12 - p.fatigue * 0.25;
   const formMod = (p.form - 60) * 0.12 + (p.morale - 60) * 0.06;
-  return core * 0.75 + pieceAvg * 0.25 + stamina + formMod;
+  return core * 0.75 + pieceAvg * 0.25 + stamina + formMod + lifeRating(p) / 20;
 }
 
 function bestPiece(p: Player) {
@@ -1347,7 +1343,7 @@ export function simulateBoard(home: Player, away: Player, board: number) {
 }
 
 function aiLineup(t: Team) {
-  return [...t.players].sort((a, b) => strength(b) - strength(a)).slice(0, BOARDS);
+  return matchLineup(t);
 }
 
 /** Mejor sección (de aperturas a resistencia) del jugador. */
@@ -1487,21 +1483,19 @@ export function playRound(state: GameState, agreedDraws?: number[], userScores?:
   fixtures.forEach((f) => {
     const home = byId.get(f.homeId)!;
     const away = byId.get(f.awayId)!;
-    const hLine = home.isUser
-      ? s.lineup.map((id) => home.players.find((p) => p.id === id)!).filter(Boolean)
-      : aiLineup(home);
-    const aLine = away.isUser
-      ? s.lineup.map((id) => away.players.find((p) => p.id === id)!).filter(Boolean)
-      : aiLineup(away);
-    while (hLine.length < BOARDS) hLine.push(aiLineup(home)[hLine.length]!);
-    while (aLine.length < BOARDS) aLine.push(aiLineup(away)[aLine.length]!);
+    const hLine = matchLineup(home, home.isUser ? s.lineup : []);
+    const aLine = matchLineup(away, away.isUser ? s.lineup : []);
 
     const boards: MatchResult["boards"] = [];
     let hs = 0;
     const userMatch = home.isUser || away.isUser;
     for (let b = 0; b < BOARDS; b++) {
+      const hp = hLine[b], ap = aLine[b];
       const res =
-        userMatch && agreedDraws?.includes(b + 1)
+        !hp || !ap
+          ? { board: b + 1, homePlayer: hp?.name ?? "Sin jugador", awayPlayer: ap?.name ?? "Sin jugador",
+              score: hp ? 1 : ap ? 0 : 0.5, story: "Incomparecencia: falta un jugador disponible." }
+          : userMatch && agreedDraws?.includes(b + 1)
           ? {
               board: b + 1,
               homePlayer: hLine[b]!.name,
@@ -1520,7 +1514,8 @@ export function playRound(state: GameState, agreedDraws?: number[], userScores?:
             : simulateBoard(hLine[b]!, aLine[b]!, b + 1);
       hs += res.score;
       boards.push(res);
-      [hLine[b]!, aLine[b]!].forEach((p, i) => {
+      [hLine[b], aLine[b]].forEach((p, i) => {
+        if (!p) return;
         p.played += 1;
         p.points += i === 0 ? res.score : 1 - res.score;
         const load = 12 + Math.max(0, 60 - p.skills.resistencia) * 0.2;
@@ -1651,7 +1646,7 @@ export function playRound(state: GameState, agreedDraws?: number[], userScores?:
         p.form = Math.min(99, p.form + formStaffBonus(s));
       }
       const key = s.training[p.id];
-      if (!key) return;
+      if (!key || !available(p)) return;
       const isSkill = (SKILL_KEYS as string[]).includes(key);
       const cur = isSkill ? p.skills[key as SkillKey] : p.pieces[key as PieceKey];
       const room = trainingCap(p) - cur;
@@ -1678,7 +1673,7 @@ export function playRound(state: GameState, agreedDraws?: number[], userScores?:
 
   // nóminas del club del usuario y refresco del mercado
   const club = s.teams.find((t) => t.isUser)!;
-  const wages = Math.round(club.players.reduce((a, p) => a + p.salary, 0) / 14);
+  const wages = Math.round(club.players.reduce((a, p) => a + annualPay(p), 0) / 14);
   club.budget -= wages;
   s.news.unshift(`Nóminas de la jornada: -${wages.toLocaleString("es-ES")} €.`);
   const staffPay = staffWages(s);
@@ -1752,6 +1747,7 @@ export function playRound(state: GameState, agreedDraws?: number[], userScores?:
     );
   }
   s.news = s.news.slice(0, 25);
+  advanceLife(s);
   s.round += 1;
   return s;
 }

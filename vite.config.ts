@@ -21,11 +21,13 @@ export default defineConfig({
         injectRegister: null,
         manifest: false,
         filename: "sw.js",
-        outDir: "dist/client",
+        // Keep the worker next to the actual client output in both Lovable and local Nitro builds.
+        outDir: process.env["LOVABLE_SANDBOX"] === "1" || process.env["DEV_SERVER__PROJECT_PATH"]
+          ? "dist/client" : ".output/public",
         devOptions: { enabled: false },
         workbox: {
           navigateFallback: null,
-          globPatterns: ["**/*.{js,css,woff2}"],
+          globPatterns: ["**/*.{js,css,woff2,svg}"],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           runtimeCaching: [
             {

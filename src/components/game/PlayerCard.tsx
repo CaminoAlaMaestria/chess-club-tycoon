@@ -1,3 +1,4 @@
+import { lifeLabel } from "@/game/life";
 import { PIECE_KEYS, PIECE_LABEL, SKILL_KEYS, SKILL_LABEL, type Player } from "@/game/types";
 import { portraitFor } from "@/game/portraits";
 
@@ -96,6 +97,7 @@ export function PlayerCard({ player, footer }: { player: Player; footer?: React.
         </span>
       </div>
 
+      <p className="mt-3 text-xs text-muted-foreground">{lifeLabel(player)}</p>
       <div className="mt-4 grid gap-1.5">
         {SKILL_KEYS.map((k) => (
           <Bar key={k} label={SKILL_LABEL[k]} value={player.skills[k]} delta={skillDelta(k)} />

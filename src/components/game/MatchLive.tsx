@@ -222,14 +222,14 @@ export function MatchLive({
         </header>
         <section
           aria-label="Apariencia de las piezas"
-          className="panel my-3 flex flex-wrap items-center gap-3 p-3"
+          className="panel my-2 flex flex-wrap items-center gap-2 px-2 py-1.5 text-xs"
         >
-          <label className="text-sm" htmlFor="interclubs-piece-theme">
+          <label className="text-xs" htmlFor="interclubs-piece-theme">
             Estilo de piezas
           </label>
           <select
             id="interclubs-piece-theme"
-            className="max-w-full rounded border border-border bg-background px-3 py-2 text-sm"
+            className="max-w-full rounded border border-border bg-background px-2 py-1 text-xs"
             value={pieceTheme}
             onChange={(e) => {
               const theme = parsePieceTheme(e.target.value);
@@ -243,10 +243,10 @@ export function MatchLive({
               </option>
             ))}
           </select>
-          <p className="text-xs opacity-80">
+          <p className="text-[11px] opacity-80">
             {pieceThemeInfo(pieceTheme).author} · {pieceThemeInfo(pieceTheme).license}
           </p>
-          <details className="w-full text-xs opacity-80">
+          <details className="w-full text-[11px] opacity-80">
             <summary className="cursor-pointer">Licencias y alternativas</summary>
             <p className="mt-2">
               Los originales Alpha y California no están incluidos por sus restricciones de uso
@@ -336,11 +336,8 @@ export function MatchLive({
             return (
               <article
                 key={i}
-                className={`rounded-lg border p-3 ${expanded === i ? "md:col-span-2" : ""}`}
-                style={{
-                  background: "#2e1f14",
-                  borderColor: needsDecision(b) ? "#fbbf24" : "#7a5a36",
-                }}
+                className={`panel rounded-lg border p-3 ${expanded === i ? "md:col-span-2" : ""}`}
+                style={{ borderColor: needsDecision(b) ? "#fbbf24" : undefined }}
               >
                 <div className="flex justify-between text-xs uppercase tracking-widest">
                   <span>

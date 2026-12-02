@@ -7,7 +7,7 @@ async function start(page: Page) {
     .poll(() =>
       page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "null")?.saveVersion, SAVE),
     )
-    .toBe(3);
+    .toBe(4);
 }
 async function match(page: Page) {
   await page.goto("/temporada", { waitUntil: "networkidle" });
@@ -117,7 +117,7 @@ test("v2 save is backed up, migrated and negotiable on a mobile screen", async (
   await page.reload({ waitUntil: "networkidle" });
   await expect
     .poll(() => page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).saveVersion, SAVE))
-    .toBe(3);
+    .toBe(4);
   expect(await page.evaluate((key) => localStorage.getItem(`${key}-backup-before-v3`), SAVE)).toBe(
     original,
   );
@@ -133,7 +133,7 @@ test("v2 save is backed up, migrated and negotiable on a mobile screen", async (
   await salary.fill(String(Math.ceil(current * 1.2)));
   await form.getByRole("button", { name: "Negociar renovación" }).click();
   await expect(form.getByRole("status")).toContainText(
-    /Contrato renovado|Presupuesto insuficiente/,
+    /acepta las condiciones|Presupuesto insuficiente/,
   );
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),

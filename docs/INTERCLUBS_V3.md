@@ -1,5 +1,7 @@
 # Interclubs v3 — decisiones, piezas y vida del club
 
+> Documento histórico de v3. Para las reglas actuales de negociación, secretaría técnica y guardados v4, consulta [SECRETARIA_CONTRATOS_V4.md](SECRETARIA_CONTRATOS_V4.md).
+
 ## Base y alcance
 
 Preparado sobre `CaminoAlaMaestria/chess-club-tycoon`, commit

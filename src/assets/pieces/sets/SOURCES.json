@@ -1,0 +1,198 @@
+{
+  "lilaCommit": "efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1",
+  "stauntonCommit": "cef2c79445380c5bffec461a80c7c91caf89b3b2",
+  "files": {
+    "cburnett/wK": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/cburnett/wK.svg",
+      "sha256": "09837f1f99dae2d05c2a0bfb5ce0fb9f37a95b124de44f428a08ae18d7b7c557"
+    },
+    "cburnett/wQ": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/cburnett/wQ.svg",
+      "sha256": "9c0a960b360e08cea48eedab54e852107145de289b81a82fe27942045e2ab665"
+    },
+    "cburnett/wR": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/cburnett/wR.svg",
+      "sha256": "05746153e11de3ff4a43d6725f704e226e5d5b49c6ff170ed598d3e9883f2cd5"
+    },
+    "cburnett/wB": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/cburnett/wB.svg",
+      "sha256": "8bf4f38cc170686775f81158934301942b07e3f1162e76c6305e76d66aaa0910"
+    },
+    "cburnett/wN": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/cburnett/wN.svg",
+      "sha256": "43d8bed9cd40836335072a20f52d30237e6e2cbe304ffb13e258fa1d576c156a"
+    },
+    "cburnett/wP": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/cburnett/wP.svg",
+      "sha256": "a8bd79f344ea69a577cdd7b11cbab7bbebfc157cce01c6d29b8f2edf1c44068e"
+    },
+    "cburnett/bK": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/cburnett/bK.svg",
+      "sha256": "2dc3caba39a67a707ebc27f4e41b727dd5252f4f49da695fc15cc2589dd92a47"
+    },
+    "cburnett/bQ": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/cburnett/bQ.svg",
+      "sha256": "2d0162d1fe776ac5a4d307d4f6e5960804273edc0d3743f1c97a158f5a64c4b1"
+    },
+    "cburnett/bR": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/cburnett/bR.svg",
+      "sha256": "5928b86919ae815f5d35dea8a25f5a84c3f8839468a137e429d42f618185cbcd"
+    },
+    "cburnett/bB": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/cburnett/bB.svg",
+      "sha256": "48ff9dba84dae861b1a81ac58f4647e05cee8a827acad1618bf11beaedcce60d"
+    },
+    "cburnett/bN": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/cburnett/bN.svg",
+      "sha256": "72e1565fbc9024015dcb6ee28d918c876523119f6f552c0a40d3118c13a67e13"
+    },
+    "cburnett/bP": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/cburnett/bP.svg",
+      "sha256": "93e11e46deceff0768211a28df3e39c6d3427aa172bdb5e3928b025bd2858587"
+    },
+    "merida/wK": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/merida/wK.svg",
+      "sha256": "3d029fd614be242e2281c3e308ffb10167880496b31d7b3eb4bd94b4423e8ac6"
+    },
+    "merida/wQ": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/merida/wQ.svg",
+      "sha256": "af2097f7174a0a02ed33c62cede5ed85b96c2a01e4802ce1dd38215330858a3a"
+    },
+    "merida/wR": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/merida/wR.svg",
+      "sha256": "e278fefe31910848aed6fa378ccc2d366db843aeb3fdeba5ec0635fea0e0616b"
+    },
+    "merida/wB": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/merida/wB.svg",
+      "sha256": "6de6976b55afe25791ddb0cc70cace85dc410253f43a4b7b87db1bd8ad0e01d4"
+    },
+    "merida/wN": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/merida/wN.svg",
+      "sha256": "081d2ca7d7a168fc84b292326923a9086a3178db028b564c70f8eab8a96eaa01"
+    },
+    "merida/wP": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/merida/wP.svg",
+      "sha256": "2d49d36334cd2836836ce7c25d63353222d10352b80d541bce77645e93707645"
+    },
+    "merida/bK": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/merida/bK.svg",
+      "sha256": "6838fd128b1f2fc4f483e5a16cccf59848b0923c95ac75e3894f41eb1b3b2797"
+    },
+    "merida/bQ": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/merida/bQ.svg",
+      "sha256": "5c5bf0da5453c6fef7bb3df00d94f28b86a22a38bd63988949d391f58d7f2516"
+    },
+    "merida/bR": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/merida/bR.svg",
+      "sha256": "e76c948d92145b5e43f6e84c35481465cbb2271047ef568ac5dbb1ce1527cebe"
+    },
+    "merida/bB": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/merida/bB.svg",
+      "sha256": "5fd6779102126554c70f5ed99232008386a4dbb4913e10f88e6e2f4185750c4e"
+    },
+    "merida/bN": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/merida/bN.svg",
+      "sha256": "16068e0d7f8bf3de6aa92d4577867f60b19a3e3507006cfdf619c515b8e8cc1e"
+    },
+    "merida/bP": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/merida/bP.svg",
+      "sha256": "09fe0648e683e4f2b24e39164644ae54db7ef5f61122dcb0c7ee927975b7a7c2"
+    },
+    "fantasy/wK": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/fantasy/wK.svg",
+      "sha256": "d806f0d0a94bc1f8d71089a1a12370cea46806dd0dd6d758b04817b831c6ecd2"
+    },
+    "fantasy/wQ": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/fantasy/wQ.svg",
+      "sha256": "ac53d7b2106532f7c3090531575cf39d5a3315530061be4390f245f6f19f05e4"
+    },
+    "fantasy/wR": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/fantasy/wR.svg",
+      "sha256": "e4934c4d25d24c7dd2b9e6df4e546c5efbbba09a7d63cb4c72cbc2ae36f32384"
+    },
+    "fantasy/wB": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/fantasy/wB.svg",
+      "sha256": "3042d9f3359402759d13c5c23bd66129e7cbc63233a9d108312047de63cec904"
+    },
+    "fantasy/wN": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/fantasy/wN.svg",
+      "sha256": "bb532c0c19727613fe3385d556c99815f5ef5ba4cb75cc07e3e4554ae50e9d0e"
+    },
+    "fantasy/wP": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/fantasy/wP.svg",
+      "sha256": "07105c9aa3fdf172cc51480521ae3401fbfc33cfaab780ffc332d43859d963e6"
+    },
+    "fantasy/bK": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/fantasy/bK.svg",
+      "sha256": "023b003765e5c812007d02fb92b7d72eaafd535075d2ffeb209dc4a841f9524a"
+    },
+    "fantasy/bQ": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/fantasy/bQ.svg",
+      "sha256": "6c667a1b37d6dec21b2b72238991fbb87b936c5048cdd481e6dc43b2bbd422e5"
+    },
+    "fantasy/bR": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/fantasy/bR.svg",
+      "sha256": "236d1fa4d39bd5563ecbde3453ac80d0b0266a570a7f7644b8ba7902380c14f1"
+    },
+    "fantasy/bB": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/fantasy/bB.svg",
+      "sha256": "6e7e079b8c73b066537a6ce2623a14b65d1d625a408af8f42f5cffe3ea798e63"
+    },
+    "fantasy/bN": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/fantasy/bN.svg",
+      "sha256": "aa8eb58d10722fca992dff04985d16165a7b8cf8a3a231c426dc7685a6981040"
+    },
+    "fantasy/bP": {
+      "url": "https://raw.githubusercontent.com/lichess-org/lila/efcf6b2bd080e87d5e88e59f6e083b3a62c5d5d1/public/piece/fantasy/bP.svg",
+      "sha256": "09b98781c32a4933533a3dfd3fa7ce20618f36827b3d649f69ac32dd7b82469c"
+    },
+    "staunton/wK": {
+      "url": "https://raw.githubusercontent.com/clarkerubber/Staunton-Pieces/cef2c79445380c5bffec461a80c7c91caf89b3b2/Renders/Basic/Scaled/180/White-King.png",
+      "sha256": "de72a7a008f2355d9a8249769f0edc96b2d0481753dc0daf9be047c962372a38"
+    },
+    "staunton/wQ": {
+      "url": "https://raw.githubusercontent.com/clarkerubber/Staunton-Pieces/cef2c79445380c5bffec461a80c7c91caf89b3b2/Renders/Basic/Scaled/180/White-Queen.png",
+      "sha256": "5a001c0067c9b27deb31ba3373e946b243aae75e6204524469eca23141c39ab1"
+    },
+    "staunton/wR": {
+      "url": "https://raw.githubusercontent.com/clarkerubber/Staunton-Pieces/cef2c79445380c5bffec461a80c7c91caf89b3b2/Renders/Basic/Scaled/180/White-Rook.png",
+      "sha256": "11757921e8a0e26e1e14d3961cd180bb7fc54ef994a34810ec30348d7b5860da"
+    },
+    "staunton/wB": {
+      "url": "https://raw.githubusercontent.com/clarkerubber/Staunton-Pieces/cef2c79445380c5bffec461a80c7c91caf89b3b2/Renders/Basic/Scaled/180/White-Bishop.png",
+      "sha256": "2651d9240773d944e58ef8b5845cebc0be02bc4297a6008efda319ab77346004"
+    },
+    "staunton/wN": {
+      "url": "https://raw.githubusercontent.com/clarkerubber/Staunton-Pieces/cef2c79445380c5bffec461a80c7c91caf89b3b2/Renders/Basic/Scaled/180/White-Knight.png",
+      "sha256": "0851608b80dd7321b886be747f3f9b72fbf015ccd0a23da47253531f03e3b171"
+    },
+    "staunton/wP": {
+      "url": "https://raw.githubusercontent.com/clarkerubber/Staunton-Pieces/cef2c79445380c5bffec461a80c7c91caf89b3b2/Renders/Basic/Scaled/180/White-Pawn.png",
+      "sha256": "7b5362ae8fcade100a529e10180ce9d7241ed9ddb86da8100b3cc01bef0ce1b9"
+    },
+    "staunton/bK": {
+      "url": "https://raw.githubusercontent.com/clarkerubber/Staunton-Pieces/cef2c79445380c5bffec461a80c7c91caf89b3b2/Renders/Basic/Scaled/180/Black-King.png",
+      "sha256": "525355f63cb90f7eee325186170765d1cb75018dc4edb3e36963f2ab9081c56e"
+    },
+    "staunton/bQ": {
+      "url": "https://raw.githubusercontent.com/clarkerubber/Staunton-Pieces/cef2c79445380c5bffec461a80c7c91caf89b3b2/Renders/Basic/Scaled/180/Black-Queen.png",
+      "sha256": "79fa58f30c64bebf3d70ea55019d5f67430c718dbd656a9942986438a866cdf3"
+    },
+    "staunton/bR": {
+      "url": "https://raw.githubusercontent.com/clarkerubber/Staunton-Pieces/cef2c79445380c5bffec461a80c7c91caf89b3b2/Renders/Basic/Scaled/180/Black-Rook.png",
+      "sha256": "aebf2e283fa4cf2922714f44cc8859686da837c05d03e5fce949121c237bb514"
+    },
+    "staunton/bB": {
+      "url": "https://raw.githubusercontent.com/clarkerubber/Staunton-Pieces/cef2c79445380c5bffec461a80c7c91caf89b3b2/Renders/Basic/Scaled/180/Black-Bishop.png",
+      "sha256": "49de1d010ad0f53ec61c13c9b45944b11f15191ca71e9b579d96326ffc4997c9"
+    },
+    "staunton/bN": {
+      "url": "https://raw.githubusercontent.com/clarkerubber/Staunton-Pieces/cef2c79445380c5bffec461a80c7c91caf89b3b2/Renders/Basic/Scaled/180/Black-Knight.png",
+      "sha256": "da5c2388536976621c94b05aefc7fb63adc39463119c00a470c8bb8b625ec94e"
+    },
+    "staunton/bP": {
+      "url": "https://raw.githubusercontent.com/clarkerubber/Staunton-Pieces/cef2c79445380c5bffec461a80c7c91caf89b3b2/Renders/Basic/Scaled/180/Black-Pawn.png",
+      "sha256": "98550d2a6ffce637bdd85d773480029a4ab9596399cdb2891fc9796681226d58"
+    }
+  }
+}

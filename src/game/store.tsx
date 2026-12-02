@@ -1,4 +1,6 @@
-import { LIFE_VERSION, migrateLife, respondToOffer, renewPlayerContract, type ContractProposal } from "./life";
+import { negotiatePlayer } from "./playerContracts";
+import { migrateManagement, negotiateStaff, SAVE_VERSION, type StaffTerms } from "./staffManagement";
+import { LIFE_VERSION, migrateLife, respondToOffer, type ContractProposal } from "./life";
 import { applyReward, type Reward } from "./rewards";
 import { CLUBS_VERSION } from "./clubs";
 import type React from "react";
@@ -48,12 +50,10 @@ import {
 import {
   FILIAL_ROLE,
   buyDiscount,
-  hireCost,
   hired,
   makeStaffMarket,
-  renewCost,
-  roleLabel,
   saleMultiplier,
+  roleLabel,
   type StaffRole,
 } from "./staff";
 import type { GameState, Player, TrainingKey } from "./types";
@@ -69,7 +69,7 @@ type Ctx = {
   next: (agreedDraws?: number[], userScores?: number[]) => void;
   setTraining: (playerId: string, key: TrainingKey) => void;
   setLineup: (ids: string[]) => void;
-  signPlayer: (playerId: string, years?: number) => { ok: boolean; message: string };
+  signPlayer: (playerId: string, years?: number, proposal?: ContractProposal) => { ok: boolean; message: string };
   sellPlayer: (playerId: string) => { ok: boolean; message: string };
   promoteYouth: (playerId: string) => { ok: boolean; message: string };
   scoutYouth: () => { ok: boolean; message: string };
@@ -83,8 +83,8 @@ type Ctx = {
   signSponsor: (sponsorId: string) => void;
   holdEvent: (kind: string) => void;
   claimGrant: (grantId: string) => void;
-  hireStaff: (candidateId: string, years?: number) => { ok: boolean; message: string };
-  renewStaff: (role: StaffRole, years?: number) => { ok: boolean; message: string };
+  hireStaff: (candidateId: string, years?: number, proposal?: StaffTerms) => { ok: boolean; message: string };
+  renewStaff: (role: StaffRole, years?: number, proposal?: StaffTerms) => { ok: boolean; message: string };
   fireStaff: (role: StaffRole) => void;
   toggleAutoTraining: () => void;
   solvePlaza: (week: string, puzzleId: string, correct: boolean) => void;
@@ -104,7 +104,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       const raw = localStorage.getItem(KEY);
       if (raw) {
         const loaded = JSON.parse(raw) as GameState;
-        if ((loaded.saveVersion ?? 0) > LIFE_VERSION) throw new Error("Este guardado pertenece a una versión posterior del juego.");
+        if ((loaded.saveVersion ?? 0) > SAVE_VERSION) throw new Error("Este guardado pertenece a una versión posterior del juego.");
         if (!Array.isArray(loaded.teams) || !loaded.teams.some(t => t.isUser)) {
           throw new Error("La partida guardada no contiene el equipo del jugador.");
         }
@@ -117,6 +117,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
         }
         if ((loaded.saveVersion ?? 0) < LIFE_VERSION && !localStorage.getItem(`${KEY}-backup-before-v3`)) {
           localStorage.setItem(`${KEY}-backup-before-v3`, raw);
+        }
+        if ((loaded.saveVersion ?? 0) < SAVE_VERSION && !localStorage.getItem(`${KEY}-backup-before-v4`)) {
+          localStorage.setItem(`${KEY}-backup-before-v4`, raw);
         }
         loaded.training ??= {};
         loaded.results ??= [];
@@ -231,7 +234,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         }
         // partidas guardadas antes del catálogo de clubes en clubs.ts
         if (loaded.clubsVersion === undefined) loaded.clubsVersion = CLUBS_VERSION;
-        migrateLife(loaded);
+        migrateManagement(migrateLife(loaded));
         setState(loaded);
       }
     } catch (error) {
@@ -259,13 +262,13 @@ export function GameProvider({ children }: { children: ReactNode }) {
   );
   const negotiateOffer = useCallback((offerId: string, proposal: ContractProposal | 'release') => {
     if (!state) return { ok: false, message: "No hay partida." };
-    const result = respondToOffer(state, offerId, proposal);
+    const result = proposal === "release" ? respondToOffer(state, offerId, proposal) : negotiatePlayer(state, offerId, "player-retain", proposal);
     if (result.state !== state) setState(result.state);
     return { ok: result.ok, message: result.message };
   }, [state]);
   const renewPlayer = useCallback((playerId: string, proposal: ContractProposal) => {
     if (!state) return { ok: false, message: "No hay partida." };
-    const result = renewPlayerContract(state, playerId, proposal);
+    const result = negotiatePlayer(state, playerId, "player-renew", proposal);
     if (result.state !== state) setState(result.state);
     return { ok: result.ok, message: result.message };
   }, [state]);
@@ -276,42 +279,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
   );
   const setLineup = useCallback((ids: string[]) => setState((s) => (s ? { ...s, lineup: ids } : s)), []);
 
-  const signPlayer = useCallback(
-    (playerId: string, years = 2) => {
-      if (!state) return { ok: false, message: "No hay partida en curso." };
-      const club = state.teams.find((t) => t.isUser);
-      const player = state.market.find((p) => p.id === playerId);
-      if (!club || !player) return { ok: false, message: "Ese jugador ya no está disponible." };
-      const price = Math.round(playerValue(player) * buyDiscount(state));
-      if (club.players.length >= squadLimit(state))
-        return { ok: false, message: `La plantilla está llena (máx. ${squadLimit(state)}).` };
-      if (club.budget < price) return { ok: false, message: "Presupuesto insuficiente para este fichaje." };
-
-      setState((s) =>
-        s
-          ? checkAfterSign({
-              ...s,
-              teams: s.teams.map((t) =>
-                t.isUser
-                  ? { ...t, budget: t.budget - price, players: [...t.players, { ...player, contractYears: years }] }
-                  : t,
-              ),
-              market: s.market.filter((p) => p.id !== playerId),
-              training: { ...s.training, [player.id]: "medioJuego" as const },
-              news: [
-                `Fichaje: ${player.name} (Elo ${player.elo}) firma ${years} ${years === 1 ? "año" : "años"} por ${price.toLocaleString("es-ES")} €.`,
-                ...s.news,
-              ].slice(0, 25),
-            })
-          : s,
-      );
-      return {
-        ok: true,
-        message: `${player.name} firma ${years} ${years === 1 ? "año" : "años"} por ${price.toLocaleString("es-ES")} €.`,
-      };
-    },
-    [state],
-  );
+  const signPlayer = useCallback((playerId: string, years = 2, proposal?: ContractProposal) => {
+    if (!state) return { ok: false, message: "No hay partida." };
+    const p = state.market.find(p => p.id === playerId);
+    if (!p) return { ok: false, message: "Jugador no disponible." };
+    const result = negotiatePlayer(state, playerId, "player-hire", proposal ?? { salary: p.salary, years, teachingPay: 0, flexibleSchedule: false }, Math.round(playerValue(p) * buyDiscount(state)), squadLimit(state));
+    if (result.state !== state) setState(result.ok ? checkAfterSign(result.state) : result.state);
+    return { ok: result.ok, message: result.message };
+  }, [state]);
 
   const sellPlayer = useCallback(
     (playerId: string) => {
@@ -454,64 +429,22 @@ export function GameProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const hireStaff = useCallback(
-    (candidateId: string, years = 2) => {
-      if (!state) return { ok: false, message: "No hay partida en curso." };
-      const cand = state.staffMarket?.find((c) => c.id === candidateId);
-      const club = state.teams.find((t) => t.isUser);
-      if (!cand || !club) return { ok: false, message: "Ese técnico ya no está disponible: la cartera cambia cada jornada." };
-      if (state.staffHired?.[cand.role]) return { ok: false, message: "Ya tienes un técnico en ese puesto. Despídelo primero." };
-      const cost = hireCost(cand, years);
-      if (club.budget < cost) return { ok: false, message: `Presupuesto insuficiente: la ficha por ${years} ${years === 1 ? "año" : "años"} es de ${cost.toLocaleString("es-ES")} €.` };
-      setState((s) =>
-        s
-          ? {
-              ...s,
-              teams: s.teams.map((t) => (t.isUser ? { ...t, budget: t.budget - cost } : t)),
-              staffHired: { ...s.staffHired, [cand.role]: cand },
-              staffContracts: { ...s.staffContracts, [cand.role]: years },
-              staffMarket: (s.staffMarket ?? []).filter((c) => c.id !== candidateId),
-              news: [
-                `Departamento técnico: ${cand.name} (${cand.age} años) firma ${years} ${years === 1 ? "año" : "años"} como ${roleLabel(cand.role).toLowerCase()} (-${cost.toLocaleString("es-ES")} €).`,
-                ...s.news,
-              ].slice(0, 25),
-            }
-          : s,
-      );
-      return {
-        ok: true,
-        message: `${cand.name} se incorpora al cuerpo técnico por ${years} ${years === 1 ? "año" : "años"}.`,
-      };
-    },
-    [state],
-  );
-
-  const renewStaff = useCallback(
-    (role: StaffRole, years = 2) => {
-      if (!state) return { ok: false, message: "No hay partida en curso." };
-      const cur = hired(state, role);
-      const club = state.teams.find((t) => t.isUser);
-      if (!cur || !club) return { ok: false, message: "No hay técnico que renovar en ese puesto." };
-      const cost = renewCost(cur, years);
-      if (club.budget < cost)
-        return { ok: false, message: `Presupuesto insuficiente: la renovación pide ${cost.toLocaleString("es-ES")} € (un ${cur.renewPct}% más).` };
-      setState((s) =>
-        s
-          ? {
-              ...s,
-              teams: s.teams.map((t) => (t.isUser ? { ...t, budget: t.budget - cost } : t)),
-              staffContracts: { ...s.staffContracts, [role]: (s.staffContracts[role] ?? 0) + years },
-              news: [
-                `Renovación: ${cur.name} amplía ${years} ${years === 1 ? "año" : "años"} de contrato pidiendo un ${cur.renewPct}% más (-${cost.toLocaleString("es-ES")} €).`,
-                ...s.news,
-              ].slice(0, 25),
-            }
-          : s,
-      );
-      return { ok: true, message: `${cur.name} renueva ${years} ${years === 1 ? "año" : "años"} más (+${cur.renewPct}% de ficha).` };
-    },
-    [state],
-  );
+  const hireStaff = useCallback((candidateId: string, years = 2, proposal?: StaffTerms) => {
+    if (!state) return { ok: false, message: "No hay partida." };
+    const c = state.staffMarket.find(c => c.id === candidateId) ?? state.rivalStaff?.find(x => x.candidate.id === candidateId)?.candidate;
+    if (!c) return { ok: false, message: "Técnico no disponible." };
+    const result = negotiateStaff(state, candidateId, false, proposal ?? { wage:c.wage, years, fee:c.hire });
+    if(result.state !== state) setState(result.state);
+    return {ok:result.ok,message:result.message};
+  }, [state]);
+  const renewStaff = useCallback((role: StaffRole, years = 2, proposal?: StaffTerms) => {
+    if (!state) return { ok: false, message: "No hay partida." };
+    const c = hired(state,role);
+    if (!c) return { ok: false, message: "Puesto vacante." };
+    const result = negotiateStaff(state,c.id,true,proposal ?? {wage:c.wage,years,fee:c.hire});
+    if(result.state !== state) setState(result.state);
+    return {ok:result.ok,message:result.message};
+  }, [state]);
 
   const fireStaff = useCallback(
     (role: StaffRole) =>
@@ -524,6 +457,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         return {
           ...s,
           staffHired: { ...s.staffHired, [role]: null },
+          autoTraining: role === "primer" ? false : s.autoTraining,
           staffContracts: contracts,
           news: [`${cur.name} deja el club.`, ...s.news].slice(0, 25),
         };
@@ -616,7 +550,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   if (loadError) return <div role="alert" style={{ padding: 24, background: "#201914", color: "white" }}>
     {loadError}<p>Recarga la página cuando hayas solucionado el problema; no inicies una partida nueva para no sobrescribir el guardado.</p>
     <button type="button" style={{ textDecoration: "underline", marginTop: 16 }} onClick={() => {
-      const data = localStorage.getItem(`${KEY}-backup-before-v3`) ?? localStorage.getItem(`${KEY}-backup-before-v2`) ?? localStorage.getItem(KEY);
+      const data = localStorage.getItem(`${KEY}-backup-before-v4`) ?? localStorage.getItem(`${KEY}-backup-before-v3`) ?? localStorage.getItem(`${KEY}-backup-before-v2`) ?? localStorage.getItem(KEY);
       if (!data) return;
       const url = URL.createObjectURL(new Blob([data], {type: "application/json"}));
       const a = document.createElement("a"); a.href = url; a.download = "partida-interclubs-copia.json"; a.click();

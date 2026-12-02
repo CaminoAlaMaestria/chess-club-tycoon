@@ -1,3 +1,5 @@
+import type { Bargain } from "./bargaining";
+import type { RivalStaff } from "./staffManagement";
 import type { PlayerLife, OutsideOffer, LifeEvent } from "./life";
 import type { StaffCandidate } from "./staff";
 
@@ -279,6 +281,10 @@ export type GameState = {
   /** Jugadores retirados y si ya se les hizo un homenaje. */
   retired: RetiredPlayer[];
   /** Cartera de técnicos disponibles esta semana (se renueva cada jornada). */
+  bargains?: Record<string, Bargain>;
+  rivalStaff?: RivalStaff[];
+  staffWeek?: string;
+  staffSeasonTick?: number;
   staffMarket: StaffCandidate[];
   /** Técnicos contratados, con su ficha completa, por rol. */
   staffHired: Record<string, StaffCandidate | null>;

@@ -253,8 +253,7 @@ export function advanceBoard(board: LiveBoard, mine: Player, rival: Player): Liv
 }
 export function choosePlan(board: LiveBoard, plan: Plan, mine: Player, rival: Player): LiveBoard {
   if (!needsDecision(board) || !PLANS.includes(plan)) return board;
-  const skill = PLAN_INFO[plan].skill;
-  const feedback = `${PLAN_INFO[plan].title}: ${mine.skills[skill]} frente a ${rival.skills[skill]} del rival. ${PLAN_INFO[plan].detail} No garantiza el resultado.`;
+  const feedback = `${PLAN_INFO[plan].title}: ${PLAN_INFO[plan].detail} No garantiza el resultado.`;
   return {
     ...board,
     plan,
@@ -262,13 +261,13 @@ export function choosePlan(board: LiveBoard, plan: Plan, mine: Player, rival: Pl
     messages: [feedback, ...board.messages].slice(0, 6),
   };
 }
-export function decisionPrompt(board: LiveBoard, mine: Player, rival: Player): string {
+export function decisionPrompt(board: LiveBoard): string {
   const game = gameOf(board);
   const material = game
     .board()
     .flat()
     .filter((p) => p && p.type !== "k" && p.type !== "p").length;
-  return `${game.isCheck() ? "Tu rey está en jaque: hay que responder legalmente. " : ""}${board.estimate < -1 ? "La posición necesita atención defensiva." : board.estimate > 1 ? "Tienes ventaja estimada: decide cómo aprovecharla." : "La posición está equilibrada según la heurística local."} ${material <= 6 ? "Quedan pocas piezas: valora el final." : "Hay piezas suficientes para maniobrar o buscar iniciativa."} Finales ${mine.skills.finales}/${rival.skills.finales}, táctica ${mine.skills.tactica}/${rival.skills.tactica} (propio/rival).`;
+  return `${game.isCheck() ? "Tu rey está en jaque: hay que responder legalmente. " : ""}${board.estimate < -1 ? "La posición necesita atención defensiva." : board.estimate > 1 ? "Tienes ventaja estimada: decide cómo aprovecharla." : "La posición está equilibrada según la heurística local."} ${material <= 6 ? "Quedan pocas piezas: valora el final." : "Hay piezas suficientes para maniobrar o buscar iniciativa."}`;
 }
 export function agreeDraw(b: LiveBoard, mine: Player, rival: Player): LiveBoard {
   if (b.over) return b;
@@ -288,4 +287,9 @@ export function agreeDraw(b: LiveBoard, mine: Player, rival: Player): LiveBoard 
         ...b,
         messages: ["El rival rechaza las tablas y sigue jugando.", ...b.messages].slice(0, 6),
       };
+}
+
+/** Redacts numeric feedback saved by v3, including resumed live matches. */
+export function publicMatchMessage(text: string): string {
+  return text.replace(/\d+ frente a \d+ del rival\. /g, "");
 }

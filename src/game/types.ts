@@ -1,3 +1,4 @@
+import type { PlayerLife, OutsideOffer, LifeEvent } from "./life";
 import type { StaffCandidate } from "./staff";
 
 export type PieceKey = "peones" | "caballos" | "alfiles" | "torres" | "dama" | "rey";
@@ -46,6 +47,8 @@ export const SKILL_LABEL: Record<SkillKey, string> = {
 };
 
 export type Player = {
+  /** Estado temporal: no cambia el Elo ni el potencial innato. */
+  life?: PlayerLife;
   id: string;
   name: string;
   country: string;
@@ -216,6 +219,10 @@ export type UnlockedAchievement = {
 };
 
 export type GameState = {
+  outsideOffers?: OutsideOffer[];
+  lifeLog?: LifeEvent[];
+  lifeTick?: string;
+  lifeSequence?: number;
   /** Versión de formato del guardado, independiente de la temporada. */
   saveVersion?: number;
   /**

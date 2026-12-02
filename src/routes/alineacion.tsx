@@ -1,3 +1,4 @@
+import { available } from "@/game/life";
 import { createFileRoute } from "@tanstack/react-router";
 import { GameLayout } from "@/components/game/Layout";
 import { Interior } from "@/components/game/Interior";
@@ -30,7 +31,7 @@ function Lineup() {
   const team = useUserTeam();
   if (!state || !team) return null;
 
-  const lineup = state.lineup.filter((id) => team.players.some((p) => p.id === id));
+  const lineup = state.lineup.filter((id) => team.players.some((p) => p.id === id && available(p)));
   const setBoard = (index: number, id: string) => {
     const next = [...lineup];
     const existing = next.indexOf(id);
@@ -41,7 +42,7 @@ function Lineup() {
 
   const autoFill = () =>
     setLineup(
-      [...team.players]
+      team.players.filter(available)
         .sort((a, b) => strength(b) - strength(a))
         .slice(0, BOARDS)
         .map((p) => p.id),
@@ -79,8 +80,8 @@ function Lineup() {
               >
                 <option value="">— Elegir jugador —</option>
                 {team.players.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} ({p.elo})
+                  <option key={p.id} value={p.id} disabled={!available(p)}>
+                    {p.name} ({p.elo}){!available(p) ? " — baja médica" : ""}
                   </option>
                 ))}
               </select>

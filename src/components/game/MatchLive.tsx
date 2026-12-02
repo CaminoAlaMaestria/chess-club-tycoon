@@ -1,241 +1,367 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { BOARDS, drawAccepted, rivalLineup, strength } from "@/game/engine";
-import type { GameState, Player } from "@/game/types";
+import { Chess } from "chess.js";
+import type { GameState } from "@/game/types";
 import { play } from "@/game/sound";
-import { PlayerTraits } from "./PlayerTraits";
-import { ChessBoard, applyMove, initialBoard, type Board } from "./ChessBoard";
 import { portraitFor } from "@/game/portraits";
+import { ChessBoard, type Board } from "./ChessBoard";
+import { lifeLabel } from "@/game/life";
+import {
+  advanceBoard,
+  agreeDraw,
+  choosePlan,
+  decisionPrompt,
+  gameOf,
+  makeLiveBoard,
+  MAX_PLIES,
+  needsDecision,
+  PLAN_INFO,
+  PLANS,
+  playersForMatch,
+  type LiveBoard,
+} from "@/game/match";
 
-const MATCH_MS = 10 * 60 * 1000; // 10 minutos a velocidad x1
-const PHASE = (ply: number) => (ply < 24 ? "Apertura" : ply < 70 ? "Medio juego" : "Final");
-
-type DbGame = { r: "1-0" | "0-1" | "1/2-1/2"; w: string; b: string; y: string; m: string; x: number };
-type BoardLive = {
-  eval: number; draw: "none" | "accepted" | "rejected"; msg?: string;
-  moves: string[]; ply: number; pos: Board; last?: string | undefined; sans: string[];
-  score: number; mate: boolean; src: string; over: boolean;
-};
-
-function playTo(b: BoardLive, n: number): BoardLive {
-  let pos = b.pos, last = b.last;
-  const sans = [...b.sans];
-  for (let k = b.ply; k < n; k++) {
-    const r = applyMove(pos, b.moves[k]!);
-    pos = r.board; last = b.moves[k]; sans.push(r.san);
-  }
-  return { ...b, pos, last, sans, ply: n, over: b.over || n >= b.moves.length };
+const SESSION_KEY = "interclubs-manager-26-live-v1";
+function boardFromFen(fen: string): Board {
+  return new Chess(fen)
+    .board()
+    .map((row) => row.map((p) => (p ? (p.color === "w" ? p.type.toUpperCase() : p.type) : null)));
 }
-
+function resume(key: string, fresh: LiveBoard[]): LiveBoard[] {
+  if (typeof window === "undefined") return fresh;
+  try {
+    const saved = JSON.parse(localStorage.getItem(SESSION_KEY) ?? "null");
+    if (saved?.key !== key || !Array.isArray(saved.boards) || saved.boards.length !== 4)
+      return fresh;
+    for (const b of saved.boards as LiveBoard[]) {
+      if (
+        !Array.isArray(b.moves) ||
+        b.moves.length > MAX_PLIES ||
+        !PLANS.includes(b.plan) ||
+        !Number.isFinite(b.rng) ||
+        !Number.isInteger(b.decisions) ||
+        b.decisions < 0 ||
+        b.decisions > 3 ||
+        !Array.isArray(b.messages) ||
+        !Array.isArray(b.sans) ||
+        typeof b.over !== "boolean" ||
+        typeof b.userWhite !== "boolean" ||
+        !Number.isFinite(b.estimate) ||
+        typeof b.reason !== "string" ||
+        !b.messages.every((m) => typeof m === "string") ||
+        !b.sans.every((m) => typeof m === "string") ||
+        (b.score !== null && ![0, 0.5, 1].includes(b.score))
+      )
+        return fresh;
+      if (gameOf(b).fen() !== b.fen) return fresh;
+    }
+    return saved.boards;
+  } catch {
+    return fresh;
+  }
+}
 export function MatchLive({
   state,
   onFinish,
   onClose,
 }: {
   state: GameState;
-  onFinish: (agreedDraws: number[], userScores: number[]) => void;
+  onFinish: (draws: number[], scores: number[]) => void;
   onClose: () => void;
 }) {
   const user = state.teams.find((t) => t.isUser)!;
-  const fx = state.fixtures.find((f) => f.round === state.round && (f.homeId === user.id || f.awayId === user.id));
-  const rival = state.teams.find((t) => t.id === (fx?.homeId === user.id ? fx?.awayId : fx?.homeId));
-
-  const mine: Player[] = useMemo(() => {
-    const l = state.lineup.map((id) => user.players.find((p) => p.id === id)).filter(Boolean) as Player[];
-    const rest = [...user.players].sort((a, b) => strength(b) - strength(a)).filter((p) => !l.includes(p));
-    return [...l, ...rest].slice(0, BOARDS);
-  }, [state, user]);
-  const theirs: Player[] = useMemo(() => (rival ? rivalLineup(rival) : []), [rival]);
-
+  const fixture = state.fixtures.find(
+    (f) => f.round === state.round && (f.homeId === user.id || f.awayId === user.id),
+  );
+  const rival = state.teams.find(
+    (t) => t.id === (fixture?.homeId === user.id ? fixture.awayId : fixture?.homeId),
+  );
+  const [mine, theirs] = useMemo(
+    () => (rival ? playersForMatch(user, rival, state.lineup) : [[], []]),
+    [user, rival, state.lineup],
+  );
+  const isHome = fixture?.homeId === user.id;
+  const key = `${state.season}:${state.round}:${user.id}:${fixture?.homeId}:${fixture?.awayId}:${mine.map((p) => p.id).join(",")}:${theirs.map((p) => p.id).join(",")}`;
+  const [boards, setBoards] = useState<LiveBoard[]>(() =>
+    resume(
+      key,
+      Array.from({ length: 4 }, (_, i) =>
+        makeLiveBoard(`${key}:${i}`, (i % 2 === 0) === isHome, mine[i], theirs[i]),
+      ),
+    ),
+  );
   const [speed, setSpeed] = useState(1);
   const [paused, setPaused] = useState(false);
-  const [boards, setBoards] = useState<BoardLive[] | null>(null);
+  const [storageError, setStorageError] = useState(false);
+  const [expanded, setExpanded] = useState<number | null>(null);
   const done = useRef(false);
-
-  // Elegimos para cada mesa una partida real cuyo resultado encaje con la fuerza de los jugadores.
-  useEffect(() => {
-    let alive = true;
-    import("@/game/pgnGames.json").then((mod) => {
-      if (!alive) return;
-      const db = (mod.default ?? mod) as unknown as DbGame[];
-      setBoards(
-        Array.from({ length: BOARDS }, (_, i) => {
-          const a = mine[i], o = theirs[i];
-          const diff = a && o ? strength(a) - strength(o) : 0;
-          const pUser = Math.max(0.08, Math.min(0.92, 0.5 + diff / 120));
-          const roll = Math.random();
-          const score = roll < 0.28 ? 0.5 : Math.random() < pUser ? 1 : 0;
-          const userWhite = i % 2 === 0;
-          const ws = userWhite ? score : 1 - score;
-          const want = ws === 1 ? "1-0" : ws === 0 ? "0-1" : "1/2-1/2";
-          const pool = db.filter((g) => g.r === want);
-          const mates = pool.filter((g) => g.x);
-          const g = (mates.length && Math.random() < 0.6 ? mates : pool)[Math.floor(Math.random() * (mates.length && Math.random() < 0.6 ? mates.length : pool.length))] ?? pool[0]!;
-          return {
-            eval: 0, draw: "none", moves: g.m.split(" "), ply: 0, pos: initialBoard(), sans: [],
-            score, mate: !!g.x, src: `${g.w} – ${g.b}${g.y && g.y !== "????" ? `, ${g.y}` : ""}`, over: false,
-          } as BoardLive;
-        }),
-      );
-    });
-    return () => { alive = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const maxPly = boards ? Math.max(...boards.map((b) => b.moves.length)) : 1;
-  const allOver = !!boards && boards.every((b) => b.over);
-  const curPly = boards ? Math.max(...boards.map((b) => b.ply)) : 0;
+  const pending = boards.findIndex(needsDecision);
+  const allOver = boards.every((b) => b.over);
+  const ply = Math.max(...boards.map((b) => b.moves.length));
+  const step = useCallback(
+    (bs: LiveBoard[]) =>
+      bs.map((b, i) => (!mine[i] || !theirs[i] ? b : advanceBoard(b, mine[i]!, theirs[i]!))),
+    [mine, theirs],
+  );
 
   useEffect(() => {
-    if (!boards || paused || allOver) return;
-    const id = setTimeout(() => {
-      setBoards((bs) =>
-        bs!.map((b) => {
-          if (b.over) return b;
-          const nb = playTo(b, b.ply + 1);
-          const target = (b.score - 0.5) * 10 * (nb.ply / b.moves.length);
-          nb.eval = Math.max(-5, Math.min(5, target + (Math.random() - 0.5) * 1.6 * (1 - nb.ply / b.moves.length)));
-          if (nb.over) nb.eval = (b.score - 0.5) * 10;
-          return nb;
-        }),
-      );
-      if (Math.random() < 0.35) play("piece");
-    }, MATCH_MS / maxPly / speed);
-    return () => clearTimeout(id);
-  }, [boards, paused, speed, maxPly, allOver]);
-
-  const skip = () => setBoards((bs) => bs && bs.map((b) => (b.over ? b : { ...playTo(b, b.moves.length), eval: (b.score - 0.5) * 10 })));
-
-  const finish = () => {
-    if (done.current || !boards) return;
-    done.current = true;
-    play("bell");
-    onFinish(boards.map((b, i) => (b.draw === "accepted" ? i + 1 : 0)).filter(Boolean), boards.map((b) => b.score));
-  };
-
-  const propose = (i: number) => {
-    const ok = drawAccepted(mine[i]!, theirs[i]!, boards![i]!.eval);
-    play(ok ? "success" : "fail");
-    setBoards((bs) =>
-      bs!.map((b, j) =>
-        j !== i
-          ? b
-          : ok
-            ? { ...b, draw: "accepted", over: true, score: 0.5, eval: 0, msg: `${theirs[i]!.name} acepta las tablas. ½ - ½` }
-            : { ...b, draw: "rejected", msg: `${theirs[i]!.name} rechaza la oferta y sigue luchando.` },
-      ),
+    if (done.current) return;
+    try {
+      localStorage.setItem(SESSION_KEY, JSON.stringify({ version: 1, key, boards }));
+    } catch {
+      setStorageError(true);
+    }
+  }, [boards, key]);
+  useEffect(() => {
+    if (paused || pending >= 0 || allOver) return;
+    const id = window.setTimeout(
+      () => {
+        setBoards((bs) => step(bs));
+        play("piece");
+      },
+      600000 / MAX_PLIES / speed,
     );
-  };
+    return () => window.clearTimeout(id);
+  }, [boards, paused, pending, allOver, speed, step]);
 
-  const resultText = (b: BoardLive, i: number) => {
-    const userWhite = i % 2 === 0;
-    const ws = userWhite ? b.score : 1 - b.score;
-    const r = ws === 1 ? "1-0" : ws === 0 ? "0-1" : "½-½";
-    const how = b.draw === "accepted" ? "tablas pactadas" : b.score === 0.5 ? "tablas" : b.mate ? "jaque mate" : "abandono";
-    const who = b.score === 1 ? "¡Gana tu jugador!" : b.score === 0 ? "Gana el rival" : "Reparto del punto";
-    return `${r} · ${how} · ${who}`;
+  const skip = () =>
+    setBoards((bs) => {
+      let next = bs;
+      // Acceleration stops at EVERY decision; no auto-answer and no predetermined winner.
+      for (
+        let i = 0;
+        i <= MAX_PLIES && !next.some(needsDecision) && !next.every((b) => b.over);
+        i++
+      )
+        next = step(next);
+      return next;
+    });
+  const finish = () => {
+    if (done.current || !allOver) return;
+    done.current = true;
+    onFinish(
+      boards.flatMap((b, i) => (b.agreedDraw ? [i + 1] : [])),
+      boards.map((b) => b.score ?? 0.5),
+    );
+    try {
+      localStorage.removeItem(SESSION_KEY);
+    } catch {
+      /* Season store reports its own save errors. */
+    }
+    play("bell");
   };
-  const userPts = boards ? boards.filter((b) => b.over).reduce((a, b) => a + b.score, 0) : 0;
-  const rivalPts = boards ? boards.filter((b) => b.over).reduce((a, b) => a + 1 - b.score, 0) : 0;
-
+  const points = boards.reduce((sum, b) => sum + (b.over ? (b.score ?? 0) : 0), 0);
+  const otherPoints = boards.reduce((sum, b) => sum + (b.over ? 1 - (b.score ?? 0.5) : 0), 0);
   if (typeof document === "undefined") return null;
+  if (!fixture || !rival)
+    return createPortal(
+      <div role="alert" className="fixed inset-0 z-[100] bg-background p-6">
+        No hay un encuentro pendiente. <button onClick={onClose}>Cerrar</button>
+      </div>,
+      document.body,
+    );
   return createPortal(
-    <div className="fixed inset-0 z-[100] overflow-y-auto p-3" style={{ backgroundColor: "#1a120c", color: "#f3e6cf" }}>
-      <div className="mx-auto max-w-4xl">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+    <div
+      className="fixed inset-0 z-[100] overflow-y-auto p-3"
+      style={{ background: "#1a120c", color: "#f3e6cf" }}
+    >
+      <div className="mx-auto max-w-5xl">
+        <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-3xl leading-none">En directo · J{state.round}</h2>
-            <p className="text-sm opacity-80">
-              {user.name} vs {rival?.name ?? "—"} · {PHASE(curPly)} · Marcador {userPts} - {rivalPts}
+            <h2 className="text-3xl">En directo · J{state.round}</h2>
+            <p>
+              {user.name} {points} – {otherPoints} {rival.name}
             </p>
           </div>
-          <div className="flex gap-2 text-sm">
-            <button className="wood-sign px-3 py-1" onClick={() => setPaused((p) => !p)}>{paused ? "▶" : "⏸"}</button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              className="wood-sign px-3 py-2"
+              onClick={() => setPaused((p) => !p)}
+              aria-label={paused ? "Reanudar" : "Pausar"}
+            >
+              {paused ? "Reanudar" : "Pausar"}
+            </button>
             {[1, 2, 4, 8].map((s) => (
-              <button key={s} className={`wood-sign px-3 py-1 ${speed === s ? "brass-text" : ""}`} onClick={() => setSpeed(s)}>
-                x{s}
+              <button
+                key={s}
+                aria-pressed={speed === s}
+                className="wood-sign px-3 py-2"
+                onClick={() => setSpeed(s)}
+              >
+                ×{s}
               </button>
             ))}
-            <button className="wood-sign px-3 py-1" onClick={skip}>Saltar</button>
+            <button
+              disabled={pending >= 0 || allOver}
+              className="wood-sign px-3 py-2 disabled:opacity-40"
+              onClick={skip}
+            >
+              Siguiente decisión
+            </button>
           </div>
-        </div>
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-foreground/15">
-          <div className="h-full bg-primary transition-all" style={{ width: `${(curPly / maxPly) * 100}%` }} />
-        </div>
-
-        {!boards && <p className="mt-6 text-center opacity-80">Colocando las piezas…</p>}
-        {allOver && (
-          <div className="mt-4 rounded-lg border p-3 text-center text-xl font-semibold" style={{ backgroundColor: "#3a2a12", borderColor: "#c9a13f", color: "#f2dc7a" }}>
-            Resultado final: {user.name} {userPts} - {rivalPts} {rival?.name ?? ""}
-          </div>
+        </header>
+        <p className="mt-2 text-xs opacity-70">
+          Simulación estratégica local con jugadas legales. Las valoraciones son aproximadas, no
+          análisis de Stockfish. Se guarda el encuentro al avanzar.
+        </p>
+        {storageError && (
+          <p role="alert">
+            No se puede guardar el encuentro en este dispositivo. No cierres la página antes de
+            firmar el acta.
+          </p>
         )}
-        {boards && <div className="mt-4 grid gap-3 md:grid-cols-2">
-          {mine.map((p, i) => {
-            const r = theirs[i];
-            const b = boards[i]!;
-            const pct = 50 + b.eval * 10;
-            return (
-              <div key={p.id} className="rounded-lg border p-3" style={{ backgroundColor: "#2e1f14", borderColor: "#7a5a36" }}>
-                <div className="flex items-center justify-between text-xs uppercase tracking-widest opacity-75">
-                  <span>Mesa {i + 1}</span>
-                  <span>{b.over ? "Terminada" : `${PHASE(b.ply)} · jugada ${Math.ceil(b.ply / 2)}`}</span>
-                </div>
-                <div className="mt-1 flex items-center justify-between gap-2 font-semibold">
-                  <span className="flex items-center gap-2">
-                    <img src={portraitFor(p)} alt={p.name} className="h-11 w-11 rounded-full border-2 border-[oklch(0.8_0.12_85)] object-cover" />
-                    <span>{p.name} <span className="block text-xs opacity-70">{p.elo} · {i % 2 === 0 ? "Blancas ♔" : "Negras ♚"}</span></span>
+        <div className="my-3 h-1.5 overflow-hidden rounded bg-white/10">
+          <div className="h-full bg-amber-400" style={{ width: `${(ply / MAX_PLIES) * 100}%` }} />
+        </div>
+        {pending >= 0 && (
+          <section
+            aria-labelledby="decision-title"
+            className="my-4 rounded-lg border border-amber-400 bg-amber-950 p-4"
+          >
+            <h3 id="decision-title" className="text-2xl" tabIndex={-1}>
+              Capitán: decisión en el tablero {pending + 1}
+            </h3>
+            <p className="mt-2">
+              {decisionPrompt(boards[pending]!, mine[pending]!, theirs[pending]!)}
+            </p>
+            <p className="mt-1 text-sm">
+              El encuentro queda pausado. Considera también el marcador global. Elegir un plan no
+              garantiza ganar.
+            </p>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {PLANS.map((plan) => (
+                <button
+                  key={plan}
+                  className="rounded border border-amber-200/40 p-3 text-left hover:bg-amber-900 focus-visible:outline-2 focus-visible:outline-amber-200"
+                  onClick={() =>
+                    setBoards((bs) =>
+                      bs.map((b, i) =>
+                        i === pending ? choosePlan(b, plan, mine[i]!, theirs[i]!) : b,
+                      ),
+                    )
+                  }
+                >
+                  <strong>{PLAN_INFO[plan].title}</strong>
+                  <span className="mt-1 block text-xs">{PLAN_INFO[plan].detail}</span>
+                  <span className="mt-1 block text-xs">
+                    Rasgo propio/rival: {mine[pending]!.skills[PLAN_INFO[plan].skill]}/
+                    {theirs[pending]!.skills[PLAN_INFO[plan].skill]}
                   </span>
-                  <span className="opacity-60">vs</span>
-                  {r && (
-                    <span className="flex items-center gap-2 text-right">
-                      <span>{r.name} <span className="block text-xs opacity-70">{r.elo} · {i % 2 === 0 ? "Negras ♚" : "Blancas ♔"}</span></span>
-                      <img src={portraitFor(r)} alt={r.name} className="h-11 w-11 rounded-full border-2 border-[oklch(0.8_0.12_85)] object-cover" />
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+        {allOver && (
+          <p role="status" className="my-4 rounded border border-amber-400 p-4 text-center text-xl">
+            Resultado final: {points} – {otherPoints}. Firma el acta para registrar la jornada.
+          </p>
+        )}
+        <div className="grid gap-3 md:grid-cols-2">
+          {boards.map((b, i) => {
+            const p = mine[i],
+              r = theirs[i];
+            const last = b.moves.at(-1);
+            const size = expanded === i ? Math.min(420, window.innerWidth - 96) : 200;
+            return (
+              <article
+                key={i}
+                className={`rounded-lg border p-3 ${expanded === i ? "md:col-span-2" : ""}`}
+                style={{
+                  background: "#2e1f14",
+                  borderColor: needsDecision(b) ? "#fbbf24" : "#7a5a36",
+                }}
+              >
+                <div className="flex justify-between text-xs uppercase tracking-widest">
+                  <span>
+                    Tablero {i + 1} · {b.userWhite ? "Blancas" : "Negras"}
+                  </span>
+                  <span>
+                    {b.over ? "Terminado" : `Jugada ${Math.floor(b.moves.length / 2) + 1}`}
+                  </span>
+                </div>
+                <div className="my-2 flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-2">
+                    {p && <img src={portraitFor(p)} alt="" className="h-10 w-10 rounded-full" />}
+                    <span>
+                      {p?.name ?? "Sin jugador"}
+                      <small className="block">{p?.elo ?? "—"} Elo</small>
                     </span>
-                  )}
+                  </span>
+                  <span>vs</span>
+                  <span>
+                    {r?.name ?? "Sin jugador"}
+                    <small className="block">{r?.elo ?? "—"} Elo</small>
+                  </span>
                 </div>
-                <div className="mt-2 flex flex-wrap items-start gap-3">
-                  <ChessBoard board={b.pos} last={b.last} size={200} />
-                  <div className="min-w-[90px] flex-1 text-xs">
-                    <p className="uppercase tracking-widest opacity-70">Jugadas</p>
-                    <ol className="mt-1 space-y-0.5 font-mono">
-                      {Array.from({ length: Math.ceil(b.sans.length / 2) }, (_, k) => ({ n: k + 1, w: b.sans[k * 2], bl: b.sans[k * 2 + 1] }))
-                        .slice(-8)
-                        .map((m) => (
-                          <li key={m.n}>{m.n}. {m.w} {m.bl ?? ""}</li>
-                        ))}
-                    </ol>
-                  </div>
-                </div>
-                <div className="mt-2 h-3 overflow-hidden rounded-full bg-[oklch(0.2_0.02_60)]" aria-label="Ventaja">
-                  <div className="h-full bg-[oklch(0.92_0.03_85)] transition-all" style={{ width: `${pct}%` }} />
-                </div>
-                {b.over && (
-                  <p className="mt-2 rounded px-2 py-1 text-center text-sm font-bold" style={{ backgroundColor: b.score === 1 ? "#2f5a2a" : b.score === 0 ? "#6a2420" : "#4a4030", color: "#fff6e0" }}>
-                    {resultText(b, i)}
+                {p && <p className="mb-2 text-xs opacity-75">{lifeLabel(p)}</p>}
+                <button
+                  aria-label={`Ampliar o reducir tablero ${i + 1}`}
+                  className="block max-w-full"
+                  onClick={() => setExpanded(expanded === i ? null : i)}
+                >
+                  <ChessBoard board={boardFromFen(b.fen)} last={last} size={size} />
+                </button>
+                <p className="mt-2 text-sm">
+                  Plan: {PLAN_INFO[b.plan].title} · Decisiones: {b.decisions}/3
+                </p>
+                <p className="text-xs opacity-70">
+                  Ventaja estimada propia: {b.estimate.toFixed(1)} (heurística de material y
+                  actividad).
+                </p>
+                {b.messages[0] && (
+                  <p className="mt-2 text-sm" aria-live="polite">
+                    {b.messages[0]}
                   </p>
                 )}
-                <PlayerTraits player={p} />
-                {b.msg && <p className="mt-2 text-sm italic">🧑‍✈️ {b.msg}</p>}
-                {b.draw === "none" && !b.over && r && (
-                  <button onClick={() => propose(i)} className="wood-sign mt-2 w-full px-3 py-1.5 text-sm">
-                    Capitán: proponer tablas
-                  </button>
+                {b.over ? (
+                  <p className="mt-2 rounded bg-black/20 p-2">
+                    <strong>
+                      {b.score === 1 ? "Victoria" : b.score === 0 ? "Derrota" : "Tablas"}
+                    </strong>{" "}
+                    · {b.reason}
+                  </p>
+                ) : (
+                  p &&
+                  r && (
+                    <button
+                      className="wood-sign mt-2 px-3 py-2 text-sm"
+                      disabled={pending >= 0}
+                      onClick={() =>
+                        setBoards((bs) => bs.map((bb, j) => (j === i ? agreeDraw(bb, p, r) : bb)))
+                      }
+                    >
+                      Proponer tablas
+                    </button>
+                  )
                 )}
-              </div>
+                <details className="mt-2 text-xs">
+                  <summary>Jugadas y decisiones anteriores</summary>
+                  <p className="mt-2 break-words font-mono">
+                    {b.sans
+                      .map((san, n) => `${n % 2 === 0 ? `${Math.floor(n / 2) + 1}. ` : ""}${san}`)
+                      .join(" ")}
+                  </p>
+                  <ul>
+                    {b.messages.map((msg, n) => (
+                      <li key={n}>{msg}</li>
+                    ))}
+                  </ul>
+                </details>
+              </article>
             );
           })}
-        </div>}
-
-        <div className="mt-4 flex justify-end gap-2">
-          {curPly === 0 && <button className="px-3 py-2 text-sm opacity-70" onClick={onClose}>Cancelar</button>}
+        </div>
+        <footer className="my-5 flex justify-end gap-3">
+          {ply === 0 && <button onClick={onClose}>Volver sin jugar</button>}
           <button
             disabled={!allOver}
             onClick={finish}
-            className="wood-sign px-4 py-2 font-display text-lg brass-text disabled:opacity-40"
+            className="wood-sign px-5 py-3 text-xl disabled:opacity-40"
           >
             Firmar el acta
           </button>
-        </div>
+        </footer>
       </div>
     </div>,
     document.body,

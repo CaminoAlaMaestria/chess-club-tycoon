@@ -1,3 +1,4 @@
+import { ClubLifePanel } from "@/components/game/ClubLifePanel";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { GameLayout } from "@/components/game/Layout";
 import { Interior } from "@/components/game/Interior";
@@ -43,6 +44,7 @@ function Squad() {
         </div>
       </div>
       <p className="mt-1 text-sm text-muted-foreground">{team.name} · {players.length} ajedrecistas</p>
+      <ClubLifePanel />
       <div className="mt-6 grid gap-4 md:grid-cols-2">
         {players.map((p) => (
           <PlayerCard key={p.id} player={p} />

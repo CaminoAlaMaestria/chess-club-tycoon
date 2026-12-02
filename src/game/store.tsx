@@ -1,3 +1,4 @@
+import { LIFE_VERSION, migrateLife, respondToOffer, renewPlayerContract, type ContractProposal } from "./life";
 import { applyReward, type Reward } from "./rewards";
 import { CLUBS_VERSION } from "./clubs";
 import type React from "react";
@@ -63,6 +64,8 @@ type Ctx = {
   state: GameState | null;
   start: (club: string, manager: string) => void;
   reset: () => void;
+  negotiateOffer: (offerId: string, proposal: ContractProposal | 'release') => { ok: boolean; message: string };
+  renewPlayer: (playerId: string, proposal: ContractProposal) => { ok: boolean; message: string };
   next: (agreedDraws?: number[], userScores?: number[]) => void;
   setTraining: (playerId: string, key: TrainingKey) => void;
   setLineup: (ids: string[]) => void;
@@ -101,6 +104,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       const raw = localStorage.getItem(KEY);
       if (raw) {
         const loaded = JSON.parse(raw) as GameState;
+        if ((loaded.saveVersion ?? 0) > LIFE_VERSION) throw new Error("Este guardado pertenece a una versión posterior del juego.");
         if (!Array.isArray(loaded.teams) || !loaded.teams.some(t => t.isUser)) {
           throw new Error("La partida guardada no contiene el equipo del jugador.");
         }
@@ -110,6 +114,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
         const backupKey = `${KEY}-backup-before-v2`;
         if (!loaded.saveVersion || loaded.saveVersion < 2) {
           if (!localStorage.getItem(backupKey)) localStorage.setItem(backupKey, raw);
+        }
+        if ((loaded.saveVersion ?? 0) < LIFE_VERSION && !localStorage.getItem(`${KEY}-backup-before-v3`)) {
+          localStorage.setItem(`${KEY}-backup-before-v3`, raw);
         }
         loaded.training ??= {};
         loaded.results ??= [];
@@ -224,7 +231,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         }
         // partidas guardadas antes del catálogo de clubes en clubs.ts
         if (loaded.clubsVersion === undefined) loaded.clubsVersion = CLUBS_VERSION;
-        loaded.saveVersion = 2;
+        migrateLife(loaded);
         setState(loaded);
       }
     } catch (error) {
@@ -243,12 +250,25 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const start = useCallback((club: string, manager: string) => setState(newGame(club, manager)), []);
   const reset = useCallback(() => {
     localStorage.removeItem(KEY);
+    localStorage.removeItem("interclubs-manager-26-live-v1");
     setState(null);
   }, []);
   const next = useCallback(
     (agreedDraws?: number[], userScores?: number[]) => setState((s) => (s ? checkAchievements(playRound(s, agreedDraws, userScores)) : s)),
     [],
   );
+  const negotiateOffer = useCallback((offerId: string, proposal: ContractProposal | 'release') => {
+    if (!state) return { ok: false, message: "No hay partida." };
+    const result = respondToOffer(state, offerId, proposal);
+    if (result.state !== state) setState(result.state);
+    return { ok: result.ok, message: result.message };
+  }, [state]);
+  const renewPlayer = useCallback((playerId: string, proposal: ContractProposal) => {
+    if (!state) return { ok: false, message: "No hay partida." };
+    const result = renewPlayerContract(state, playerId, proposal);
+    if (result.state !== state) setState(result.state);
+    return { ok: result.ok, message: result.message };
+  }, [state]);
   const setTraining = useCallback(
     (playerId: string, key: TrainingKey) =>
       setState((s) => (s ? { ...s, training: { ...s.training, [playerId]: key } } : s)),
@@ -582,12 +602,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(
     () => ({
-      state, start, reset, next, setTraining, setLineup, signPlayer, sellPlayer, promoteYouth, scoutYouth,
+      state, start, reset, next, negotiateOffer, renewPlayer, setTraining, setLineup, signPlayer, sellPlayer, promoteYouth, scoutYouth,
       acceptInvite, holdFestival, holdTribute, beginLeague, newSeason, buyFilial,
       buyEquipment, signSponsor, holdEvent, claimGrant, hireStaff, renewStaff, fireStaff, toggleAutoTraining,
       solvePlaza, redeemReward,
     }),
-    [state, start, reset, next, setTraining, setLineup, signPlayer, sellPlayer, promoteYouth, scoutYouth,
+    [state, start, reset, next, negotiateOffer, renewPlayer, setTraining, setLineup, signPlayer, sellPlayer, promoteYouth, scoutYouth,
       acceptInvite, holdFestival, holdTribute, beginLeague, newSeason, buyFilial,
       buyEquipment, signSponsor, holdEvent, claimGrant, hireStaff, renewStaff, fireStaff, toggleAutoTraining,
       solvePlaza, redeemReward],
@@ -596,7 +616,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   if (loadError) return <div role="alert" style={{ padding: 24, background: "#201914", color: "white" }}>
     {loadError}<p>Recarga la página cuando hayas solucionado el problema; no inicies una partida nueva para no sobrescribir el guardado.</p>
     <button type="button" style={{ textDecoration: "underline", marginTop: 16 }} onClick={() => {
-      const data = localStorage.getItem(`${KEY}-backup-before-v2`) ?? localStorage.getItem(KEY);
+      const data = localStorage.getItem(`${KEY}-backup-before-v3`) ?? localStorage.getItem(`${KEY}-backup-before-v2`) ?? localStorage.getItem(KEY);
       if (!data) return;
       const url = URL.createObjectURL(new Blob([data], {type: "application/json"}));
       const a = document.createElement("a"); a.href = url; a.download = "partida-interclubs-copia.json"; a.click();

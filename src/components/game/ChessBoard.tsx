@@ -76,12 +76,15 @@ export function ChessBoard({
   last,
   size = 220,
   theme = "chessnut",
+  flipped = false,
 }: {
   board: Board;
   last?: string | undefined;
   size?: number;
   theme?: PieceTheme;
+  flipped?: boolean;
 }) {
+  const rows = flipped ? board.map((r) => [...r].reverse()).reverse() : board;
   const hl = last ? [last.slice(0, 2), last.slice(2, 4)] : [];
   return (
     <div
@@ -91,7 +94,7 @@ export function ChessBoard({
     >
       <div className="flex">
         <div className="flex w-[14px] flex-col" style={{ height: size }}>
-          {[8, 7, 6, 5, 4, 3, 2, 1].map((n) => (
+          {(flipped ? [1, 2, 3, 4, 5, 6, 7, 8] : [8, 7, 6, 5, 4, 3, 2, 1]).map((n) => (
             <span
               key={n}
               className="flex flex-1 items-center justify-center text-[9px] font-semibold text-[oklch(0.97_0_0)]"
@@ -109,8 +112,10 @@ export function ChessBoard({
             gridTemplateRows: "repeat(8, minmax(0, 1fr))",
           }}
         >
-          {board.flatMap((row, r) =>
-            row.map((c, f) => {
+          {rows.flatMap((row, vr) =>
+            row.map((c, vf) => {
+              const r = flipped ? 7 - vr : vr;
+              const f = flipped ? 7 - vf : vf;
               const sq = `${String.fromCharCode(97 + f)}${8 - r}`;
               const dark = (r + f) % 2 === 1; // a1 (r7,f0) => oscura
               const lit = hl.includes(sq);
@@ -147,7 +152,7 @@ export function ChessBoard({
         </div>
       </div>
       <div className="ml-[14px] grid grid-cols-8" style={{ width: size }}>
-        {"ABCDEFGH".split("").map((l) => (
+        {(flipped ? "HGFEDCBA" : "ABCDEFGH").split("").map((l) => (
           <span key={l} className="text-center text-[9px] font-semibold text-[oklch(0.97_0_0)]">
             {l}
           </span>

@@ -337,7 +337,6 @@ export function MatchLive({
               <article
                 key={i}
                 className={`panel rounded-lg border p-3 ${expanded === i ? "md:col-span-2" : ""}`}
-                style={{ borderColor: needsDecision(b) ? "#fbbf24" : undefined }}
               >
                 <div className="flex justify-between text-xs uppercase tracking-widest">
                   <span>
@@ -347,20 +346,30 @@ export function MatchLive({
                     {b.over ? "Terminado" : `Jugada ${Math.floor(b.moves.length / 2) + 1}`}
                   </span>
                 </div>
-                <div className="my-2 flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-2">
-                    {p && <img src={portraitFor(p)} alt="" className="h-10 w-10 rounded-full" />}
-                    <span>
-                      {p?.name ?? "Sin jugador"}
-                      <small className="block">{p?.elo ?? "—"} Elo</small>
+                {(() => {
+                  const mineSide = (
+                    <span className="flex items-center gap-2">
+                      {p && <img src={portraitFor(p)} alt="" className="h-10 w-10 rounded-full" />}
+                      <span>
+                        {p?.name ?? "Sin jugador"}
+                        <small className="block">{p?.elo ?? "—"} Elo</small>
+                      </span>
                     </span>
-                  </span>
-                  <span>vs</span>
-                  <span>
-                    {r?.name ?? "Sin jugador"}
-                    <small className="block">{r?.elo ?? "—"} Elo</small>
-                  </span>
-                </div>
+                  );
+                  const rivalSide = (
+                    <span className="text-right">
+                      {r?.name ?? "Sin jugador"}
+                      <small className="block">{r?.elo ?? "—"} Elo</small>
+                    </span>
+                  );
+                  return (
+                    <div className="my-2 flex items-center justify-between gap-2">
+                      {b.userWhite ? mineSide : rivalSide}
+                      <span>vs</span>
+                      {b.userWhite ? rivalSide : mineSide}
+                    </div>
+                  );
+                })()}
                 {p && <p className="mb-2 text-xs opacity-75">{lifeLabel(p)}</p>}
                 <button
                   aria-label={`Ampliar o reducir tablero ${i + 1}`}
@@ -372,6 +381,7 @@ export function MatchLive({
                     last={last}
                     size={size}
                     theme={pieceTheme}
+                    flipped={!b.userWhite}
                   />
                 </button>
                 <p className="mt-2 text-sm">

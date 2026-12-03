@@ -1,6 +1,7 @@
+import { ensureSaveBackup, saveErrorMessage, downloadSave } from "./saveBackup";
 import { negotiatePlayer } from "./playerContracts";
 import { migrateManagement, negotiateStaff, SAVE_VERSION, type StaffTerms } from "./staffManagement";
-import { LIFE_VERSION, migrateLife, respondToOffer, type ContractProposal } from "./life";
+import { migrateLife, respondToOffer, type ContractProposal } from "./life";
 import { applyReward, type Reward } from "./rewards";
 import { CLUBS_VERSION } from "./clubs";
 import type React from "react";
@@ -108,19 +109,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
         if (!Array.isArray(loaded.teams) || !loaded.teams.some(t => t.isUser)) {
           throw new Error("La partida guardada no contiene el equipo del jugador.");
         }
-        // Una copia previa a la migración, sin sustituir copias anteriores.
-        // Si el almacenamiento no tiene espacio, se conserva el original sin
-        // sobreescribirlo hasta que el usuario pueda liberar espacio.
-        const backupKey = `${KEY}-backup-before-v2`;
-        if (!loaded.saveVersion || loaded.saveVersion < 2) {
-          if (!localStorage.getItem(backupKey)) localStorage.setItem(backupKey, raw);
-        }
-        if ((loaded.saveVersion ?? 0) < LIFE_VERSION && !localStorage.getItem(`${KEY}-backup-before-v3`)) {
-          localStorage.setItem(`${KEY}-backup-before-v3`, raw);
-        }
-        if ((loaded.saveVersion ?? 0) < SAVE_VERSION && !localStorage.getItem(`${KEY}-backup-before-v4`)) {
-          localStorage.setItem(`${KEY}-backup-before-v4`, raw);
-        }
+        // Preserve one exact snapshot; do not duplicate megabytes across v2/v3/v4 keys.
+        ensureSaveBackup(localStorage, raw, loaded.saveVersion ?? 0, SAVE_VERSION);
         loaded.training ??= {};
         loaded.results ??= [];
         loaded.news ??= [];
@@ -239,14 +229,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
       }
     } catch (error) {
       console.error("No se ha podido cargar la partida; el guardado original no se ha modificado.", error);
-      setLoadError("No se ha podido cargar la partida. El guardado original sigue en este dispositivo. Libera espacio o guarda una copia antes de intentarlo de nuevo.");
+      setLoadError(saveErrorMessage(error, "load"));
     }
   }, []);
 
   useEffect(() => {
     if (state) {
       try { localStorage.setItem(KEY, JSON.stringify(state)); }
-      catch (error) { console.error("No se ha podido guardar la partida", error); setLoadError("No se ha podido guardar la partida. Libera espacio en el dispositivo antes de continuar."); }
+      catch (error) { console.error("No se ha podido guardar la partida", error); setLoadError(saveErrorMessage(error, "save")); }
     }
   }, [state]);
 
@@ -548,14 +538,23 @@ export function GameProvider({ children }: { children: ReactNode }) {
   );
 
   if (loadError) return <div role="alert" style={{ padding: 24, background: "#201914", color: "white" }}>
-    {loadError}<p>Recarga la página cuando hayas solucionado el problema; no inicies una partida nueva para no sobrescribir el guardado.</p>
+    {loadError}<p>Recarga solo después de proteger tus datos. No inicies una partida nueva ni borres el almacenamiento del sitio.</p>
     <button type="button" style={{ textDecoration: "underline", marginTop: 16 }} onClick={() => {
-      const data = localStorage.getItem(`${KEY}-backup-before-v4`) ?? localStorage.getItem(`${KEY}-backup-before-v3`) ?? localStorage.getItem(`${KEY}-backup-before-v2`) ?? localStorage.getItem(KEY);
-      if (!data) return;
-      const url = URL.createObjectURL(new Blob([data], {type: "application/json"}));
-      const a = document.createElement("a"); a.href = url; a.download = "partida-interclubs-copia.json"; a.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }}>Descargar copia de la partida</button>
+      try {
+        const data = state ? JSON.stringify(state) : localStorage.getItem(KEY);
+        if (data) downloadSave(data, state ? "partida-interclubs-estado-actual.json" : "partida-interclubs-guardado-actual.json");
+      } catch (error) { console.error("No se ha podido exportar el guardado actual", error); }
+    }}>Descargar guardado actual</button>
+    <button type="button" style={{ display: "block", textDecoration: "underline", marginTop: 16 }} onClick={() => {
+      try {
+        const copies: Record<string, string> = {};
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (key?.startsWith(`${KEY}-backup-before-v`)) copies[key] = localStorage.getItem(key)!;
+        }
+        downloadSave(JSON.stringify({ format: "interclubs-backup-collection-v1", copies }), "interclubs-copias-historicas.json");
+      } catch (error) { console.error("No se han podido exportar las copias", error); }
+    }}>Descargar todas las copias históricas (archivo de respaldo)</button>
   </div>;
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
